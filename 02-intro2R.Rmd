@@ -917,7 +917,7 @@ Pearson 相关衡量两个变量 X 和 Y 之间的线性相关（依赖）程度
 
 13. 你可以用 'col' 改变颜色，用 'xlab'、'ylab' 添加标签，用 'main' 参数添加标题。在直方图上把这些都试一遍。
 [难度：**初级**]
- ```{r,echo=FALSE,eval=FALSE}
+```{r,echo=FALSE,eval=FALSE}
 hist(x1,main="title")
 ```
 
