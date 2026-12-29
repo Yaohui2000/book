@@ -18,3 +18,4 @@ compgenomrReloaded_cache/
 **/*.quarto_ipynb
 _gh_pages/
 source_md_backup/
+static_figs/
