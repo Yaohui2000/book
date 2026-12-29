@@ -94,12 +94,13 @@ if (dir.exists(STAGE)) {
 }
 
 # bookdown wipes the tracked per-chapter "*_files" figure dirs during
-# render; restore them from git so the working tree stays clean.
+# render (it removes the whole dirs, so they cannot be found on disk);
+# restore them from git so the working tree stays clean.
 if (dir.exists(".git")) {
-  dirs <- list.dirs(".", recursive = FALSE)
-  dirs <- dirs[grepl("_files$", basename(dirs)) &
-                 !grepl("^(compgenomrReloaded|_book)", basename(dirs))]
-  if (length(dirs)) {
-    system2("git", c("restore", "--", dirs))
+  tracked <- system2("git", c("ls-files"), stdout = TRUE)
+  fig_paths <- tracked[grepl("_files/figure-html/", tracked) &
+                         grepl(FIG_EXTS, tracked)]
+  if (length(fig_paths)) {
+    system2("git", c("restore", "--", unique(dirname(fig_paths))))
   }
 }
