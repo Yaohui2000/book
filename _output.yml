@@ -7,11 +7,11 @@ bookdown::gitbook:
     toc:
       collapse: none
       before: |
-        <li><a href="./">Computational Genomics with R</a></li>
+        <li><a href="./">R 语言计算基因组学</a></li>
       after: |
         <li><a href="https://bookdown.org" target="_blank">Published with bookdown</a></li>
     download: no
-    edit: https://github.com/compgenomr/book/edit/master/%s
+    edit: https://github.com/Yaohui2000/book/edit/master/%s
     sharing:
       github: yes
       facebook: no

@@ -2,7 +2,7 @@
 
 ```{r setupintroGenomics, include=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       cache     = TRUE,
                       out.width = "55%",
@@ -10,721 +10,457 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.align = 'center')
 ```
 
-# Introduction to Genomics {#intro}
+# 基因组学导论 {#intro}
 
-The aim of this chapter is to provide the reader with some of the fundamentals
-required for
-understanding genome biology. By no means, is this a complete overview of the
-subject, but just a summary that will help the non-biologist reader understand
-the recurring biological concepts in computational genomics. Readers that are
-well-versed in genome biology and modern genome-wide quantitative assays should
-feel
-free to skip this chapter or skim it through.
+本章旨在为读者介绍理解基因组生物学（genome biology）所需的一些基础知识。这绝非对这一学科的完整综述，而只是一个摘要，用以帮助非生物学背景的读者理解计算基因组学中反复出现的生物学概念。对基因组生物学与现代全基因组定量实验已经十分熟悉的读者，可以放心跳过本章或快速浏览。
 
-##  	Genes, DNA and central dogma
+## 基因、DNA 与中心法则 {#genes-dna-and-central-dogma}
 
-A central concept that will come up again and again is "the gene".
-Before we can explain that, we need to
-introduce a few other concepts that are important to understand the gene concept.
-The human body is made up of billions of cells. These cells specialize in different
-tasks. For example, in the liver there are cells that help produce enzymes
-to break toxins. In the heart, there are specialized muscle cells that make
-the heart beat. Yet, all these different kinds of cells come from a single-celled
-embryo. All the instructions to make different kinds of cells are contained
-within that single cell and with every division of that cell,
-those instructions
-are transmitted to new cells. These instructions can be coded into a string -- a
-molecule of DNA, a polymer made of recurring units called nucleotides. The four
-nucleotides in DNA molecules, Adenine, Guanine, Cytosine and Thymine (coded as
-four letters: A, C, G, and T) in a specific sequence, store the information for
-life. DNA is organized in a double-helix form where two complementary polymers
-interlace with each other and twist into the familiar helical shape.
+一个会反复出现的核心概念是"基因"。在解释基因之前，我们需要先引入几个有助于理解基因概念的其他概念。人体由数十亿个细胞组成，这些细胞分工承担不同的任务。例如，肝脏中的细胞帮助产生分解毒素的酶；心脏中有特化的心肌细胞使心脏跳动。然而，所有这些不同种类的细胞都来自一个单细胞胚胎。制造各种细胞所需的全部指令都包含在这一个细胞之中，并且随着该细胞的每一次分裂，这些指令被传递给新的细胞。这些指令被编码在一条"字符串"上——一个 DNA 分子，一种由被称为核苷酸（nucleotide）的重复单元构成的多聚体。DNA 分子中的四种核苷酸——腺嘌呤（A）、鸟嘌呤（G）、胞嘧啶（C）和胸腺嘧啶（T）（分别记作四个字母：A、C、G、T）——以特定的序列存储着生命的信息。DNA 呈双螺旋结构：两条互补的多聚链相互交织并扭转成熟悉的螺旋形状。
 
-### What is a genome?
-The full DNA sequence of an organism, which contains all the
-hereditary information, is called a genome. The genome contains all the information
-to build and maintain an organism. Genomes come in different sizes and structures.
-Our genome is not only a naked stretch of DNA.
-In eukaryotic cells, DNA is wrapped around proteins (histones) \index{histone} forming higher-order structures like
-nucleosomes which make up chromatins \index{chromatin} and chromosomes (see Figure \@ref(fig:chromatinChr)).
+### 什么是基因组？ {#what-is-a-genome}
+一个生物体的完整 DNA 序列包含了全部遗传信息，被称为基因组（genome）。基因组包含了构建和维持一个生物体所需的全部信息。基因组的大小与结构各不相同。我们的基因组并不是一段裸露的 DNA。在真核细胞中，DNA 缠绕在蛋白质（组蛋白，histone）\index{histone}上，形成核小体（nucleosome）等更高层次的结构，这些结构进而构成染色质 \index{chromatin}（chromatin）和染色体（见图\@ref(fig:chromatinChr)）。
 
 
-```{r,chromatinChr,fig.cap="Chromosome structure in animals.",fig.align = 'center',out.width='60%',echo=FALSE}
+
+```{r,chromatinChr,fig.cap="动物中染色体结构的层次示意。",fig.align = 'center',out.width='60%',echo=FALSE}
 knitr::include_graphics("images/chromatinChr.png" )
 ```
 
 
 
 
-There might be several chromosomes \index{chromosome}
-depending on the organism. However, in some species (such as most prokaryotes)
-DNA is stored in a circular form. The size of the genome between species differs too.
-The human genome has 46 chromosomes and over 3 billion base-pairs, whereas the wheat genome
-has 42 chromosomes and 17 billion base-pairs; both genome size and chromosome numbers
-are variable between different organisms. Genome sequences of organisms are
-obtained using sequencing technology. With this technology, fragments of the
-DNA sequence from the genome, called reads, are obtained.
-Larger chunks of the genome sequence
-are later obtained by stitching the
-initial fragments to larger ones by using the overlapping reads. The latest
-sequencing technologies made genome sequencing cheaper and faster. These
-technologies output more reads, longer reads and more accurate reads.
+染色体的数目 \index{chromosome}因生物而异；在某些物种（如大多数原核生物）中，DNA 以环状形式储存。不同物种之间基因组的大小也不同：人类基因组有 46 条染色体、超过 30 亿个碱基对，而小麦基因组有 42 条染色体、170 亿个碱基对——基因组大小与染色体数目在不同生物之间都是可变的。生物体的基因组序列通过测序技术获得。利用这种技术，可以从基因组中获得 DNA 序列的片段，这些片段被称为读段（reads）。随后，利用读段之间的重叠关系，把这些初始片段拼接成更大的基因组序列片段。最新的测序技术使基因组测序变得更便宜、更快捷：这些技术能产出更多的读段、更长的读段和更准确的读段。
 
-The estimated cost
-of the first human genome was $300 million in 1999--2000; today a high-quality human genome
-can be obtained for $1500. Since the costs are going down, researchers and clinicians
-can generate more data. This drives up the costs for data storage and also drives
-up the demand for qualified people to analyze genomic data. This was one of the
-motivations behind writing this book.
+估计第一个人类基因组的测序成本在 1999--2000 年间约为 3 亿美元；而今天，只需约 1500 美元就能获得一个高质量的人类基因组。随着成本不断下降，研究人员和临床医生能够产生更多数据，这推高了数据存储的成本，也推高了对能够分析基因组数据的合格人才的需求——这正是撰写本书的动机之一。
 
 
-### What is a gene?
-In the genome, there are specific regions containing the precise information that \index{gene}
-encodes for physical products of genetic information. A region in the genome
-with this information is traditionally called a “gene”. However, the
-precise definition of the gene is still developing. According to the classical
-textbooks in molecular biology, a gene is a segment of a DNA sequence
-corresponding to a single protein or to a single catalytic and structural RNA
-molecule  [@Albe_2002_book].  A modern definition is: "A region (or regions) that includes all
-of the sequence elements necessary to encode a functional transcript" [@eilbeck2005sequence]. No
-matter how variable the definitions are, all agree on the fact that genes are
-basic units of heredity in all living organisms.
+### 什么是基因？ {#what-is-a-gene}
+基因组中存在一些特定区域，\index{gene}它们包含编码遗传信息之物理产物的精确信息。基因组中携带这种信息的区域传统上被称为"基因"。然而，基因的确切定义至今仍在发展之中。根据经典的分子生物学教科书，基因是 DNA 序列上对应于单个蛋白质或单个催化性与结构性 RNA 分子的区段 [@Albe_2002_book]。一个现代定义是："包含编码一个功能性转录本所需的全部序列元件的区域（或多个区域）" [@eilbeck2005sequence]。无论定义如何变化，所有定义都认同一个事实：基因是所有生命体遗传的基本单位。
 
 
 
-All cells use their hereditary
-information in the same way most of the time; the DNA is replicated to
-transfer the information to new cells. If activated, the genes are transcribed into
-messenger RNAs (mRNAs) \index{mRNA} in the nucleus (in eukaryotes), followed by mRNAs (if the
-gene is protein coding) getting translated into proteins in the cytoplasm. This is
-essentially a process of information transfer between information-carrying
-polymers; DNA, RNA and proteins, known as the “central dogma” \index{central dogma} of molecular
-biology (see Figure \@ref(fig:CentDog) for a summary).
-Proteins are essential elements for life.
-The growth and repair, functioning and structure of all living cells depend on them.
-This is why the gene is a central
-concept in genome biology, because a gene can encode information for proteins and other
-functional molecules. How genes are controlled and activated dictates
-everything about an organism. From the identity of a cell to response to
-an infection, how cells develop and behave against certain stimuli is governed
-by the activity of the genes and the functional molecules they encode. The liver cell becomes a liver cell because certain
-genes are activated and their functional products are produced to help the liver
-cell achieve its tasks.
+绝大多数时候，所有细胞都以同样的方式使用其遗传信息：DNA 被复制，以便把信息传递给新细胞。如果被激活，基因会在细胞核中（真核生物中）被转录为信使 RNA（mRNA）\index{mRNA}；随后，mRNA（若该基因编码蛋白质）会在细胞质中被翻译成蛋白质。这本质上是一个信息在携带信息的多聚体之间传递的过程；DNA、RNA 与蛋白质之间的这种信息传递被称为分子生物学的"中心法则" \index{central dogma}（概要见图\@ref(fig:CentDog)）。
+蛋白质是生命的基本要素：所有活细胞的生长与修复、功能与结构都依赖于它们。这正是基因成为基因组生物学核心概念的原因，因为基因能够为蛋白质和其他功能分子编码信息。基因如何被调控和激活，决定了一个生物体的一切。从细胞的身份到对感染的应答，细胞如何发育、如何在特定刺激下做出反应，都由基因的活动及其编码的功能分子所掌控。肝细胞之所以成为肝细胞，是因为某些基因被激活，其功能产物被生产出来，帮助肝细胞完成它的任务。
 
-```{r,CentDog,fig.cap="Central Dogma: replication, transcription, translation",fig.align = 'center',out.width='100%',echo=FALSE}
+```{r,CentDog,fig.cap="中心法则：复制、转录、翻译",fig.align = 'center',out.width='100%',echo=FALSE}
 knitr::include_graphics("images/centDogma.png" )
 ```
 
 
-### How are genes controlled? Transcriptional and post-transcriptional regulation
-In order to answer this question, we have to dig a little deeper into the
-transcription concept we introduced via the central dogma.
-The first step in a process of information transfer - the production of an RNA \index{gene regulation}
-copy of a part of the DNA sequence - is called transcription. This task is
-carried out by the RNA polymerase enzyme. RNA polymerase-dependent initiation of
-transcription is enabled by the existence of a specific region in the sequence
-of DNA - a core promoter. Core promoters are regions of DNA that promote
-transcription and are found upstream from the start site of transcription. In
-eukaryotes, several proteins, called general transcription factors, recognize and
-bind to core promoters and form a pre-initiation complex. RNA polymerases
-recognize these complexes and initiate synthesis of RNAs, the
-polymerase travels along the template DNA and makes an RNA
-copy [@hager2009transcription]. After mRNA is
-produced it is often spliced by spliceosome. The sections, called 'introns', are removed and
-sections called 'exons' left in. Then, the remaining mRNA is translated into proteins. Which exons
-will be part of the final mature transcript can also be regulated and creates
-diversity in protein structure and function (See Figure \@ref(fig:TransSplice)).
+### 基因是如何被调控的？转录水平与转录后水平的调控 {#how-are-genes-controlled-transcriptional-and-post-transcriptional-regulation}
+要回答这个问题，我们需要更深入地考察经由中心法则引入的转录概念。
+信息传递过程的第一步——以 DNA 序列的一部分为模板产生 RNA \index{gene regulation}拷贝——称为转录。这一任务由 RNA 聚合酶（RNA polymerase）完成。RNA 聚合酶之所以能够启动转录，依赖于 DNA 序列上特定区域——核心启动子（core promoter）——的存在。核心启动子是促进转录的 DNA 区域，位于转录起始位点的上游。在真核生物中，多种被称为通用转录因子（general transcription factor）的蛋白质识别并结合核心启动子，形成前起始复合物（pre-initiation complex，PIC）。RNA 聚合酶识别这些复合物并启动 RNA 的合成：聚合酶沿着模板 DNA 移动，合成出 RNA 拷贝 [@hager2009transcription]。mRNA 产生之后，通常会被剪接体（spliceosome）剪接：称为"内含子"（intron）的区段被移除，称为"外显子"（exon）的区段被保留。随后，剩下的 mRNA 被翻译成蛋白质。哪些外显子会进入最终的成熟转录本同样可以被调控，从而产生蛋白质结构与功能的多样性（见图\@ref(fig:TransSplice)）。
 
 
-```{r,TransSplice,fig.cap="Transcription can be followed by splicing, which creates different transcript isoforms. This will in return create different protein isoforms since the information required to produce the protein is encoded in the transcripts. Differences in transcripts of the same gene can give rise to different protein isoforms.",fig.align = 'center',out.width='70%',ref.label='TransSplice',echo=FALSE}
+```{r,TransSplice,fig.cap="转录之后可发生剪接，从而产生不同的转录本异构体。由于合成蛋白质所需的信息编码在转录本之中，这进而会产生不同的蛋白质异构体：同一基因转录本的差异可以产生不同的蛋白质异构体。",fig.align = 'center',out.width='70%',ref.label='TransSplice',echo=FALSE}
 knitr::include_graphics("images/TransSplice.png" )
 ```
 
-Contrary to protein coding genes, non-coding RNA (ncRNAs)
-genes are processed and assume their functional structures after transcription
-and without going into translation, hence the name: non-coding RNAs. Certain
-ncRNAs can also be spliced but still not translated. ncRNAs and
-other RNAs in general can form complementary base-pairs within the RNA molecule
-which gives them additional complexity. This self-complementarity-based
-structure, termed the RNA secondary structure, is often necessary for functions of many
-ncRNA species.
+与编码蛋白质的基因相反，非编码 RNA（non-coding RNA，ncRNA）基因经过加工、形成其功能性结构后，不经过翻译即发挥功能，故名"非编码 RNA"。某些 ncRNA 也可以被剪接，但同样不被翻译。ncRNA 以及一般而言的其他 RNA，可以在 RNA 分子内部形成互补碱基配对，这赋予它们额外的复杂性。这种基于自身互补性的结构被称为 RNA 二级结构（secondary structure），往往是许多 ncRNA 发挥功能所必需的。
 
-In summary, the set of processes, from transcription initiation to production
-of the functional product, is referred to as gene expression.
-Gene expression quantification and regulation is a fundamental topic in
-genome biology.
+总而言之，从转录起始到功能产物产生的这整套过程被称为基因表达（gene expression）。
+基因表达的定量与调控是基因组生物学中的基础性课题。
 
 
 
 
 
-### What does a gene look like?
-Before we move forward, it will be good to discuss how we can visualize genes. \index{gene}
-As someone interested in computational genomics, you will frequently encounter
-a gene on a computer screen, and how it is represented on the computer will be
-equivalent to what you imagine when you hear the word "gene".
-In the online databases, the genes will appear as a sequence of letters
-or as a series of connected boxes showing exon-intron structure, which may
-include the direction of transcription as well (see Figure \@ref(fig:RealGene)). You will encounter more with the latter, so this is likely what will
-pop into your mind when you think of genes.
 
-As we have mentioned, DNA has two strands. A gene can be located
-on either of them, and the direction of transcription will depend on that. In the
-Figure \@ref(fig:RealGene), you can see arrows on introns (lines connecting boxes) indicating the
-direction of the gene.
+### 基因长什么样？ {#what-does-a-gene-look-like}
+在继续之前，最好先讨论一下我们如何在计算机上"看到"基因。\index{gene}
+对于有意从事计算基因组学的人来说，你会在电脑屏幕上频繁遇到基因，它在计算机上的呈现方式，就等同于你听到"基因"一词时所想象的形象。
+在在线数据库中，基因会以一串字母（序列）的形式出现，或者以一连串相连的方框展示外显子-内含子结构，还可能标示出转录方向（见图\@ref(fig:RealGene)）。你会更多遇到后者，因此当你想到基因时，脑海中浮现的很可能是后一种形态。
 
-```{r,RealGene,fig.cap="A) Representation of a gene in the UCSC browser. Boxes indicate exons, and lines indicate introns. B) Partial sequence of FATE1 gene as shown in the NCBI GenBank database.",fig.align = 'center',out.width='80%',ref.label='RealGene',echo=FALSE}
- 
+如前所述，DNA 有两条链。基因可以位于其中任一条链上，转录方向也由此决定。在
+图\@ref(fig:RealGene)中，你可以看到内含子（连接方框的线）上的箭头指示了基因的方向。
+
+```{r,RealGene,fig.cap="A) UCSC 浏览器中基因的展示。方框表示外显子，线条表示内含子。B) NCBI GenBank 数据库中 FATE1 基因的部分序列。",fig.align = 'center',out.width='80%',ref.label='RealGene',echo=FALSE}
+
 knitr::include_graphics("images/RealGene.png" )
 ```
 
 
-##  Elements of gene regulation
-The mechanisms regulating gene expression \index{gene regulation} are essential for
-all living organisms as they dictate where and how much of a gene product (it may
-be protein or ncRNA) should be manufactured. This regulation could occur
-at the pre- and co-transcriptional level by controlling how many transcripts should be produced and/or which version of the transcript should be produced by regulating
-splicing. The same gene could encode for different versions of the same protein via
-splicing regulation.This process defines which parts of the gene will go into the final
-mRNA that will code for the protein variant.
-In addition, gene products can be regulated post-transcriptionally where certain
-molecules bind to RNA and mark them for degradation even before they can be used
-in protein production.
+## 基因调控的要素 {#elements-of-gene-regulation}
+基因表达 \index{gene regulation}的调控机制对所有生物都至关重要，因为它们决定了一个基因的产物（可能是蛋白质或 ncRNA）应在何处、以多少量被制造出来。这种调控可以发生在转录前与共转录水平：通过控制产生多少转录本，以及通过调控剪接来决定产生哪个版本的转录本。同一个基因可以通过剪接调控编码同一蛋白质的不同版本。这一过程决定了基因的哪些部分会进入最终编码该蛋白质变体的 mRNA。
+此外，基因产物还可以在转录后水平被调控：某些分子与 RNA 结合，在其尚未用于蛋白质合成之前就将其标记以便降解。
 
-Gene regulation drives cellular differentiation; a
-process during which different tissues and cell types are produced. It also
-helps cells maintain differentiated states of cells/tissues. As a result of
-this process, at the final stage of differentiation, different kinds of cells
-maintain different expression profiles, although they contain the same genetic
-material. As mentioned above, there are two main types of regulation and next we
-will provide information on those.
+基因调控驱动细胞分化——在这一过程中产生了不同的组织与细胞类型。它也帮助细胞/组织维持其分化状态。作为这一过程的结果，在分化的最终阶段，不同种类的细胞虽然携带相同的遗传物质，却维持着不同的表达谱。如上所述，调控主要有两种类型，接下来我们将分别介绍。
 
-### Transcriptional regulation
-The rate of transcription initiation is the primary regulatory element in gene
-expression regulation. The rate is controlled by core promoter elements as well as
-distant-acting regulatory elements such as enhancers. On top of that, processes
-like histone modifications and/or DNA methylation have a crucial regulatory
-impact on transcription. If a region is not accessible for the transcriptional
-machinery, e.g. in the case where the chromatin structure is compacted due to the
-presence of specific histone modifications, or if the promoter DNA is
-methylated, transcription may not start at all. Last but not least, gene
-activity is also controlled post-transcriptionally by ncRNAs such as microRNAs
-(miRNAs), as well as by cell signaling, resulting in protein modification or
-altered protein-protein interactions.
+### 转录调控 {#transcriptional-regulation}
+转录起始的速率是基因表达调控的首要调控环节。该速率由核心启动子元件以及远距离作用的调控元件（如增强子）控制。除此之外，组蛋白修饰和/或 DNA 甲基化等过程对转录也有关键的调控影响。如果某个区域对转录机器不可及——例如染色质结构因特定组蛋白修饰的存在而被压缩，或者启动子 DNA 被甲基化——转录可能根本无法起始。最后同样重要的是，基因活性还会在转录后水平受到 ncRNA（如 microRNA，miRNA）的调控，也会受到细胞信号转导的影响，导致蛋白质修饰或蛋白质-蛋白质相互作用的改变。
 
 
-####   Regulation by transcription factors through regulatory regions
- Transcription factors are proteins that \index{transcription factors (TFs)}
-recognize a specific DNA motif to bind on a regulatory region and regulate the transcription rate of \index{DNA motif}
-the gene associated with that regulatory region (see Figure \@ref(fig:regSummary)
-for an illustration). These factors bind to a variety of regulatory regions summarized in
-Figure \@ref(fig:regSummary), and their concerted action
-controls the transcription rate. Apart from their binding preference, their
-concentration, and the availability of synergistic or competing transcription
-factors will also affect the transcription rate.
- 
-```{r,regSummary,fig.cap="Representation of regulatory regions in animal genomes",fig.align = 'center',out.width='70%',ref.label='regSummary',echo=FALSE}
- 
+#### 转录因子通过调控区域进行的调控 {#regulation-by-transcription-factors-through-regulatory-regions}
+转录因子 \index{transcription factors (TFs)}是能够识别特定 DNA 基序 \index{DNA motif}、结合到调控区域上并调节与之关联的基因的转录速率的蛋白质（示意见图\@ref(fig:regSummary)）。这些因子结合到图\@ref(fig:regSummary)所总结的多种调控区域上，它们的协同作用控制着转录速率。除了结合偏好之外，它们的浓度以及协同或竞争性转录因子的可用性也会影响转录速率。
+
+```{r,regSummary,fig.cap="动物基因组中调控区域的示意",fig.align = 'center',out.width='70%',ref.label='regSummary',echo=FALSE}
+
 knitr::include_graphics("images/regulationSummary.png" )
 ```
 
 
 
 
-#####  Core and proximal promoters
-Core promoters are the immediate neighboring regions around \index{promoter}
-the transcription start site (TSS) \index{transcription start site (TSS)} that serve as a docking site for the
-transcriptional machinery and pre-initiation complex (PIC) assembly. The
-textbook model for transcription initiation is as follows: The core promoter has
-a TATA motif (referred as TATA-box) 30 bp upstream of an initiator sequence
-(Inr), which also contains TSS. Firstly, transcription factor TFIID binds to the
-TATA-box. Next, general transcription factors are recruited and transcription is
-initiated on the initiator sequence. Apart from the
-TATA-box and Inr, there are a number of sequence elements on the animal core
-promoters that are associated with transcription initiation and PIC assembly,
-such as downstream promoter elements (DPEs), the BRE elements and CpG islands.
-DPEs are found 28-32 bp downstream of the TSS in TATA-less promoters of
-_Drosophila melanogaster_. They generally co-occur with the Inr element, and are
-thought to have a similar function to the TATA-box. The BRE element is
-recognized by the TFIIB protein and lie upstream of the TATA-box. CpG islands
-are CG dinucleotide-enriched segments of vertebrate genomes, despite the general
-depletion of CG dinucleotides in those genomes. 50 to 70% of promoters in the
-human genome are associated with CpG islands.
+##### 核心启动子与近端启动子 {#core-and-proximal-promoters}
+核心启动子 \index{promoter}是紧邻转录起始位点（TSS）\index{transcription start site (TSS)}两侧的区域，作为转录机器停靠以及前起始复合物（PIC）组装的位点。
+教科书中的转录起始模型如下：核心启动子在起始子序列（Inr，其本身包含 TSS）上游 30 bp 处有一个 TATA 基序（称为 TATA 框）。首先，转录因子 TFIID 结合到
+TATA 框。随后，通用转录因子被招募，转录在起始子序列上起始。除 TATA 框与 Inr 之外，动物核心启动子上还有许多与转录起始和 PIC 组装相关的序列元件，如下游启动子元件（DPE）、BRE 元件和 CpG 岛。
+DPE 位于 _Drosophila melanogaster_（黑腹果蝇）无 TATA 框启动子中 TSS 下游 28-32 bp 处。它们通常与 Inr 元件共同出现，被认为具有与 TATA 框类似的功能。BRE 元件被 TFIIB 蛋白识别，位于 TATA 框上游。CpG 岛是脊椎动物基因组中 CG 二核苷酸富集的区段，尽管这些基因组中 CG 二核苷酸总体上是匮乏的。人类基因组中 50%--70% 的启动子与 CpG 岛相关。
 
-Proximal promoter elements are typically right upstream
-of the core promoters, usually contain binding sites for activator
-transcription factors, and
-provide additional control over gene expression.
+近端启动子元件通常紧邻核心启动子上游，通常包含激活型转录因子的结合位点，为基因表达提供额外的调控层次。
 
-##### Enhancers
-Proximal regulation is not the only\index{enhancer} or the most important mode
-of gene regulation. Most of the transcription factor binding sites in
-the human genome are found in intergenic regions or in introns.
-This indicates the widespread usage of distal regulatory elements in animal
-genomes. On a molecular
-function level, enhancers are similar to proximal promoters; they contain binding
-sites for the same transcriptional activators and they basically enhance the
-gene expression. However, they are often highly modular and several of them
-can affect the same promoter at the same time or in different time-points or
-tissues. In addition, their activity is independent of their
-orientation and their distance to the promoter they interact with. A
-number of studies showed that enhancers can act upon their target genes over
-several kilobases away. According to a popular
-model, enhancers achieve this by looping the DNA and coming into contact with
-their target genes.
+##### 增强子 {#enhancers}
+近端调控 \index{enhancer}并非基因调控的唯一模式，也不是最重要的模式。人类基因组中大多数转录因子结合位点位于基因间区或内含子中。
+这表明远距离调控元件在动物基因组中被广泛使用。在分子
+功能层面，增强子与近端启动子类似：它们包含同一批转录激活因子的结合位点，基本上起到增强基因表达的作用。然而，它们往往高度模块化，多个增强子可以在同一时间、不同时间点或不同组织中影响同一个启动子。
+此外，增强子的活性与其自身方向以及与所互作启动子的距离无关。
+大量研究表明，增强子可以在数 kb 之外作用于其靶基因。根据一个流行的
+模型，增强子通过使 DNA 成环并与其靶基因发生接触来实现这种远距离调控。
 
 
-##### Silencers
-Silencers are similar to enhancers; however their effect is
-opposite of enhancers on the transcription of the target gene, and results in
-decreasing their level of transcription. They contain binding sites for
-repressive transcription factors. Repressor transcription factors can either
-block the binding of an activator , directly compete for the same binding site,
-or induce a repressive chromatin state in which no activator binding is
-possible. Silencer effects, similar to those of enhancers, are independent of
-orientation and distance to target genes. In contradiction to this general view,
-in _Drosophila_ there are two types of silencers, long-range and short-range.
-Short-range silencers are close to promoters and long-range silencers can
-silence multiple promoters or enhancers over kilobases away. Like
-enhancers, silencers bound by repressors may also induce changes in DNA
-structure by looping and creating higher-order structures. One class of
-such repressor proteins, which is thought to initiate higher-order structures by
-looping, is Polycomb group proteins (PcGs).
+##### 沉默子 {#silencers}
+沉默子（silencer）与增强子类似；但其对靶基因转录的效果与增强子相反，会降低转录水平。它们包含抑制型转录因子的结合位点。抑制型转录因子可以阻断激活因子的结合、直接竞争同一结合位点，或诱导出无法结合激活因子的抑制性染色质状态。与增强子类似，沉默子的效果也与方向以及到靶基因的距离无关。与这一普遍观点相反，在 _Drosophila_（果蝇）中存在两类沉默子：长程与短程。
+短程沉默子靠近启动子，而长程沉默子可以在数 kb 之外沉默多个启动子或增强子。与
+增强子一样，被抑制因子结合的沉默子也可能通过成环并形成更高层次的结构来诱导 DNA 结构的变化。其中一类被认为通过成环启动更高层次结构的抑制蛋白是多梳蛋白群（Polycomb group proteins，PcGs）。
 
-##### Insulators
-Insulator regions limit the effect of other regulatory elements
-to certain chromosomal boundaries; in other words, they create regulatory
-domains untainted by the regulatory elements in regions outside that domain.
-Insulators can block enhancer-promoter communication and/or prevent spreading of
-repressive chromatin domains. In vertebrates and insects, some of the
-well-studied insulators are bound by CTCF (CCCTC-binding factor).
-Genome-wide studies from different mammalian tissues confirm that CTCF binding
-is largely invariant of cell type, and CTCF \index{CTCF protein} motif locations are conserved in
-vertebrates. At present, there are two models that explain the insulator
-function; the most prevalent model claims insulators create physically separate
-domains by modifying chromosome structure. This is thought to be achieved by
-CTCF-driven chromatin looping and recent evidence shows that CTCF can induce a
-higher-order chromosome structure through creating loops of chromatins.
-According to the second model, an insulator-bound activator cannot bind an
-enhancer; thus enhancer-blocking activity is achieved and insulators can also
-recruit an active histone domain, creating an active domain for enhancers to
-function.
+##### 绝缘子 {#insulators}
+绝缘子（insulator）区域将其他调控元件的作用限制在特定的染色体边界内；换言之，它们创造出不受域外调控元件"污染"的调控结构域。
+绝缘子可以阻断增强子-启动子之间的通讯，和/或阻止抑制性染色质结构域的扩散。在脊椎动物和昆虫中，一些
+被充分研究的绝缘子由 CTCF（CCCTC 结合因子）结合。
+来自不同哺乳动物组织的全基因组研究证实，CTCF 的结合在很大程度上不依赖于细胞类型，且 CTCF \index{CTCF protein}基序的位置在脊椎动物中是保守的。目前，有两种模型解释绝缘子的功能；最流行的模型认为，绝缘子通过改变染色体结构创造出物理上分隔的结构域。
+这被认为是通过 CTCF 驱动的染色质成环实现的，近来的证据表明 CTCF 可以通过构建染色质环诱导更高层次的染色体结构。
+根据第二种模型，被绝缘子结合的激活因子无法结合增强子；这样就实现了增强子阻断活性，绝缘子还可以招募活跃的组蛋白修饰结构域，为增强子创造一个活跃的作用域。
 
-##### Locus control regions
-Locus control regions (LCRs) are clusters of
-different regulatory elements that control an entire set of genes on a locus. LCRs
-help genes achieve their temporal and/or tissue-specific expression programs.
-LCRs may be composed of multiple cis-regulatory elements, such as insulators and
-enhancers, and they act upon their targets even from long distances. However,
-LCRs function in an orientation-dependent manner, for example the activity of
-beta-globin LCR is lost if inverted. The mechanism of LCR function otherwise
-seems similar to other long-range regulators described above. The evidence is
-mounting in the direction of a model where DNA-looping creates a chromosomal
-structure in which target genes are clustered together, which seems to be
-essential for maintaining an open chromatin domain.
+##### 基因座控制区 {#locus-control-regions}
+基因座控制区（locus control region，LCR）是控制一个基因座上整组基因的多种调控元件的集群。LCR
+帮助基因实现其时间特异性和/或组织特异性的表达程序。
+LCR 可以由多个顺式调控元件（如绝缘子
+和增强子）组成，并且可以在很远的距离上作用于其靶标。然而，
+LCR 以方向依赖的方式发挥功能，例如 β-珠蛋白 LCR 在倒位后活性丧失。LCR 功能的机制在其他方面似乎与上述其他长程调控元件类似。越来越多的证据支持这样一个模型：DNA 成环创造出使靶基因聚集在一起的染色体结构，这似乎是维持开放染色质结构域所必需的。
 
 
 
-####   Epigenetic regulation
-Epigenetics in biology usually refers to \index{gene regulation}
-constructions (chromatin structure, DNA methylation, etc.) other than DNA \index{epigenetics}
-sequence that influence gene regulation. In essence, epigenetic regulation is
-the regulation of DNA packing and structure, the consequence of which is gene
-expression regulation. A typical example is that DNA packing inside the nucleus can
-directly influence gene expression by creating accessible regions for transcription
-factors to bind.
-  There are two main mechanisms in
-epigenetic regulation: i) DNA modifications and ii) histone modifications. Below,
-we will introduce these two mechanisms.
+#### 表观遗传调控 {#epigenetic-regulation}
+在生物学中，表观遗传学 \index{epigenetics}通常指除 DNA 序列之外的、影响基因调控 \index{gene regulation}的各种构造（染色质结构、DNA 甲基化等）。本质上，表观遗传调控
+是对 DNA 包装与结构的调控，其结果就是基因表达的调控。一个典型例子是：细胞核内的 DNA 包装可以通过创造出转录因子可结合的开放区域，直接影响基因表达。
+  表观遗传调控有两种主要机制：i）DNA 修饰，以及 ii）组蛋白修饰。下面，
+我们将介绍这两种机制。
 
-##### DNA modifications such as methylation
-DNA methylation is usually associated with gene silencing. \index{DNA methylation}
-DNA methyltransferase enzyme catalyzes the addition of a methyl group to cytosine of
-CpG dinucleotides (while in mammals the addition of methyl group is largely
-restricted to CpG dinucleotides, methylation can occur in other bases as well). This covalent modification either interferes with transcription factor
-binding on the region, or methyl-CpG binding proteins induce the spread of
-repressive chromatin domains, thus the gene is silenced if its promoter has
-methylated CG dinucleotides.  DNA methylation usually occurs in repeat
-sequences to repress transposable elements. These elements, when active, can
-jump around and insert them to random parts of the genome, potentially disrupting
-the genomic functions.\index{CpG island}
+##### DNA 修饰：以甲基化为例 {#dna-modifications-such-as-methylation}
+DNA 甲基化 \index{DNA methylation}通常与基因沉默相关。
+DNA 甲基转移酶催化在 CpG 二核苷酸的胞嘧啶上添加甲基（在哺乳动物中，甲基的添加在很大程度上局限于 CpG 二核苷酸，但其他碱基上也可以发生甲基化）。这种共价修饰要么干扰转录因子在该区域的结合，要么由甲基-CpG 结合蛋白诱导抑制性染色质结构域的扩散，因此，如果某个基因的启动子带有甲基化的 CG 二核苷酸，该基因就会被沉默。DNA 甲基化通常发生在重复
+序列上以抑制转座元件。这些元件一旦活跃，就会"跳来跳去"、把自己插入基因组的随机位置，可能破坏基因组功能。\index{CpG island}
 
-DNA methylation is also related to a
-key core and proximal promoter element: CpG islands. CpG islands are usually
-unmethylated, however, for some genes, CpG island methylation accompanies their
-silenced expression. For example, during X-chromosome inactivation, many CpG
-islands are heavily methylated and the associated genes are silenced. In
-addition, in embryonic stem cell differentiation, pluripotency-associated genes
-are silenced due to DNA methylation. Apart from methylation, there are other 
-kinds of DNA modifications present in mammalian genomes, such as hydroxy-methylation and
-formylcytosine. These are other modifications under current research that are either 
-intermediate or stable modifications with distinct functional associations. There
-are at least a dozen distinct DNA modifications observed when we look across 
-all studied species [@sood2019dnamod].
+DNA 甲基化还与一个
+关键的核心及近端启动子元件相关：CpG 岛。CpG 岛通常是不被甲基化的；然而，对某些基因而言，CpG 岛的甲基化伴随着其表达的沉默。例如，在 X 染色体失活过程中，许多 CpG
+岛被高度甲基化，相关基因被沉默。此外，在胚胎干细胞分化过程中，多能性相关基因
+因 DNA 甲基化而被沉默。除甲基化外，哺乳动物基因组中还存在其他
+种类的 DNA 修饰，如羟甲基化和甲酰胞嘧啶。它们是当前研究中的其他修饰，或是中间态或是稳定的修饰，并具有各自独特的功能关联。纵观
+所有已研究的物种，至少可以观察到十几种不同的 DNA 修饰 [@sood2019dnamod]。
 
 
 
-##### Histone modifications
-Histones are proteins that constitute a \index{histone} nucleosome. In
-eukaryotes, eight histone proteins are wrapped by DNA and make up the
-nucleosome. They help super-coiling of DNA and inducing high-order structure
-called chromatin. In chromatin, DNA is either densely packed (called
-heterochromatin or closed chromatin), or it is loosely packed (called
-euchromatin or open chromatin). Heterochromatin is thought to harbor
-inactive genes since DNA is densely packed and transcriptional machinery cannot
-access it. On the other hand, euchromatin is more accessible for transcriptional
-machinery and might therefore harbor active genes.  Histones have long and
-unstructured N-terminal tails which can be covalently modified. The most studied
-modifications include acetylation, methylation and phosphorylation [@strahl2000language]. Using
-their tails, histones interact with neighboring nucleosomes and the
-modifications on the tail affect the nucleosomes' affinity to bind DNA and
-therefore influence DNA packaging around nucleosomes. Different modifications on
-histones are used in different combinations to program the activity of the genes
-during differentiation. Histone modifications have a distinct nomenclature, for \index{histone modification}
-example: H3K4me3 means the lysine (K) on the 4th position of histone H3 is
-tri-methylated.
+##### 组蛋白修饰 {#histone-modifications}
+组蛋白 \index{histone}是构成核小体的蛋白质。在
+真核生物中，DNA 缠绕八个组蛋白蛋白，构成核小体。它们帮助 DNA 超螺旋化并诱导出称为染色质的高层次结构。在染色质中，DNA 要么被致密包装（称为
+异染色质或关闭染色质），要么被松散包装（称为
+常染色质或开放染色质）。异染色质被认为携带不活跃的基因，因为 DNA 被致密包装，转录机器无法
+进入。另一方面，常染色质对转录机器更为开放，因此可能携带活跃的基因。组蛋白有长而
+无结构的 N 端尾部，可以被共价修饰。研究最多的
+修饰包括乙酰化、甲基化和磷酸化 [@strahl2000language]。组蛋白通过
+其尾部与邻近核小体互作，尾部修饰会影响核小体结合 DNA 的亲和力，从而影响核小体周围 DNA 的包装。不同的组蛋白修饰以不同的组合方式使用，在分化过程中"编程"基因的活性。组蛋白修饰有一套独特的命名体系，\index{histone modification}
+例如：H3K4me3 表示组蛋白 H3 第 4 位的赖氨酸（K）发生了三甲基化。
 
-Modifications                 Effect   
-------------                  ------  
-    H3K9ac                    Active promoters and enhancers        
-    H3K14ac                   Active transcription       
-    H3K4me3/me2/me1           Active promoters and enhancers, 
-                              H3K4me1 and H3K27ac is enhancer-specific
-    H3K27ac                   H3K27ac is enhancer-specific          
-    H3K36me3                  Active transcribed regions
-    H3K27me3/me2/me1          Silent promoters
-    H3K9me3/me2/me1           Silent promoters
+| 修饰 | 效应 |
+|:---|:---|
+| H3K9ac | 活跃的启动子与增强子 |
+| H3K14ac | 活跃的转录 |
+| H3K4me3/me2/me1 | 活跃的启动子与增强子；其中 H3K4me1 与 H3K27ac 为增强子特异 |
+| H3K27ac | H3K27ac 为增强子特异 |
+| H3K36me3 | 活跃的转录区域 |
+| H3K27me3/me2/me1 | 沉默的启动子 |
+| H3K9me3/me2/me1 | 沉默的启动子 |
 
-Table: (\#tab:histoneMod) Histone modifications and their effects. If more than one histone modification has the same effect, they are separated by commas.
+Table: (\#tab:histoneMod) 组蛋白修饰及其效应。当多种组蛋白修饰具有相同效应时，以逗号分隔列出。
 
-Histone modifications are associated with a number of different
-transcription-related conditions; some of them are summarized in Table \@ref(tab:histoneMod).
-Histone modifications can indicate where the regulatory regions are and they can
-also indicate activity of the genes. From a gene regulatory perspective, maybe
-the most important modifications are the ones associated with enhancers and
-promoters. 
+组蛋白修饰与多种不同的
+转录相关状态相关联；其中一些总结于表\@ref(tab:histoneMod)。
+组蛋白修饰可以指示调控区域的位置，也可以
+指示基因的活性。从基因调控的角度看，
+最重要的修饰或许是那些与增强子和启动子相关的修饰。
 
-Furthermore, certain proteins can influence chromatin structure by interacting
-with histones. Some of these proteins, like those of the Polycomb Group (PcG)
-and CTCF, are discussed above in the insulators and silencer sections. In
-vertebrates and insects, PcGs are responsible for maintaining the silent state
-of developmental genes, and trithorax group proteins (trxG) for maintaining
-their active state [@henikoff2008nucleosome ; @schwartz2007polycomb]. PcGs and trxGs induce repressed or active states by
-catalyzing histone modifications or DNA methylation. Both the proteins bind PREs
-that can be on promoters or several kilobases away. Another protein
-that induces histone modifications is CTCF. CTCF is associated with boundaries between active and repressive histone marks \index{CTCF protein} [@phillips2009ctcf]. This is due to the role of CTCF in regulating the 3D genome structure. Two CTCF binding sites that are far away from each other in linear distance can bind together in 3D space thus forming chromatin loops.
+此外，某些蛋白质可以通过与组蛋白互作来影响染色质结构。其中一些蛋白质，如多梳蛋白群（PcG）
+和 CTCF，已在上文绝缘子与沉默子部分讨论过。在
+脊椎动物和昆虫中，PcG 负责维持发育基因的沉默状态，而三胸蛋白群蛋白（trxG）负责维持
+其活跃状态 [@henikoff2008nucleosome ; @schwartz2007polycomb]。PcG 与 trxG 通过
+催化组蛋白修饰或 DNA 甲基化来诱导被抑制或活跃的状态。两类蛋白都结合 PRE（可位于启动子上或数 kb 之外）。另一个
+诱导组蛋白修饰的蛋白质是 CTCF。CTCF 与活跃与抑制性组蛋白标记之间的边界相关 \index{CTCF protein} [@phillips2009ctcf]。这源于 CTCF 在调控三维基因组结构中的作用。线性距离上相距很远的两个 CTCF 结合位点可以在三维空间中结合在一起，从而形成染色质环。
 
 ```{block2, transReg, type='rmdtip'}
 
-__Want to know more?__
+__想了解更多？__
 
-- Transcriptional regulatory elements in the human genome: http://www.ncbi.nlm.nih.gov/pubmed/16719718
+- 人类基因组中的转录调控元件：http://www.ncbi.nlm.nih.gov/pubmed/16719718
 
-- On metazoan promoters: Types and transcriptional properties:
+- 论后生动物启动子：类型与转录特性：
 http://www.ncbi.nlm.nih.gov/pubmed/22392219
 
-- General principles of regulatory sequence function:
+- 调控序列功能的一般原则：
 http://www.nature.com/nrg/journal/v15/n7/abs/nrg3684.html
 
-- DNA methylation: Roles in mammalian development:
+- DNA 甲基化：在哺乳动物发育中的作用：
 http://www.nature.com/doifinder/10.1038/nrg3354
 
 
-- Histone modifications and organization of the genome:
+- 组蛋白修饰与基因组的组织：
 http://www.nature.com/nrg/journal/v12/n1/full/nrg2905.html
 
-- DNA methylation and histone modifications are linked:
+- DNA 甲基化与组蛋白修饰相互关联：
 http://www.nature.com/nrg/journal/v10/n5/abs/nrg2540.html
 
 ```
 
-### Post-transcriptional regulation
+### 转录后调控 {#post-transcriptional-regulation}
 
-####   Regulation by non-coding RNAs
-Recent years have witnessed an explosion in non-coding \index{gene regulation}
-RNA (ncRNA)-related research\index{non-coding RNA (ncRNA)}. Many publications implicated ncRNAs as important
-regulatory elements. Plants and animals produce many
-different types of ncRNAs such as long non-coding RNAs (lncRNAs),
-small interferring RNAs (siRNAs), microRNAs (miRNAs), promoter-associated RNAs
-(PARs) and small nucleolar RNAs (snoRNAs) [@morris2014rise]. lncRNAs are typically >200-bp long,
-they are involved in epigenetic regulation by interacting with chromatin
-remodeling factors and they function in gene regulation. siRNAs are short
-double-stranded RNAs which are involved in gene regulation and transposon
-control; they silence their target genes by cooperating with Argonaute proteins. miRNAs are short single-stranded RNA molecules that interact with their
-target genes by using their complementary sequence and mark them for quicker
-degradation. PARs may regulate gene expression as well: they are approximately
-18-to -200-bp-long ncRNAs originating from promoters of coding genes [@morris2014rise]. 
-snoRNAs are also shown
-to play roles in gene regulation, although they are mostly believed to guide
-ribosomal RNA modifications [@morris2014rise].
+#### 非编码 RNA 介导的调控 {#regulation-by-non-coding-rnas}
+近年来，非编码 \index{gene regulation}RNA（ncRNA）相关研究呈爆发式增长\index{non-coding RNA (ncRNA)}。大量文献指出 ncRNA 是重要的
+调控元件。植物和动物产生许多
+不同类型的 ncRNA，如长链非编码 RNA（lncRNA）、
+小干扰 RNA（siRNA）、microRNA（miRNA）、启动子相关 RNA
+（PAR）和小核仁 RNA（snoRNA）[@morris2014rise]。lncRNA 通常长于 200 bp，
+它们通过与染色质重塑因子互作参与表观遗传调控，并在基因调控中发挥作用。siRNA 是短
+的双链 RNA，参与基因调控与转座子
+控制；它们通过与 Argonaute 蛋白协作来沉默其靶基因。miRNA 是短的单链 RNA 分子，通过其互补序列与靶基因互作，并将其标记以加快降解。PAR 也可能调控基因表达：它们是约
+18 至 200 bp 长、来源于编码基因启动子的 ncRNA [@morris2014rise]。
+snoRNA 也被证明
+在基因调控中发挥作用，尽管它们大多被认为负责指导核糖体 RNA 的修饰 [@morris2014rise]。
 
 
-#### Splicing regulation
-Splicing is regulated by regulatory elements on the pre-mRNA and proteins \index{gene splicing}
-binding to those elements. Regulatory elements are categorized
-as splicing
-enhancers and repressors. They can be located either in exons
-or introns. Depending on their activity and their locations there are four types of regulatory elements for splicing:
+#### 剪接调控 {#splicing-regulation}
+剪接由 pre-mRNA 上的调控元件以及与这些元件结合的蛋白质 \index{gene splicing}共同调控。调控元件分为剪接
+增强子与剪接抑制子两类。它们可以位于外显子
+或内含子中。根据其活性与位置，剪接调控元件有四种类型：
 
- -  exonic splicing enhancers (ESEs)
- -  exonic splicing silencers (ESSs)
- -  intronic splicing enhancers (ISEs)
- -  intronic splicing silencers (ISSs).
+ -  外显子剪接增强子（ESE）
+ -  外显子剪接沉默子（ESS）
+ -  内含子剪接增强子（ISE）
+ -  内含子剪接沉默子（ISS）。
 
-The majority of splicing repressors are heterogeneous nuclear ribonucleoproteins (hnRNPs). If splicing repressor protein bind
-silencer elements, they reduce the chance of a nearby site being
-used as a splice junction. On the contrary, splicing enhancers are sites to which splicing activator proteins bind and binding
-on that region increases the probability that a nearby site will be used as a splice junction [@wang2008splicing]. Most of the activator proteins that bind to splicing enhancers are members of the SR protein family. Such proteins can recognize specific RNA recognition motifs. By regulating splicing exons can be skipped or included,
-which creates protein diversity [@wang2008splicing].
+大多数剪接抑制子是异质性核核糖核蛋白（hnRNP）。当剪接抑制蛋白结合
+沉默子元件时，它们会降低邻近位点被用作剪接接点（splice junction）的
+概率。相反，剪接增强子是剪接激活蛋白结合的位点，在该区域的结合会增加邻近位点被用作剪接接点的概率 [@wang2008splicing]。大多数结合剪接增强子的激活蛋白属于 SR 蛋白家族。这类蛋白能够识别特定的 RNA 识别基序。通过调控剪接，外显子可以被跳过或保留，
+从而产生蛋白质多样性 [@wang2008splicing]。
 
 
 ```{block2, postTranscriptreg, type='rmdtip'}
 
-__Want to know more?__
+__想了解更多？__
 
-- On miRNAs, their genesis, and modes of regulation [@bartel2004micrornas]:
+- 关于 miRNA 的产生与调控模式 [@bartel2004micrornas]：
 http://www.sciencedirect.com/science/article/pii/S0092867404000455
 
-- Functions of non-coding RNAs [@morris2014rise]:
+- 非编码 RNA 的功能 [@morris2014rise]：
 http://www.nature.com/nrg/journal/v15/n6/abs/nrg3722.html
 
-- On splicing and its regulation [@wang2008splicing]:  https://www.ncbi.nlm.nih.gov/pmc/articles/pmid/18369186/
+- 关于剪接及其调控 [@wang2008splicing]：  https://www.ncbi.nlm.nih.gov/pmc/articles/pmid/18369186/
 
 ```
 
-## Shaping the genome: DNA mutation
+## 塑造基因组：DNA 突变 {#shaping-the-genome-dna-mutation}
 
-Human and chimpanzee genomes are 98.8% similar. The 1.2% difference is what separates \index{mutation}
-us from chimpanzees. The further you move away from human species in terms of evolutionary
-distance, the higher the difference gets. However, even between the members of
-the same species, differences in genome sequences exist. These differences are
-due to a process called mutation which drives differences between individuals
-but also provides the fuel for evolution as the source of the genetic
-variation. Individuals with beneficial mutations can adapt to their surroundings
-better than others and in time, these mutations, which are beneficial for survival,
-spread in the population due to a process called "natural selection". Selection
-acts upon individuals with beneficial features, which gives them an edge for
-survival in a given environment. Genetic variation created by the mutations
-in individuals provides the material on which selection can act. If the
-selection process goes for a long time in a relatively isolated environment
-that requires adaptation, this population can evolve into a different species
-given enough time. This is the basic idea behind evolution in a nutshell,
-and without mutations providing the genetic variation, there would be no evolution.
+人类与黑猩猩的基因组有 98.8% 的相似性。正是这 1.2% 的差异 \index{mutation}将
+我们与黑猩猩区分开来。在进化距离上离人类物种越远，差异就越大。然而，即使是同一物种的成员之间，基因组序列也存在差异。这些差异源于一个被称为突变的过程——它既驱动个体之间的差异，也作为遗传变异的来源为进化提供燃料。携带有利突变的个体能够比其他个体更好地适应环境；随着时间推移，这些有利于生存的突变会通过一个被称为"自然选择"的过程在群体中扩散。选择作用于具有有利特征的个体，使它们在特定环境中更具生存优势。个体中由突变产生的遗传变异为选择提供了作用的材料。如果选择过程在一个需要适应的相对隔离的环境中持续很长时间，这一群体在足够长的时间后可以演化成不同的物种。简而言之，这就是进化的基本思想——如果没有突变提供遗传变异，就不会有进化。
 
-Mutations in the genome occur due to multiple reasons. First, DNA replication
-is not an error-free process. Before a cell division, the DNA is replicated with
-1 mistake per 10^8 to 10^10 base-pairs. Second, mutagens such as UV light
-can induce mutations on the genome. The third factor that contributes to mutation
-is imperfect DNA repair. Every day, any human cell suffers multiple instances of DNA damage.
-DNA repair enzymes are there to cope with this damage but they are also not
-error-free, depending on which DNA repair mechanism is used (there are multiple),
-mistakes will be made at varying rates.
+基因组中的突变由多种原因产生。第一，DNA 复制
+并不是一个完全无差错的过程：在细胞分裂之前，DNA 以每 10^8 到 10^10 个碱基对 1 个错误的频率被复制。第二，诱变剂（如紫外线）
+可以在基因组上诱导突变。第三个促成突变的
+因素是不完善的 DNA 修复。每天，任何人体的细胞都会遭受多次 DNA 损伤。
+DNA 修复酶负责应对这些损伤，但它们同样并非完全无差错；取决于采用哪种 DNA 修复机制（机制有多种），出错率各不相同。
 
 
-Mutations are classified by how many bases they affect, their effect on
-DNA structure and gene function. By their effect on DNA structure
-the mutations \index{mutation} are classified as follows:
+突变根据其影响的碱基数目、对 DNA 结构的影响以及
+对基因功能的影响进行分类。按对 DNA 结构的影响，突变 \index{mutation}分类如下：
 
-- __Base substitution__: A base is changed with another.
-- __Deletion__: One or more bases is deleted.
-- __Insertion__: New base or bases inserted into the genome.
-- __Microsatellite mutation__: Small insertions or deletions of small tandemly
-  repeating DNA segments.
-- __Inversion__: A DNA fragment changes its orientation 180 degrees.
-- __Translocation__: A DNA fragment moves to another location in the genome.
+- __碱基替换（base substitution）__：一个碱基被另一个碱基替换。
+- __缺失（deletion）__：一个或多个碱基被删除。
+- __插入（insertion）__：新的一个或多个碱基插入基因组。
+- __微卫星突变（microsatellite mutation）__：小的串联
+  重复 DNA 片段发生小幅插入或缺失。
+- __倒位（inversion）__：一个 DNA 片段方向翻转 180 度。
+- __易位（translocation）__：一个 DNA 片段移动到基因组中的另一个位置。
 
 
-Mutations can also be classified by their size as follows:
+突变也可以按其规模分类如下：
 
-- __Point mutations__: Mutations that involve one base. Substitutions, deletions and
-  insertions are point mutations. They are also termed as single nucleotide
-  polymorphisms (__SNPs__).\index{SNP}
-- __Small-scale mutations__: Mutations that involve several bases.
-- __Large-scale mutations__: Mutations which involve larger chromosomal regions.
-  Transposable element insertions (where a segment of the genome
-  jumps to another region in the genome) and segmental duplications (a large
-  region is copied multiple times in tandem) are typical large scale mutations.
-- __Aneuploidies__: Insertions or deletions of whole chromosomes.
-- __Whole-genome polyploidies__: Duplications involving whole genome.
+- __点突变（point mutations）__：只涉及一个碱基的突变。替换、缺失与
+  插入都是点突变。它们也被称为单核苷酸
+  多态性（__SNP__）。\index{SNP}
+- __小尺度突变（small-scale mutations）__：涉及几个碱基的突变。
+- __大尺度突变（large-scale mutations）__：涉及更大染色体区域的突变。
+  转座元件插入（基因组的一段
+  跳到基因组中的另一个区域）和片段重复（一个大的
+  区域被串联复制多次）是典型的大尺度突变。
+- __非整倍体（aneuploidies）__：整条染色体的插入或缺失。
+- __全基因组多倍体（whole-genome polyploidies）__：涉及整个基因组的重复。
 
-Mutations can be classified by their effect on gene function as follows:
+突变还可以按其对基因功能的影响分类如下：
 
-- __Gain-of-function mutations__: A type of mutation in which the altered gene
-  product possesses a new molecular function or a new pattern of gene
-  expression.
-- __Loss-of-function mutations__:  A mutation that results in reduced or abolished
-  protein function. This is the more common type of mutation.
+- __功能获得突变（gain-of-function mutations）__：一类突变，其改变的基因
+  产物获得了新的分子功能或新的基因
+  表达模式。
+- __功能缺失突变（loss-of-function mutations）__：导致蛋白质功能降低或丧失的突变。这是更常见的突变类型。
 
 
 ```{block2, mutations, type='rmdtip'}
 
-__Want to know more?__
+__想了解更多？__
 
-- Interactive tutorial on mutations: http://www.dnaftb.org/27/
+- 关于突变的互动教程：http://www.dnaftb.org/27/
 
-- Tutorial on mutation and health maintained by NIH:https://ghr.nlm.nih.gov/primer#mutationsanddisorders
-    
-- Visualizations for different types of mutations: https://www.yourgenome.org/facts/what-types-of-mutation-are-there
+- NIH 维护的关于突变与健康的教程：https://ghr.nlm.nih.gov/primer#mutationsanddisorders
 
-- Review article on mutations regarding human disease: https://www.nature.com/articles/nrg3241
+- 不同类型突变的可视化：https://www.yourgenome.org/facts/what-types-of-mutation-are-there
+
+- 关于突变与人类疾病的综述文章：https://www.nature.com/articles/nrg3241
 
 
 ```
 
 
 
-##   High-throughput experimental methods in genomics
-Most of the biological phenomena described above relating to transcription, gene regulation or DNA mutation can be measured over the entire genome using
-high-throughput experimental techniques, which are quickly becoming
-the standard for studying genome biology. In addition, their
-applications in the clinic are also gaining momentum as there are already diagnostic
-tests that are based on these techniques.
+## 基因组学中的高通量实验方法 {#high-throughput-experimental-methods-in-genomics}
+上述与转录、基因调控或 DNA 突变相关的大多数生物学现象，都可以利用
+高通量实验技术在全基因组范围内进行测量；这些技术正迅速成为
+研究基因组生物学的标准手段。此外，它们在临床上的应用
+也在加速发展，因为已经有基于这些技术的诊断检测。
 
-Some of the things that can be measured by high-throughput assays are as follows:
+高通量实验可以测量的一些内容如下：
 
-- _Which genes are expressed and how much?_
-- _Where does a transcription factor bind?_
-- _Which bases are methylated in the genome?_
-- _Which transcripts are translated?_
-- _Where does RNA-binding proteins bind?_
-- _Which microRNAs are expressed?_
-- _Which parts of the genome are in contact with each other?_
-- _Where are the mutations in the genome  located?_
-- _Which parts of the genome are nucleosome-free?_
+- _哪些基因被表达，表达量是多少？_
+- _转录因子结合在哪里？_
+- _基因组中哪些碱基被甲基化？_
+- _哪些转录本被翻译？_
+- _RNA 结合蛋白结合在哪里？_
+- _哪些 microRNA 被表达？_
+- _基因组的哪些部分相互接触？_
+- _基因组中的突变位于何处？_
+- _基因组的哪些部分没有核小体？_
 
-There are many more questions one can answer using modern genome-wide techniques
-and every other day a new variant of the existing techniques comes along
-to answer a new question.
-However, one has to keep in mind that these methods are at varying degrees
-of maturity and they all come with technical limitations
-and are not noise-free. Despite this, they are extremely useful for research and clinical
-purposes. And, thanks to these methods, we are able to sequence and annotate
-genomes on a massive scale.
+利用现代全基因组技术可以回答的问题还有很多，而且几乎每隔几天就会出现
+现有技术的新变体来回答新问题。
+然而必须记住，这些方法的成熟度参差不齐，它们都带有技术局限
+并且并非无噪声。尽管如此，它们对研究和临床
+目的都极为有用。而且，多亏了这些方法，我们才能在大规模上对基因组进行测序和注释。
 
-### The general idea behind high-throughput techniques
-High-throughput methods aim to quantify or locate all or most of the genome that harbors
-the biological feature (expressed genes, binding sites, etc.) of interest. 
-Most of the methods rely on some sort of enrichment of the targeted
-biological feature. For example, if you want to measure expression of protein coding
-genes you need to be able to extract mRNA molecules with special post-transcriptional
-alterations that protein-coding genes acquire, as done in many RNA sequencing (RNA-seq) experiments\index{RNA-seq}. If you are looking for transcription factor 
-binding, you need to enrich
-for the DNA fragments that are bound by the protein of interest, as it is done in ChIP-seq experiments. \index{ChIP-seq}This part depends on available molecular biology and chemistry techniques, and the final 
-product of this part is RNA or DNA fragments. 
+### 高通量技术的基本思想 {#the-general-idea-behind-high-throughput-techniques}
+高通量方法的目标是对携带目标生物学特征（表达的基因、结合位点等）的全部或大部分基因组进行定量或定位。
+大多数方法都依赖于对目标
+生物学特征的某种富集。例如，如果你想测量蛋白质编码
+基因的表达，你需要能够提取带有特殊转录后
+修饰的 mRNA 分子——这些修饰是蛋白质编码基因所特有的，许多 RNA 测序（RNA-seq）实验 \index{RNA-seq}正是这样做的。如果你要寻找转录因子
+的结合，就需要富集被目标蛋白结合的 DNA 片段，ChIP-seq 实验正是如此。\index{ChIP-seq}这一部分取决于现有的分子生物学与化学技术，其最终
+产物是 RNA 或 DNA 片段。
 
-Next, you need to be able to 
-tell where these fragments are coming from in the genome and how many of them
-there are. Microarrays \index{microarray} were the standard tool for the quantification step 
-until the spread of sequencing techniques. In microarrays, one had to design complementary bases, called "oligos" or "probes", to the genetic material enriched via the experimental protocol.
-If the enriched material is complementary to the oligos,
-a light signal will
-be produced and the intensity of the signal will be proportional to the amount of the
-genetic material pairing with that oligo. There will be more probes available for
-hybridization (process of complementary bases forming bonds), so the more fragments
-available, stronger the signal. For this to be able to work, you need to know
-at least part of your genome sequence, and design probes. If you want to measure
-gene expression, your probes should overlap with genes and should be unique 
-enough to not to bind sequences from other genes. This technology is now being
-replaced with sequencing technology, where you directly sequence your genetic \index{high-throughput sequencing}
-material. If you have the sequence of your fragments, you can align them back
-to the genome, see where they are coming from, and count them. This is a better 
-technology where the quantification is based on the real identity of fragments 
-rather than based on hybridization to designed probes.
+接下来，你需要能够
+辨别这些片段来自基因组的哪些位置，以及它们的数量
+有多少。微阵列 \index{microarray}曾是定量步骤的标准工具，
+直到测序技术的普及。在微阵列中，人们需要针对通过实验方案富集到的遗传物质设计互补碱基，称为"寡核苷酸"（oligos）或"探针"（probes）。
+如果富集到的材料与寡核苷酸互补，
+就会产生光信号，信号的强度与和该寡核苷酸配对的
+遗传物质的量成正比。可供杂交（互补碱基形成结合的过程）的探针越多，可用的片段越多，信号就越强。为使这一技术可行，你需要
+至少知道基因组序列的一部分，并据此设计探针。如果你想测量
+基因表达，你的探针应与基因重叠，并且应足够
+独特，以免结合到其他基因的序列。这项技术现在正
+被测序技术取代——在测序技术中，你直接对遗传 \index{high-throughput sequencing}物质进行测序。如果你有了片段的序列，就可以把它们比对回
+基因组，查看它们来自何处，并对它们计数。这是一种更好的
+技术：定量基于片段的真实身份，
+而不是基于与设计探针的杂交。
 
-In summary, HT techniques have the following steps, and this also summarized in
-Figure \@ref(fig:HTassays):
+总而言之，高通量（HT）技术包含以下步骤，图\@ref(fig:HTassays)也对此进行了总结：
 
-- Extraction: This is the step where you extract the genetic
-  material of interest, RNA or DNA.
-- Enrichment: In this step, you enrich for the event you are interested
-  in. For example, protein binding sites. In some cases such as whole-genome DNA
-  sequencing, there is no need for enrichment step. You just get fragments of
-  genomic DNA and sequence them.
-- Quantification: This is where you quantify your enriched material. Depending
-  on the protocol you may need to quantify a control set as well, where you
-  should see no enrichment or only background enrichment.
+- 提取（Extraction）：在这一步提取你感兴趣的遗传
+  物质，RNA 或 DNA。
+- 富集（Enrichment）：在这一步富集你感兴趣
+  的事件，例如蛋白质结合位点。在某些情况下（如全基因组 DNA
+  测序），不需要富集步骤，你直接获取基因组 DNA 片段并进行测序。
+- 定量（Quantification）：在这一步对富集到的材料进行定量。根据
+  实验方案，你可能还需要对一组对照进行定量，对照中
+  应当没有富集或只有背景水平的富集。
 
-```{r,HTassays,fig.cap="Common steps of high-throughput assays in genome biology.",fig.align = 'center',out.width='70%',ref.label='HTassays',echo=FALSE}
+```{r,HTassays,fig.cap="基因组生物学中高通量实验的共同步骤。",fig.align = 'center',out.width='70%',ref.label='HTassays',echo=FALSE}
 knitr::include_graphics("images/HTassays.png" )
 ```
 
 
 
-### High-throughput sequencing
-High-throughput sequencing, or massively parallel sequencing,  is a 
-collection of methods and technologies that can sequence DNA thousands/millions \index{high-throughput sequencing}
-of fragments at a time. This is in contrast to older technologies that can 
-produce a limited
-number of fragments at a time. Here, throughput refers to the number
-of sequenced bases per hour. The older low-throughput sequencing methods have
-~100 times less throughput compared to modern high-throughput methods. The 
-increased throughput gives the ability to measure biological features on a 
-genome-wide scale in a shorter time frame.
+### 高通量测序 {#high-throughput-sequencing}
+高通量测序（high-throughput sequencing），或称大规模平行测序，\index{high-throughput sequencing}是一
+类可以一次性对成千上万
+个 DNA 片段进行测序的方法与技术的总称。这与一次只能产出有限
+数量片段的旧技术形成对比。这里的"通量"（throughput）指每小时
+测序的碱基数量。旧的低通量测序方法的通量比现代高通量方法低约 100 倍。通量的
+提升使我们能够在更短的
+时间内以全基因组尺度测量生物学特征。
 
-Similar to other high-throughput methods, sequencing-based methods also require
-an enrichment step. This step enriches for the features we are interested in.
-The main difference of the sequencing-based methods is the quantification step. 
-In high-throughput sequencing,
-enriched fragments are put through the sequencer which outputs the sequences
-for the fragments. Due to limitations in current leading technologies, only 
-a limited number of bases can be sequenced from the input fragments. However,
-the length is usually enough to uniquely map the reads to the genome and quantify
-the input fragments. 
+与其他高通量方法类似，基于测序的方法也需要
+一个富集步骤。这一步富集我们感兴趣的特征。
+基于测序的方法的主要差别在于定量步骤。
+在高通量测序中，
+富集到的片段被送入测序仪，测序仪输出这些片段的序列。受当前主流技术的限制，每个
+输入片段只能测出有限数量的碱基。不过，
+这个长度通常足以把读段唯一地比对到基因组上，从而对
+输入片段进行定量。
 
-#### High-throughput sequencing data
-If there is a genome available, the reads are aligned to the genome and based
-on the library preparation protocol, different strategies are applied for analysis. A sequencing library is composed of fragments of RNA or DNA ready to be sequenced. The library preparation primarily depends on the experiment of interest. There are a number of library preparation protocols aimed at quantifying different signals from the genome. Some of the potential analysis strategies for different library-prep protocols and processed output of read alignments
-are depicted in Figure \@ref(fig:HTseq).\index{high-throughput sequencing}
-For example, we may be interested in quantifying the gene expression.
-The experimental protocol, called RNA sequencing,
-RNA-seq, enriches for fragments of RNA that are coming from protein coding genes.\index{RNA-seq}
-Upon alignment, we can calculate the coverage profile which gives us a read count
-per base along the genome. This information can be stored in a text file or 
-specialized file formats to be used in subsequent analysis or visualization.
-We can also just count how many reads overlap with exons of each gene and record
-read counts per gene for further analysis. This essentially produces a table 
-with gene names and read counts for different samples. As we will see in later
-chapters, this is an essential information for statistical models for
-RNA-seq data. Furthermore, we can stack up the reads and count how many times a base position in a read mismatches the base in the genome. Read aligners 
-allow for mismatches, and for this reason we can see reads with mismatches. 
-This information can be used to identify SNPs, and can be stored again in 
-a tabular format with the information of position and mismatch type and 
-number of reads supporting the mismatch. The original algorithms are a bit 
-more complicated than just counting mismatches but the general idea is the 
-same; what they are doing differently is trying to minimize false positive
-rates by using filters, so that not every mismatch is recorded as a SNP.\index{SNP}
+#### 高通量测序数据 {#high-throughput-sequencing-data}
+如果有可用的参考基因组，读段会被比对到基因组上，并根据
+文库制备方案采用不同的分析策略。测序文库由准备就绪、可供测序的 RNA 或 DNA 片段组成。文库制备主要取决于所关注的实验。有许多文库制备方案，用于从基因组中定量不同的信号。不同文库制备方案的一些潜在分析策略以及读段比对的处理输出
+如图\@ref(fig:HTseq)所示。\index{high-throughput sequencing}
+例如，我们可能想对基因表达进行定量。
+被称为 RNA 测序
+（RNA-seq）的实验方案富集来自蛋白质编码基因的 RNA 片段。\index{RNA-seq}
+比对之后，我们可以计算覆盖度谱（coverage profile），它给出沿基因组每个碱基的读段计数。这一信息可以存成文本文件或
+专用文件格式，用于后续分析或可视化。
+我们也可以只统计每个基因的外显子上有多少读段重叠，记录
+每个基因的读段计数以供进一步分析。这实质上产生了一个
+包含基因名与不同样本读段计数的表格。正如我们将在后续
+章节看到的，这是 RNA-seq 数据统计模型的
+关键信息。此外，我们还可以把读段堆叠起来，统计读段中某个碱基位置与基因组上碱基不匹配（mismatch）的次数。读段比对软件
+允许错配，因此我们可以看到带错配的读段。
+这一信息可用于识别 SNP，并可以再次以
+表格形式存储——记录位置、错配类型以及
+支持该错配的读段数量。原始算法比单纯计数错配要复杂一些，但总体思想是
+一样的；它们的不同之处在于通过使用过滤手段尽量降低假阳性
+率，从而并非每个错配都会被记录为 SNP。\index{SNP}
 
 
 
 
-```{r,HTseq,fig.cap="High-throughput sequencing summary",fig.align = 'center',out.width='80%',ref.label='HTseq',echo=FALSE}
+```{r,HTseq,fig.cap="高通量测序概要",fig.align = 'center',out.width='80%',ref.label='HTseq',echo=FALSE}
 knitr::include_graphics("images/HTseq.png" )
 ```
 
 
-#### Future of high-throughput sequencing
-The sequencing technology is still evolving. Obtaining
-longer single-molecule reads, and preferably, being able to call base modifications \index{high-throughput sequencing}
-on the fly is the next frontier.
-With longer reads, the genome assembly will be easier for the regions
-that have high repeat content. With single-molecule sequencing, we will be able to
-tell how many transcripts are present in a given cell population without
-relying on fragment amplification methods which can introduce biases. 
+#### 高通量测序的未来 {#future-of-high-throughput-sequencing}
+测序技术仍在不断演进。获得
+更长的单分子读段，并且最好能够在测序过程中 \index{high-throughput sequencing}实时检测碱基修饰，是下一个前沿。
+有了更长的读段，对于重复序列含量高的区域，基因组组装将更加容易。有了单分子测序，我们将能够
+不依赖可能引入偏差的片段扩增方法，直接判断给定细胞群体中
+存在多少转录本。
 
-Another recent development is single-cell sequencing. Current technologies usually
-work on genetic material from thousands to millions of cells. This means that the
-results you receive represent the population of cells that were used in the 
-experiment. However, there is a lot of variation between the same type of cells, but 
-this variation is not observed at all. Newer sequencing techniques can work 
-on single cells and give quantitative information on each cell. 
+另一个近期进展是单细胞测序。当前的技术通常
+作用于来自数千到数百万个细胞的遗传物质。这意味着你
+得到的结果代表实验中所用细胞群体的整体情况。然而，同类型细胞之间存在大量变异，但
+这种变异完全没有被观察到。更新的测序技术可以在
+单细胞上进行，并给出每个细胞的定量信息。
 
 ```{block2, htseqtip, type='rmdtip'}
 
-__Want to know more?__
+__想了解更多？__
 
-- Current and the future high-throughput sequencing technologies: http://www.sciencedirect.com/science/article/pii/S1097276515003408
+- 当前与未来的高通量测序技术：http://www.sciencedirect.com/science/article/pii/S1097276515003408
 
-- Illumina repository for different library preparation protocols for sequencing: http://www.illumina.com/techniques/sequencing/ngs-library-prep/library-prep-methods.html
+- Illumina 测序文库制备方案汇总：http://www.illumina.com/techniques/sequencing/ngs-library-prep/library-prep-methods.html
 
 
 ```
@@ -733,99 +469,87 @@ __Want to know more?__
 
 
 
-## Visualization and data repositories for genomics
-There are ~100 animal genomes sequenced as of 2016. On top these, there are many
-research projects from either individual labs or consortia that 
-produce petabytes of auxiliary genomics data, such as ChIP-seq, RNA-seq, etc. \index{ChIP-seq}  \index{RNA-seq}
+## 基因组学的可视化与数据仓库 {#visualization-and-data-repositories-for-genomics}
+截至 2016 年，已有约 100 个动物基因组被测序。除此之外，还有许多
+来自单个实验室或联盟的研究项目产生
+了数 PB 的辅助基因组学数据，如 ChIP-seq、RNA-seq 等。\index{ChIP-seq}  \index{RNA-seq}
 
-There are two requirements to be able to visualize genomes and their associated
-data:  1) you need to be able to work with a species
-that has a sequenced genome and 2) you want to have annotation on that genome, 
-meaning, at the very least, you want to know where the genes are. Most
-genomes after sequencing are quickly annotated with gene-predictions or
-known gene sequences are mapped on to them, and you can also
-have conservation to other species to filter functional elements. If you
-are working with a model organism or human, you will also have a lot of
-auxiliary information to help demarcate the functional regions such
-as regulatory regions, ncRNAs, and SNPs that are common in the population.
-Or you might have disease- or tissue-specific data available.
-The more the organism is worked on, the more auxiliary data you will have.
-
-
-
-#### Accessing genome sequences and annotations via genome browsers
-As someone who intends to work with genomics, you will need to visualize a 
-large amount of data to make biological inferences or simply check regions of 
-interest in the genome visually. Looking at the genome case by case with all
-the additional datasets is a necessary step to develop a hypothesis and understand
-the data.
-
-Many genomes and their associated data are
-available through genome browsers. A genome browser
-is a website or an application
-that helps you visualize the genome and all the available data associated
- with it. Via genome browsers\index{genome browser}, you will be able to see where genes are in
- relation to each other and other functional elements. You will be
- able to see gene structure. You will be able to see auxiliary data such as
- conservation, repeat content and SNPs. Here we review some of the popular 
- browsers.
-
-__UCSC genome browser:__ This is an online browser hosted by University of 
-California, Santa Cruz at http://genome.ucsc.edu/. 
-This is an interactive website that contains genomes \index{UCSC Genome Browser}
-and annotations for many species. You can search for genes or genome coordinates
-for the species of your interest. It is usually very responsive and allows 
-you to visualize large amounts of data. In addition, it has multiple other tools
-that can be used in connection with the browser. One of the most useful tools 
-is the _UCSC Table Browser_, which lets you download all the data you see on the 
-browser, including sequence data, in multiple formats. 
-Users can upload data or provide links to the data
-to visualize user-specific data.
+要可视化基因组及其相关
+数据，需要满足两个条件：1）你必须能够处理一个
+已有测序基因组的物种；2）你要有该基因组上的注释，
+也就是说，至少要知道基因在哪里。大多数
+基因组在测序完成后很快就会被加上基因预测注释，或将
+已知基因序列映射上去；你还可以
+利用与其他物种的保守性来过滤功能元件。如果你
+研究的是模式生物或人类，你还会拥有大量
+辅助信息来帮助你划定功能区域，例如
+调控区域、ncRNA 以及群体中常见的 SNP。
+或者你还可以获得疾病特异或组织特异的数据。
+对某个生物研究得越多，你拥有的辅助数据就越多。
 
 
 
-__Ensembl:__ This is another online browser maintained by the European Bioinformatics Institute and the Wellcome Trust Sanger Institute in 
-the UK, http://www.ensembl.org. 
-Similar to the UCSC browser, users can visualize genes or genomic coordinates
-from multiple species and it also comes with auxiliary data. Ensembl is 
-associated with the _Biomart_ \index{Biomart} tool which is similar to UCSC Table browser, and can
-download genome data including all the auxiliary data set in multiple formats.\index{Ensembl Genome Browser}
+#### 通过基因组浏览器获取基因组序列与注释 {#accessing-genome-sequences-and-annotations-via-genome-browsers}
+对于有意从事基因组学工作的人来说，你需要将
+大量数据可视化，以做出生物学推断，或仅仅在视觉上检查基因组中的特定区域。带着所有
+附加数据集逐个查看基因组位点，是提出假设并理解
+数据的必要步骤。
+
+许多基因组及其相关数据可以通过基因组浏览器获得。基因组浏览器
+是一个网站或应用程序，
+帮助你可视化基因组及其上所有可用的相关数据。通过基因组浏览器\index{genome browser}，你可以看到基因彼此之间以及与其他功能元件的相对位置。你可以
+看到基因结构。你可以看到保守性、重复序列含量和 SNP 等辅助数据。这里我们介绍几种流行的
+浏览器。
+
+__UCSC 基因组浏览器：__ 这是由加州大学圣克鲁兹分校（University of
+California, Santa Cruz）托管的在线浏览器，网址为 http://genome.ucsc.edu/。
+这是一个交互式网站，包含许多物种的基因组 \index{UCSC Genome Browser}与注释。你可以按你感兴趣的物种搜索基因或基因组坐标。它通常响应非常迅速，允许
+你可视化大量数据。此外，它还有多种可与浏览器配合使用的其他工具。其中最有用的工具
+之一是 _UCSC Table Browser_（UCSC 表格浏览器），它让你能够以多种格式下载你在
+浏览器上看到的全部数据，包括序列数据。
+用户可以上传数据或提供数据链接，
+以可视化用户自定义的数据。
 
 
-__IGV:__ Integrated genomics viewer (IGV) is a desktop application developed
-by Broad institute (https://www.broadinstitute.org/igv/). It is 
-developed to deal with large amounts of high-throughput sequencing data, which
-is harder to view in online browsers. IGV can integrate your local sequencing
-results with online annotation on your desktop machine. This is useful when 
-viewing sequencing data, especially alignments. Other browsers mentioned above
-have similar features, however you will need to make your large 
-sequencing data available online somewhere before it can be viewed by browsers. \index{IGV Browser}
+
+__Ensembl：__ 这是由英国欧洲生物信息学研究所（European Bioinformatics Institute）与 Wellcome Trust Sanger 研究所维护的另一个在线浏览器，网址为
+http://www.ensembl.org。
+与 UCSC 浏览器类似，用户可以可视化多个物种的基因或基因组坐标，它同样附带辅助数据。Ensembl
+关联着 _Biomart_ \index{Biomart}工具，它与 UCSC Table Browser 类似，能够
+以多种格式下载基因组数据及全部辅助数据集。\index{Ensembl Genome Browser}
 
 
-#### Data repositories for high-throughput assays
-Genome browsers contain lots of auxiliary high-throughput data. However, there are
-many more public high-throughput data sets available and they are certainly
-not available through genome browsers. Normally, every high-throughput dataset
-associated with a publication should be deposited in public archives. There 
-are two major public archives we use to deposit data. One of them is 
-_Gene Expression Omnibus (GEO)_ hosted at http://www.ncbi.nlm.nih.gov/geo/, 
-and the other one is _European Nucleotide Archive (ENA)_ hosted at
-http://www.ebi.ac.uk/ena. These repositories accept high-throughput datasets 
-and users can freely download and use these public data sets for their 
-own research. Many data sets in these repositories are in their raw format,
-for example, the format the sequencer provides mostly. Some data sets will also
-have processed data but that is not a norm.
+__IGV：__ 整合基因组学浏览器（Integrated Genomics Viewer，IGV）是由 Broad 研究所开发的桌面应用程序（https://www.broadinstitute.org/igv/）。它
+被开发用于处理大量高通量测序数据——这类数据
+在在线浏览器中较难查看。IGV 可以在你的桌面机器上把本地测序
+结果与在线注释整合在一起。这在
+查看测序数据（尤其是比对结果）时非常有用。上文提到的其他浏览器也有类似功能，但你需要先把大体量
+测序数据放到网上某处，浏览器才能查看它。\index{IGV Browser}
 
-Apart from these repositories, there are multiple multi-national consortia dedicated to certain genome biology or disease-related problems and 
-they maintain their own databases and provide access to processed and raw data.
-Some of these consortia are mentioned below.
 
-Consortium | What is it for?   
-------------------- | -------------------------------------  
-[ENCODE](https://www.encodeproject.org/) | Transcription factor binding sites, gene expression and epigenomics data for cell lines | https://www.encodeproject.org/
-[Epigenomics Roadmap](http://www.roadmapepigenomics.org/) | Epigenomics data for multiple cell types | 
-[The Cancer Genome Atlas (TCGA)](http://cancergenome.nih.gov/) | Expression, mutation and epigenomics data for multiple cancer types
-[1000 genomes project](http://www.1000genomes.org/) |  Human genetic variation data obtained by sequencing 1000s of individuals 
+#### 高通量实验的数据仓库 {#data-repositories-for-high-throughput-assays}
+基因组浏览器包含大量辅助性高通量数据。然而，还有
+更多的公开高通量数据集可用，它们当然
+无法通过基因组浏览器获得。通常，与论文相关联的每个高通量数据集
+都应存入公共档案库。有
+两大公共档案库被我们用来存档数据：其一是托管于 http://www.ncbi.nlm.nih.gov/geo/ 的 _Gene Expression Omnibus（GEO，基因表达综合库）_，
+另一个是托管于
+http://www.ebi.ac.uk/ena 的 _European Nucleotide Archive（ENA，欧洲核苷酸档案库）_。这些仓库接受高通量数据集，
+用户可以自由下载并将这些公共数据集用于
+自己的研究。这些仓库中的许多数据集是原始格式，
+例如多数情况下测序仪提供的格式。一些数据集也会
+提供经过处理的数据，但这并非惯例。
+
+除了这些仓库之外，还有多个致力于特定基因组生物学或疾病相关问题的多国联盟，
+它们维护着自己的数据库，并提供经过处理的数据与原始数据的访问。
+下面列出其中一些联盟。
+
+联盟 | 用途
+------------------- | -------------------------------------
+[ENCODE](https://www.encodeproject.org/) | 细胞系的转录因子结合位点、基因表达与表观基因组学数据
+[Epigenomics Roadmap](http://www.roadmapepigenomics.org/) | 多种细胞类型的表观基因组学数据
+[The Cancer Genome Atlas (TCGA)](http://cancergenome.nih.gov/) | 多种癌症类型的表达、突变与表观基因组学数据
+[1000 genomes project](http://www.1000genomes.org/) | 通过对数千人测序获得的人类遗传变异数据
 
 \index{ENCODE}
 \index{Epigenomics Roadmap}

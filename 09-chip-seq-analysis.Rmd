@@ -1,4 +1,4 @@
-# ChIP-seq analysis {#chipseq}
+# ChIP-seq 分析 {#chipseq}
 
 
 ```{r setup_chip_seq, include=FALSE}
@@ -11,379 +11,202 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.width = 5,
                       fig.align = 'center')
 ```
-*Chapter Author*: **Vedran Franke**
+*章节作者*：**Vedran Franke**
 
 
 
-Protein-DNA interactions are responsible for a large part of the gene expression regulation. Proteins such as transcription factors as well as histones are directly related to how much and in which contexts the genes are expressed. Some of these concepts are already introduced in Chapter \@ref(intro) if readers need a more in-depth introduction. In this chapter, we will introduce how to process and analyze ChIP-seq data in order to identify genome-wide protein binding sites and to discover underlying sequence context via transcription factor binding-site motifs.
+蛋白质-DNA 相互作用是基因表达调控的重要组成部分。转录因子和组蛋白等蛋白质直接关系到基因表达量的高低以及表达所处的情境。如果读者需要更深入的介绍，第 \@ref(intro) 章已经引入了其中的一些概念。在本章中，我们将介绍如何处理和分析 ChIP-seq 数据，以识别全基因组范围内的蛋白质结合位点，并通过转录因子结合位点基序（motif）来发现其背后的序列背景。
 
-## Regulatory protein-DNA interactions
-One of the most fascinating biological phenomena is the fact that a myriad of  different cell types, in a multicellular organism, are encoded by one single genome. How exactly this is achieved is still a
-major unanswered question in biology. 
-Cell types differ based on a multitude of features:
-their size, shape, mobility, surface receptors, metabolic content.
-However, the main predominant feature, which influences all of the above, is which
-genes are expressed in each cell type. 
-Therefore, if we can understand what controls which
-genes will be expressed, and where they will be expressed, 
-we can start forming a picture of how a single genomic template, 
-can give rise to a complex organism.
+## 调控性的蛋白质-DNA 相互作用
+多细胞生物中千姿百态的细胞类型竟由一个单一的基因组编码，这是最令人着迷的生物学现象之一。而这一切究竟如何实现，至今仍是生物学中悬而未决的重大问题。
+细胞类型在诸多特征上彼此不同：大小、形状、迁移能力、表面受体、代谢产物。
+然而，对上述所有特征起主导作用的主要特征，是每种细胞类型中
+有哪些基因被表达。
+因此，如果我们能理解是什么在控制哪些基因被表达、
+它们在哪里被表达，
+我们就能开始描绘出一幅图景：一个单一的基因组模板
+如何孕育出一个复杂的有机体。
 
-As explained in Chapter \@ref(intro), gene expression is controlled by a special class of genes called 
-transcription factors - genes which control other genes. 
-Transcription factor genes encode  proteins which
-can bind to the DNA, and control whether a certain part of DNA will be
-transcribed (expressed), or stay silent (repressed). 
-They program the expression patterns in each cell.
-Transcription factors contain DNA binding domains, which are specifically folded protein sequences
-which recognize specific DNA motifs (a short nucleotide sequence).
-Such sequence binding imparts transcription factors with specificity, 
-transcription factors do not bind everywhere on the DNA, rather they are localized to 
-short stretches which contain the corresponding DNA motif.
+正如第 \@ref(intro) 章所解释的，基因表达由一类特殊的基因控制，这类基因称为
+转录因子（transcription factor）——即控制其他基因的基因。
+转录因子基因编码的蛋白质
+能够结合到 DNA 上，控制 DNA 的特定部分是被转录（表达），
+还是保持沉默（被阻遏）。
+它们为每个细胞设定了表达模式。
+转录因子含有 DNA 结合结构域，这是特异性折叠的蛋白质序列，
+能够识别特定的 DNA 基序（一段短的核苷酸序列）。
+这种序列结合赋予了转录因子特异性：
+转录因子并不会结合到 DNA 的任意位置，而是定位于
+含有相应 DNA 基序的短片段上。
 
-DNA in the nucleus is wrapped around a protein complex called the histone complex.
-Histones form a chain of beads along the DNA. By changing their position, histones can make
-certain parts of the DNA more or less accessible to transcription 
-factors. Histone complexes can be chemically modified with different post-translational modifications (see Chapter \@ref(intro)). Such modifications change histone
-mobility, and their interactions with different proteins, thereby creating
-an additional regulatory layer on top of the DNA sequence.
+细胞核中的 DNA 缠绕在一个称为组蛋白复合物的蛋白质复合物上。
+组蛋白沿 DNA 排成念珠状的一串。通过改变自身位置，组蛋白可以使
+DNA 的某些部分更容易或更难被转录
+因子接触。组蛋白复合物可以被不同的翻译后修饰进行化学修饰（见第 \@ref(intro) 章）。这类修饰会改变组蛋白的
+移动性及其与不同蛋白质的相互作用，从而在 DNA 序列之上
+构建出又一重调控层面。
 
-In order to understand the target genes of a certain transcription factor,
-and how they control the gene expression, we need to know where on the DNA the 
-transcription factor is located. 
+为了理解某个转录因子的靶基因，
+以及它如何控制基因表达，我们需要知道转录因子
+位于 DNA 的哪些位置。
 
 
-## Measuring protein-DNA interactions with ChIP-seq 
+## 用 ChIP-seq 测量蛋白质-DNA 相互作用
 
-ChIP-seq stands for chromatin immunoprecipitation followed by sequencing, and is an experimental method for finding locations on DNA which are bound by proteins. It has been extensively used to study 
-in-vivo binding preferences of transcription factors, and genomic distribution of modified histones.
+ChIP-seq 是"染色质免疫沉淀后测序"（chromatin immunoprecipitation followed by sequencing）的缩写，是一种用于寻找 DNA 上被蛋白质结合位置的实验方法。它被广泛用于研究转录因子的体内结合偏好以及修饰组蛋白的基因组分布。
 
-In the remainder of this chapter, you will learn how to assess quality control
-of ChIP-seq data sets, perform peak calling to find bound regions, and 
-assess the quality of the peak calling.
+在本章剩余的部分，你将学习如何对 ChIP-seq 数据集进行质量控制、如何执行峰识别（peak calling）以找出被结合的区域，以及如何评估峰识别的质量。
 
-Once you have obtained peaks, you will learn how to perform sequence analysis
-to construct motif models, and compare signals between experiments.
-Biological experiments often contain a multitude of consecutive steps. Each 
-step can profoundly influence the quality of the data, and the subsequent analysis.
-The computational biologist has to have an in-depth knowledge of the experimental
-design, and the underlying experimental steps, in order to choose the proper tools
-and the type of analysis, which will give proper and correct results [@kharchenko_2008; @kidder_2011; @landt_2012; @chen_2012; @felsani_2015].
-In this chapter we will go through the main experimental steps in the
-ChIP-seq analysis and address the most common experimental pitfalls.
+在得到峰之后，你还将学习如何进行序列分析以构建基序模型，以及如何比较不同实验之间的信号。生物学实验往往包含一连串相互衔接的步骤，每一步都可能深刻影响数据质量以及后续分析。计算生物学家必须深入了解实验设计及其底层的实验步骤，才能选择合适的工具和分析类型，从而得到正确且恰当的结果 [@kharchenko_2008; @kidder_2011; @landt_2012; @chen_2012; @felsani_2015]。在本章中，我们将梳理 ChIP-seq 分析的主要实验步骤，并讨论最常见的实验陷阱。
 
-The main principle of the method is to use a specific antibody to enrich
-DNA fragments which are bound by the protein of interest.
+该方法的主要原理是：使用特异性抗体来富集被目标蛋白结合的 DNA 片段。
 
-The DNA fragments are then sequenced, mapped onto the corresponding 
-reference genome, and computationally analyzed to distinguish regions which
-were really bound by the protein, from the background regions.
+随后对这些 DNA 片段进行测序，将其比对到相应的参考基因组，并通过计算分析来区分真正被蛋白质结合的区域与背景区域。
 
-The experimental methodology is depicted in 
-Figure \@ref(fig:ChIP-seq-Protocol-plot), and consists of the following steps:
+实验流程如图 \@ref(fig:ChIP-seq-Protocol-plot) 所示，包括以下步骤：
 
-1. Cross linking of cells with formaldehyde to bind the proteins to the DNA.
-This process covalently links the proteins to the DNA.
+1. 用甲醛对细胞进行交联，使蛋白质结合到 DNA 上。这一过程将蛋白质与 DNA 共价连接。
 
-2. Fragmentation of DNA using sonication or enzymatic digestion, shearing
-of DNA into small fragments (ranging from 50 - 500 bp).
+2. 用超声或酶切消化将 DNA 片段化，把 DNA 剪切成小片段（50-500 bp）。
 
-3. Immunoprecipitation using a specific antibody. An immunoprecipitation step
-which enriches fragments bound by the protein.
+3. 用特异性抗体进行免疫沉淀。免疫沉淀步骤会富集被目标蛋白结合的片段。
 
-4. Cross-link reversal. Frees the DNA fragments for further processing.
+4. 交联逆转。释放 DNA 片段以便进一步处理。
 
-5. Size selection of DNA fragments. Only fragments of certain length are used in the
-library preparation and sequencing.
+5. DNA 片段的大小选择。只有特定长度范围的片段才会用于文库构建和测序。
 
-6. Fragment amplification using PCR. The amount of DNA is a limiting step for the
-protocol. Therefore the fragments need to be amplified using PCR.
+6. 用 PCR 扩增片段。DNA 的量是该流程的限制因素之一，因此需要用 PCR 扩增片段。
 
-7. DNA fragment sequencing 
+7. DNA 片段测序。
 
-```{r ChIP-seq-Protocol-plot, echo=FALSE, include=TRUE, fig.cap="Main experimental steps in the ChIP-seq protocol."}
+```{r ChIP-seq-Protocol-plot, echo=FALSE, include=TRUE, fig.cap="ChIP-seq 实验流程的主要步骤。"}
 knitr::include_graphics('./Figures/Chip-Seq_Protocol_Extended.png')
 ```
 
 
-After sequencing, the role of the computational biologist is to assess the 
-quality of the experiment, find the location of the protein of interest, and
-finally, to integrate with existing data sets.
+测序之后，计算生物学家的任务就是评估实验质量、找到目标蛋白的位置，并最终与既有数据集进行整合。
 
-Each step of the experimental protocol can affect the quality
-of the data set, and the subsequent analysis steps. It is, therefore, of crucial
-importance to perform quality control for every sequenced experiment.
+实验流程中的每一步都可能影响数据集的质量及后续分析步骤。因此，对每一个测序实验都执行质量控制至关重要。
 
-## Factors that affect ChIP-seq experiment and analysis quality
+## 影响 ChIP-seq 实验与分析质量的因素
 
-### Antibody specificity
-
-Antibody specificity is a term which refers to how strongly an antibody
-binds to its preferred target, with respect to everything else present in the cell.
-It is the paramount measure influencing the successful execution of a ChIP
-experiment.
-Antibodies can bind multiple proteins with the same affinity. 
-This is called antibody cross-reactivity. If an antibody cross-reacts with
-multiple proteins, the results of a ChIP experiment will be ambiguous.
-Instead of finding where our protein binds to the DNA, we will get a
-superposition of binding of multiple proteins.
-Such data are impossible to analyze correctly, and will produce false conclusions.
-There are many experimental procedures for validating antibody specificities, and 
-an antibody should pass multiple tests in order to be considered valid.
-The exact recommendations are listed by the ENCODE consortium [@landt_2012].
-
-Every time we are analyzing a new ChIP-seq experiment, we have to take our time
-to convince ourselves that all of the appropriate experimental controls were performed
-to validate the antibody specificity [@Wardle_2015].
+### 抗体特异性
 
 
-### Sequencing depth
-
-Variation in sequencing depth is the first systematic technical bias we 
-encounter in ChIP-seq experiments. Namely, different samples will contain different number of 
-sequenced reads. Different sequencing depth influences our ability to detect 
-enriched regions, and complicates comparisons between samples [@jung_2014].
-The statistical procedure of removing the influence of sequencing depth on the
-quantification is called depth scaling; we calculate a scaling factor which
-is used to multiply the signal strength before the comparison. 
-There are multiple methods for normalization, and each method comes with its assumptions.
-**Scale normalization** is done by dividing the read counts (in certain genomic locations)
-by the total amount of sequenced reads. This method presumes that the ChIP
-efficiency worked equally well in all studied conditions. Because the ChIP efficiency
-differs in different antibodies, it is often unsuitable for comparisons of ChIP-seq
-experiments done on different proteins.
-**Robust normalization** tries to locate genomic regions which do not change between 
-different  biological conditions (regions where the protein is constantly bound), 
-and then uses the sum of the reads in those regions as the scaling factor. This
-method presumes that we can reliably identify regions which do not change [@shao_2012].
-**Background normalization** presumes that the genome can be split into two categories:
-background regions and true signal regions. It then uses the number of reads in the
-background regions to define the scaling factor [@liang_2012].
-**External normalization** uses external reference for normalization; we
-add known amounts of chromatin from a distant species, or artificial spike-ins which are then
-used as a scaling reference. This is used when we think there are global changes
-in the biding profiles between two biological conditions -- very large changes in the 
-signal profile [@bonhoure_2014].
-
-The choice of normalization method depends on the type of analysis [@angelini_2015];
-if we want to quantitatively compare the abundance of different histone marks in 
-different cell types, we will need a different normalization procedure than if
-we want to compare TF binding in the same setting.
+抗体特异性（antibody specificity）一词指的是：相对于细胞中存在的其他一切物质，抗体与其偏好靶标结合的强度。它是决定 ChIP 实验能否成功执行的首要指标。抗体可能以相同的亲和力结合多种蛋白质，这称为抗体交叉反应性（cross-reactivity）。如果抗体与多种蛋白质发生交叉反应，ChIP 实验的结果就会含糊不清：我们得到的将不是目标蛋白在 DNA 上的结合位置，而是多种蛋白质结合的叠加。这样的数据无法被正确分析，并会导出错误的结论。有许多实验流程可用于验证抗体特异性，一个抗体必须通过多重检验才能被认为合格。具体的建议由 ENCODE 联盟列出 [@landt_2012]。
 
 
-### PCR duplication
 
-The amounts of the DNA obtained after the ChIP experiment are quite often lower
-than the minimal amount which can be sequenced.
-Polymerase chain reaction (PCR) is a procedure used for amplification of DNA fragments.
-It is used to increase the amount of DNA in our sample prior to sequencing.
-PCR is a stochastic procedure, meaning that the results of each PCR
-reaction cannot be predicted. Due to its stochastic nature, PCR can
-be a significant source of variability in the ChIP-seq experiments 
-[@aird_2011; @benjamini_2012; @teng_2016]. A quality control is necessary to 
-check whether all of our samples have the same sequence properties, i.e. the
-same enrichment of dinucleotides, such as CpG.
-If the samples differ in their sequence properties, that means we have
-to account for them during the analysis [@Teng_2017].
+每当我们分析一个新的 ChIP-seq 实验时，都应当花时间确认所有合适的实验对照都已被执行，以验证抗体特异性 [@Wardle_2015]。
 
 
-### Biological replicates
-
-Biological replicates are independently executed ChIP-seq experiments from different
-samples, corresponding to the same biological conditions. They are indispensable
-for estimating ChIP quality, and give us an estimate of the variability in the
-experiment which we can expect due to unknown biological variables.
-Without biological replicates, it is statistically impossible to compare
-ChIP-seq samples from different biological conditions, because we do not know
-whether the observed changes are a result of the inherent biological variability
-(the source of which we do not understand), or they result from the change
-in the biological condition (different tissue or transcription factor used
-in the experiment).
-If we encounter an experimental setup which does not include biological 
-replicates, we should be extremely skeptical about all conclusions derived
-from such analysis.
-
-### Control experiments\index{Peak calling}
-
-There are three types of control experiments which can be performed to control
-for known and unknown experimental biases:
-
-1. **Input control**: Sequencing of genomic DNA without the immunoprecipitation step.
-
-2. **IgG control**: Using a polyclonal mixture of non-specific IgG antibodies instead of a specific antibody.
-
-3. **Knockout control**: Performing the ChIP experiment in a biological system which
-does not contains our protein of interest (i.e. in a cell line where the transcription
-factor was knocked out) [@krebs_2014].
-
-Each type of control experiment controls for a certain set of experimental biases.
-
-**Input control** is the most frequent type of control performed. 
-It shows the differential susceptibility of genomic regions to the ChIP-procedure. 
-Due to the hierarchical structure of  chromatin, different genomic regions have different propensities for cross-linking, 
-sonication, and immunoprecipitation. This causes an uneven probability of
-observing DNA fragments originating from different genomic regions.
-Because different cell types (cell lines, and cancer cell lines), 
-have different chromatin structure, ChIP samples will show a cell-type-specific
-bias in observed enrichment profiles.
-An important note to consider is that the input control is basically a 
-reduced whole genome sequencing experiment, while the ChIP enriches for only a subset
-of genomic regions. If both ChIP and Input samples are sequenced to the same
-depth (same number of reads), the background distribution in the input sample will
-be under sampled. It is recommended to sequence the input sample deeper than the ChIP sample [@chen2012systematic].
-
-**IgG control** uses a soup of nonspecific antibodies to control for background
-binding. In principle, the antibodies should be isolated from the same batch of
-serum which was used to create the specific antibody (used for ChIP). It should, 
-in theory, give a background profile of non-specific binding. 
-The proper control, is however, seldom available. Additionally, because the antibodies
-are unspecific, the amount of precipitated DNA will be low, and the samples
-will require additional rounds of PCR amplification.
-
-**KO control** is a ChIP experiment performed in the biological system where
-the native protein is not present. Such an experiment profiles the non-specific
-binding of the antibody to other proteins, and directly to the DNA.
-The primary, and only, concern is that the perturbation caused by the knock-out (or knock-down),
-changes the cell so much, that the ChIP profile is not comparable to the original cell.
-This is the most accurate type of control experiment, however, it is frequently technically challenging
-to perform if the cells are not viable after the knock-out, or
-if the knock-out is impossible to perform.
 
 
-### Using tagged proteins
+### 测序深度
 
-If an antibody of sufficient quality is not available, it is possible
-to resort to constructs where the protein of interest gets engineered
-with a ChIP-able tag. The proper control for such experiments is to perform
-the ChIP in the cell line containing the engineered protein, and without the
-protein.
-It must be noted that the tagging procedure can change the binding preferences
-of the protein, and therefore the experimental conclusions.
+测序深度的差异是我们在 ChIP-seq 实验中遇到的第一个系统性技术偏倚。也就是说，不同的样本会含有不同数量的测序读段。不同的测序深度会影响我们检测富集区域的能力，并使样本间的比较变得复杂 [@jung_2014]。消除测序深度对定量结果影响的统计流程称为深度缩放（depth scaling）；我们在比较之前计算一个缩放因子，用它来乘以信号强度。归一化的方法有多种，每种方法都带有各自的假设。**缩放归一化**（scale normalization）将（某些基因组位置上的）读段计数除以测序读段总数。该方法假设 ChIP 效率在所有研究条件下同样有效。由于不同抗体的 ChIP 效率各不相同，这一方法通常不适合比较针对不同蛋白质的 ChIP-seq 实验。**稳健归一化**（robust normalization）试图找出在不同生物学条件之间不发生变化的基因组区域（蛋白质持续结合的区域），然后用这些区域内读段的总和作为缩放因子。该方法假设我们能够可靠地识别出不发生变化的区域 [@shao_2012]。**背景归一化**（background normalization）假设基因组可以划分为两类：背景区域和真实信号区域，然后用背景区域中的读段数来定义缩放因子 [@liang_2012]。**外部归一化**（external normalization）使用外部参照进行归一化；我们加入来自远缘物种的已知量染色质，或人工 spike-in，将其用作缩放参照。当我们认为两种生物学条件之间的结合谱发生了全局变化（信号谱的剧烈变化）时，可以使用这种方法 [@bonhoure_2014]。
+
+归一化方法的选择取决于分析类型 [@angelini_2015]；如果我们想定量比较不同细胞类型中不同组蛋白修饰的丰度，所需的归一化流程就不同于在同一设定下比较转录因子结合。
 
 
-## Pre-processing ChIP data
-
-The focus of ChIP preprocessing is to check the quality of the sequencing
-experiment, remove sequencing artifacts, and find the genomic location of 
-sequenced fragments using read mapping. 
-The quality control consists of read quality control and adapter trimming.
-These methods are described in depth in Chapter \@ref(processingReads).
-
-### Mapping of ChIP-seq data
-
-Mapping is a procedure of trying to locate the exact genomic location which
-created each genomic fragment, each sequenced read. 
-Several tools are available for mapping ChIP-seq data sets:
-Bowtie, Bowtie2, BWA [@langmead_2009; @langmead_2012; @li_2009], and all of them have comparable sensitivity and 
-specificity [@ruffalo_2011].
-Read length is the variable with the biggest effect on the mapping procedure.
-The longer the sequenced reads, the more uniquely can the read be assigned
-to a position on the genome. Reads which are assigned ambiguously to multiple
-locations in the genome are called multi-mapping reads. Such fragments
-are most often produced by repetitive genomic regions, such as retrotransposons,
-pseudogenes or paralogous genes [@li_2014].
-It is important to, a priori, decide whether such duplicated regions are of 
-interest for the current experimental setup (i.e. whether we want to study transcription factor binding 
-in olfactory receptors). If they are, then the multi-mapping
-reads should be included in the analysis. If they are not, they should be omitted.
-This is done during the mapping step, by limiting the number of locations to which a read can map.
-The methodology of working with multi-mapping reads differs according to the
-use case, and will not be considered in this chapter. For more information, please
-see the references [@chung_2011].
-
-Current Illumina sequencing procedures enable sequencing of DNA
-fragments from just one, or both ends.
-Sequencing from both ends is called **paired-end** sequencing and greatly enhances
-the sample **mappability**, the percentage of genome which can be uniquely mapped. 
-Additionally, it provides an out-of-the-box estimate of the
-average DNA fragment length, a parameter which is important for quality control
-and peak calling.
-Although it would always be preferable to do paired-end sequencing it 
-substantially increases the sequencing costs, which can be prohibitive.
-
-Different reads, which map to the same genomic location (same chromosome, position, and strand),
-are called **duplicated reads**. Such reads are an indication that the same 
-DNA fragment was present multiple times during the library preparation. This
-can happen due to high enrichment with highly specific antibodies, or such 
-fragments can be artificially produced during PCR amplification. Because we do not know
-the exact origin of the duplicated fragments, they are most often collapsed during
-the peak calling procedure, i.e. when multiple reads map to the same chromosome,
-position, and strand, only one read is used. If the transcription factor
-binds to a small number of regions in the genome, such data reduction might be
-too stringent, and we can increase the sensitivity by allowing up to __N__ different
-reads, per position (i.e. if more than __N__ reads map to the same location, only
-__N__ reads are kept for the downstream analysis).
-
-Some peak calling algorithms have automated statistical methods for determining the number
-of reads, per position, which will be used in the analysis [@zhang_2008].
-
-An important consideration to take into account is the genome which was used in
-the experiment. Cell lines, cancer samples, and personal genomes usually contain
-structural genomic alterations which are not present in the reference genome 
-(duplications, insertions, and deletions). Such regions can cause false 
-negatives, and false positives in the ChIP-seq experiment.
-If a region was present multiple times in the experimental system, and only a single
-time in the reference genome, it will be relatively enriched in the final 
-sequencing library. Such fragments will pile up on a single location during
-the mapping step, and create an artificial peak, which can be falsely characterized
-as a binding event.
-Such regions are called **blacklisted** regions and should be removed from the
-downstream analysis. The [UCSC browser database](http://genome.ucsc.edu) contains tables with
-such regions for the most commonly used model organism species.
-
-This chapter presumes that the user is already familiar with 
-the following technical and conceptual knowledge in computational data processing.
-From Chapters \@ref(processingReads) and \@ref(genomicIntervals), you should be familiar with \index{read filtering}
-\index{read mapping} the concept of multi-mapping reads, 
-and the following file formats BED\index{BED file}, GTF\index{GTF file}, 
-WIG\index{WIG file}, bigWig\index{bigWig file}, BAM\index{BAM file}. 
-You should also be familiar with PCR\index{PCR}, what
-are PCR duplicates, positive and negative DNA strands, and technical and biological 
-replicates.
 
 
-## ChIP quality control
+### PCR 重复
 
-While the goal of the read quality assessment is to check whether the sequencing
-produced a high enough number of high-quality reads
-the goal of ChIP quality control is to ascertain whether the chromatin immunoprecipitation
-enrichment was successful.
-This is a crucial step in the ChIP-seq analysis because it can help us
-identify low-quality ChIP samples, and give information about which experimental
-steps went wrong.
-
-There are four steps in ChIP quality control:
-
-1. Sample correlation clustering: Clustering of the pair-wise correlations between
-genome-wide signal profiles.
-
-2. Data visualization in a genomic browser.
-
-3. Average fragment length determination: Determining whether the ChIP was enriched for fragments of a certain length.
-
-4. Visualization of GC bias. Here we will plot the ChIP enrichment versus the 
-average GC content in the corresponding genomic bin.
+ChIP 实验之后获得的 DNA 量常常低于可被测序的最小量。聚合酶链式反应（PCR）是一种用于扩增 DNA 片段的流程，用于在测序之前增加样本中的 DNA 量。PCR 是一个随机过程，意味着每次 PCR 反应的结果都无法预测。由于其随机性，PCR 可能成为 ChIP-seq 实验中一个重要的变异来源 [@aird_2011; @benjamini_2012; @teng_2016]。因此需要质量控制来检查所有样本是否具有相同的序列性质，即相同的二核苷酸（例如 CpG）富集程度。如果各样本的序列性质不同，就意味着我们必须在分析中把这一点考虑在内 [@Teng_2017]。
 
 
-### The data
 
-Here we will familiarize ourselves with the datasets that will be used in the
-chapter.
-Experimental data was downloaded from the public ENCODE [@ENCODE_Project_Consortium2012-wf] 
-database of ChIP-seq experiments.
-The experiments were performed on a lymphoblastoid cell line, GM12878, and mapped
-to the GRCh38 (hg38) version of the human genome, using the standard ENCODE
-ChIP-seq pipeline. In this chapter, due to compute time considerations, we have taken a subset of the data which corresponds to the human chromosome 21 (chr21).
 
-The data sets are located in the `compGenomRData`\index{R Packages!\texttt{compGenomRData}} package.
-The location of the data sets can be accessed using the `system.file()` command,
-in the following way:
+### 生物学重复
+
+生物学重复是针对同一生物学条件、来自不同样本的独立执行的 ChIP-seq 实验。它们对于评估 ChIP 质量不可或缺，让我们能够估计由未知生物学变量导致的实验变异。没有生物学重复，在统计上就不可能比较来自不同生物学条件的 ChIP-seq 样本，因为我们无从知道观察到的变化究竟源于固有的生物学变异（其来源我们并不了解），还是源于生物学条件的改变（实验中使用了不同的组织或转录因子）。如果遇到不包含生物学重复的实验设计，我们应当对由此得出的所有结论持极度怀疑的态度。
+
+
+
+### 对照实验\index{Peak calling}
+
+可以进行三类对照实验，以控制已知与未知的实验偏倚：
+
+1. **Input 对照**：不做免疫沉淀步骤，直接测序基因组 DNA。
+
+2. **IgG 对照**：用非特异性 IgG 抗体的多克隆混合物替代特异性抗体。
+
+3. **敲除对照**：在不含有目标蛋白的生物系统中执行 ChIP 实验（即在转录因子被敲除的细胞系中）[@krebs_2014]。
+
+每一类对照实验控制的是某一组特定的实验偏倚。
+
+**Input 对照**是最常执行的对照类型。它反映了基因组区域对 ChIP 流程的差异性易感程度。由于染色质的层级结构，不同基因组区域在交联、超声和免疫沉淀上的倾向不同。这导致来自不同基因组区域的 DNA 片段被观测到的概率不均匀。又因为不同的细胞类型（细胞系和癌细胞系）具有不同的染色质结构，ChIP 样本在观测到的富集谱中会表现出细胞类型特异的偏倚。需要注意的重要一点是：input control 本质上是一次降采样的全基因组测序实验，而 ChIP 只富集基因组区域的一个子集。如果 ChIP 和 Input 样本被测序到相同的深度（相同的读段数），input 样本中的背景分布将采样不足。建议 input 样本的测序深度高于 ChIP 样本 [@chen2012systematic]。
+
+**IgG 对照**用一锅非特异性抗体来控制背景结合。原则上，这些抗体应当分离自用于制备特异性抗体（用于 ChIP）的同一批血清。理论上，它能给出非特异性结合的背景谱。然而，合适的对照抗体很少能够获得。此外，由于抗体没有特异性，沉淀下来的 DNA 量会很低，样本需要额外的 PCR 扩增轮次。
+
+**KO 对照**是在天然蛋白不存在的生物系统中执行的 ChIP 实验。这种实验刻画的是抗体对其他蛋白质以及直接对 DNA 的非特异性结合。首要的、也是唯一的顾虑在于：敲除（或敲低）造成的扰动对细胞的改变太大，以致 ChIP 谱与原始细胞不再可比。这是最精确的对照实验类型，然而，如果细胞在敲除后无法存活，或敲除根本无法实现，它在技术上往往难以执行。
+
+
+
+
+### 使用带标签的蛋白质
+
+如果无法获得质量足够的抗体，可以退而求其次，采用将目标蛋白工程化改造、加装可被 ChIP 的标签的构建体。此类实验的合适对照，是在含有工程化蛋白的细胞系中执行 ChIP，并在不含该蛋白的细胞系中做同样操作。必须注意，加标签的过程可能改变蛋白质的结合偏好，从而改变实验结论。
+
+
+
+
+## ChIP 数据的预处理
+
+ChIP 预处理的重点是检查测序实验的质量、去除测序伪影，并通过读段比对找出被测片段的基因组位置。质量控制包括读段质量控制和接头修剪。这些方法在第 \@ref(processingReads) 章中有深入描述。
+
+### ChIP-seq 数据的比对
+
+比对（mapping）是试图为每一条测序读段定位出产生它的精确基因组位置的过程。有多种工具可用于比对 ChIP-seq 数据集：Bowtie、Bowtie2、BWA [@langmead_2009; @langmead_2012; @li_2009]，它们的灵敏度和特异性都相差无几 [@ruffalo_2011]。读段长度是对比对过程影响最大的变量。测序读段越长，就越能唯一地把它分配到基因组上的一个位置。被含糊地分配到基因组多个位置的读段称为多重比对读段（multi-mapping reads）。这样的片段通常由重复的基因组区域产生，例如逆转录转座子、假基因或旁系同源基因 [@li_2014]。重要的是要事先决定：此类重复区域是否与当前的实验设计相关（例如我们是否想研究转录因子在嗅觉受体上的结合）。如果相关，那么多重比对读段就应纳入分析；如果不相关，就应将其舍弃。这可以在比对步骤中完成，做法是限制一条读段可比对到的位置数量。处理多重比对读段的方法因应用场景而异，本章不作讨论。更多信息请参阅文献 [@chung_2011]。
+
+当前的 Illumina 测序流程可以从一端或两端对 DNA 片段进行测序。从两端测序称为**双端**（paired-end）测序，它能大幅提升样本的**可比对性**（mappability），即可被唯一比对的基因组百分比。此外，它还提供了 DNA 片段平均长度的现成估计值，这一参数对质量控制和峰识别都很重要。
+
+
+虽然双端测序总是更可取，但它会大幅增加测序成本，有时会贵得让人望而却步。
+
+比对到同一基因组位置（相同染色体、位置和链）的不同读段称为**重复读段**（duplicated reads）。这类读段表明同一个 DNA 片段在文库构建过程中出现了多次。这可能是由于高特异性抗体带来的高富集，也可能是 PCR 扩增过程中人为产生的。由于我们不知道重复片段的确切来源，在峰识别流程中通常会将它们合并，即当多条读段比对到相同的染色体、位置和链时，只保留一条读段。如果转录因子只结合基因组中少数几个区域，这样的数据缩减可能过于严格，此时可以通过允许每个位置最多保留 __N__ 条不同的读段来提高灵敏度（即如果同一个位置比对到的读段超过 __N__ 条，则只保留 __N__ 条用于下游分析）。
+
+一些峰识别算法内置了自动化的统计方法，用于确定分析中每个位置所使用的读段数量 [@zhang_2008]。
+
+还有一个需要考虑的重要因素是实验所用的基因组。细胞系、癌症样本和个人基因组通常含有参考基因组中不存在的结构性基因组变异（重复、插入和缺失）。这些区域可能在 ChIP-seq 实验中造成假阴性和假阳性。如果某个区域在实验系统中存在多个拷贝，而在参考基因组中只有一个拷贝，它在最终的测序文库中会相对富集。这样的片段会在比对步骤中堆积到单一位置上，形成人为的峰，可能被错误地判定为结合事件。这类区域称为**黑名单**（blacklisted）区域，应当从下游分析中移除。[UCSC browser 数据库](http://genome.ucsc.edu)为最常用的模式生物物种提供了此类区域的表格。
+
+本章假定读者已经熟悉计算数据处理中的以下技术和概念性知识。通过第 \@ref(processingReads) 章和第 \@ref(genomicIntervals) 章，你应当已经熟悉 \index{read filtering}\index{read mapping} 多重比对读段的概念，以及以下文件格式：BED\index{BED file}、GTF\index{GTF file}、WIG\index{WIG file}、bigWig\index{bigWig file}、BAM\index{BAM file}。你还应当熟悉 PCR\index{PCR}、什么是 PCR 重复、DNA 的正链和负链，以及技术重复和生物学重复。
+
+
+
+
+## ChIP 质量控制
+
+读段质量评估的目标是检查测序是否产出了足够多的高质量读段，而 ChIP 质量控制的目标则是确认染色质免疫沉淀的富集是否成功。这是 ChIP-seq 分析中至关重要的一步，因为它能帮助我们识别低质量的 ChIP 样本，并提示哪些实验环节出了问题。
+
+ChIP 质量控制包括四个步骤：
+
+1. 样本相关性聚类：对全基因组信号谱之间的两两相关性进行聚类。
+
+2. 在基因组浏览器中可视化数据。
+
+3. 平均片段长度判定：确定 ChIP 是否富集了特定长度的片段。
+
+4. GC 偏倚的可视化。在这里我们将绘制 ChIP 富集程度与对应基因组区间（bin）中平均 GC 含量的关系图。
+
+
+
+
+### 本章使用的数据
+
+我们将先熟悉本章要用到的数据集。实验数据下载自公开的 ENCODE ChIP-seq 实验数据库 [@ENCODE_Project_Consortium2012-wf]。实验在类淋巴母细胞系 GM12878 上进行，并使用标准的 ENCODE ChIP-seq 流程比对到人类基因组 GRCh38（hg38）版本。出于计算时间的考虑，本章只使用了对应于人类 21 号染色体（chr21）的数据子集。
+
+数据集位于 `compGenomRData`\index{R Packages!\texttt{compGenomRData}} 包中。可以用 `system.file()` 命令获取数据集的位置，方法如下：
+
 
 ```{r data.path}
 data_path = system.file('extdata/chip-seq',package='compGenomRData')
 ```
 
-The available datasets can be listed using the `list.files()` function:
+
+可用 `list.files()` 函数列出可用的数据集：
+
 
 ```{r load.data, echo=TRUE, eval=TRUE, include=TRUE}
 chip_files = list.files(data_path, full.names=TRUE)
@@ -393,79 +216,69 @@ chip_files = list.files(data_path, full.names=TRUE)
 head(chip_files)
 ```
 
-The dataset consists of the following ChIP experiments:
 
-1. **Transcription factors**: CTCF\index{CTCF protein}, SMC3, ZNF143, PolII 
-(RNA polymerase 2)
+该数据集包含以下 ChIP 实验：
 
-2. **Histone modifications**\index{histone modification}: H3K4me3, H3K36me3, H3k27ac, H3k27me3
+1. **转录因子**：CTCF\index{CTCF protein}、SMC3、ZNF143、PolII（RNA 聚合酶 2）
 
-3. Various input samples
+2. **组蛋白修饰**\index{histone modification}：H3K4me3、H3K36me3、H3k27ac、H3k27me3
 
-### Sample clustering
+3. 若干 input 样本
 
-Clustering is an ordering procedure which groups samples by similarity;
-the more similar samples are grouped closer to one another.
-The details of clustering methodologies are described in Chapter \@ref(unsupervisedLearning).
-Clustering of ChIP signal profiles is used for two purposes:
-The first one is to ascertain whether there is concordance between
-biological replicates; biological replicates should show greater similarity
-than ChIP of different proteins. The second function is to see whether our experiments conform to known prior knowledge. For example, we would expect to see greater similarity between proteins
-which belong to the same protein complex.
 
-To quantify the ChIP signal we will firstly construct 1-kilobase-wide tiling
-windows over the genome, and subsequently count the number of reads
-in each window, for each experiment. We will then normalize the counts, to
-account for a different total number of reads in each experiment, and finally 
-calculate the correlation between all pairs of samples.
-Although this procedure represents a crude way of data quantification, it provides sufficient
-information to ascertain the data quality.
 
-Using the `GenomeInfoDb` we will first fetch the chromosome lengths corresponding
-to the hg38 version of the human genome, and filter the length for human
-chromosome 21.
+### 样本聚类
+
+聚类是一种根据相似性对样本进行归组的排序流程；越相似的样本会被分得越近。聚类方法的细节已在第 \@ref(unsupervisedLearning) 章中描述。对 ChIP 信号谱进行聚类有两个目的：其一是确认生物学重复之间是否一致——生物学重复应当比不同蛋白质的 ChIP 表现出更高的相似性；其二是检验我们的实验是否符合已知的先验知识。例如，属于同一蛋白质复合物的蛋白质之间，我们预期会看到更高的相似性。
+
+为了定量 ChIP 信号，我们首先在整个基因组上构建宽 1 kb 的平铺窗口（tiling window），然后对每个实验统计每个窗口中的读段数量。接着我们对计数进行归一化，以消除各实验读段总数不同的影响，最后计算所有样本对之间的相关性。尽管这种定量数据的方式比较粗糙，但它提供的信息足以判断数据质量。
+
+我们先用 `GenomeInfoDb` 获取与人类基因组 hg38 版本对应的染色体长度，并筛选出人类 21 号染色体的长度。
+
 
 
 ```{r sample-clustering.seqlen, message=FALSE, warning=FALSE}
-# load the chromosome info package
+# 载入染色体信息包
 library(GenomeInfoDb)
 
-# fetch the chromosome lengths for the human genome
+# 获取人类基因组的染色体长度
 hg_chrs = getChromInfoFromUCSC('hg38')
 
-# find the length of chromosome 21
+# 找出 21 号染色体的长度
 hg_chrs = subset(hg_chrs, grepl('chr21$',chrom))
     
 ```
 
-The `tileGenome()` function from the `GenomicRanges` package constructs equally sized
-windows over the genome of interest.
-The function takes two arguments:
 
-1. A vector of chromosome lengths
+`GenomicRanges` 包的 `tileGenome()` 函数可在感兴趣的基因组上构建等宽窗口。该函数接受两个参数：
 
-2. Window size
+1. 染色体长度向量
 
-Firstly, we convert the chromosome lengths _data.frame_ into a _named vector_.
+2. 窗口大小
+
+首先，我们把染色体长度的 _data.frame_ 转换为_具名向量_（named vector）。
+
 
 
 ```{r sample-clustering.seqlen_vector}
-# downloaded hg_chrs is a data.frame object,
-# we need to convert the data.frame into a named vector
+# 下载得到的 hg_chrs 是一个 data.frame 对象，
+# 我们需要把该 data.frame 转换为具名向量
 seqlengths = with(hg_chrs, setNames(size, chrom))
 ```
 
-Then we construct the windows.
+
+然后我们构建窗口。
+
 
 ```{r sample-clustering.tiling_window}
-# load the genomic ranges package
+# 载入基因组区间包
 library(GenomicRanges)
 
-# tileGenome function returns a list of GRanges of a given width, 
-# spanning the whole chromosome
+# tileGenome 函数返回一个由给定宽度的 GRanges 组成的列表，
+# 覆盖整条染色体
 tiling_window = tileGenome(seqlengths, tilewidth=1000)
 
-# unlist converts the list to one GRanges object
+# unlist 把列表转换为一个 GRanges 对象
 tiling_window = unlist(tiling_window)
 ```
 
@@ -473,39 +286,32 @@ tiling_window = unlist(tiling_window)
 tiling_window
 ```
 
-We will use the `summarizeOverlaps()` function from the `GenomicAlignments` package
-to count the number of reads in each genomic window.
-The function will do the counting automatically for all our experiments.
-The `summarizeOverlaps()` function returns a `SummarizedExperiment` object.
-The object contains the counts, genomic ranges which were used for the quantification,
-and the sample descriptions.
+
+我们将使用 `GenomicAlignments` 包的 `summarizeOverlaps()` 函数统计每个基因组窗口中的读段数量。该函数会自动为我们的所有实验完成计数。`summarizeOverlaps()` 返回一个 `SummarizedExperiment` 对象，其中包含计数、用于定量的基因组区间以及样本描述。
+
 
 ```{r sample-clustering.GenomicAlignments, warning=FALSE, message=FALSE}
-# load GenomicAlignments
+# 载入 GenomicAlignments
 library(GenomicAlignments)
 
-# fetch bam files from the data folder
+# 从数据文件夹获取 bam 文件
 bam_files = list.files(
     path       = data_path, 
     full.names = TRUE, 
     pattern    = 'bam$'
 )
 
-# use summarizeOverlaps to count the reads
+# 用 summarizeOverlaps 统计读段
 so = summarizeOverlaps(tiling_window, bam_files)
 
-# extract the counts from the SummarizedExperiment
+# 从 SummarizedExperiment 中提取计数
 counts = assays(so)[[1]]
 ```
 
 
-Different ChIP experiments were sequenced to different depths; each experiment
-contains a different number of reads. To remove the effect of the experimental
-depth on the quantification, the samples need to be normalized.
-The standard normalization procedure, for ChIP data, is to divide the 
-counts in each tiling window by the total number of sequenced reads, and
-multiply it by a constant factor (to avoid extremely small numbers).
-This normalization procedure is called the **cpm**\index{cpm} - counts per million.
+
+不同的 ChIP 实验测序深度不同；每个实验包含的读段数量不一样。为了消除实验深度对定量的影响，需要对样本进行归一化。对 ChIP 数据而言，标准的归一化流程是将每个平铺窗口中的计数除以测序读段总数，再乘以一个常数因子（以避免数值过小）。这一归一化流程称为 **cpm**\index{cpm}（counts per million，每百万读段计数）。
+
 
 \[
 CPM = counts * (10^{6} / total\>number\>of\>reads)
@@ -514,31 +320,31 @@ CPM = counts * (10^{6} / total\>number\>of\>reads)
 
 
 ```{r sample-clustering.norm}
-# calculate the cpm from the counts matrix
-# the following command works because 
-# R calculates everything by columns
+# 从计数矩阵计算 cpm
+# 下面的命令之所以可行，是因为
+# R 按列进行所有计算
 cpm = t(t(counts)*(1000000/colSums(counts)))
 ```
 
-We remove all tiles which do not have overlapping reads.
-Tiles with 0 counts do not provide any additional discriminatory power, rather, 
-they introduce artificial similarity between the samples (i.e. samples with
-only a handful of bound regions will have a lot of tiles with $0$ counts, while
-they do not have to have any overlapping enriched tiles).
+
+我们移除所有没有读段重叠的窗口。计数为 0 的窗口不提供任何额外的区分能力，反而会在样本之间引入人为的相似性（即结合区域寥寥无几的样本反而会有大量计数为 $0$ 的窗口，尽管它们并不一定有任何重叠的富集窗口）。
+
 
 ```{r sample-clustering.filter_cpm}
-# remove all tiles which do not contain reads
+# 移除所有不含读段的窗口
 cpm = cpm[rowSums(cpm) > 0,]
 ```
 
-We use the `sub()` function to shorten the column names of the cpm matrix.
+
+我们用 `sub()` 函数缩短 cpm 矩阵的列名。
+
 
 ```{r sample-clustering.change_colnames}
-# change the formatting of the column names
-# remove the .chr21.bam suffix
+# 更改列名的格式
+# 去除 .chr21.bam 后缀
 colnames(cpm) = sub('.chr21.bam','',   colnames(cpm))
 
-# remove the GM12878_hg38 prefix
+# 去除 GM12878_hg38 前缀
 colnames(cpm) = sub('GM12878_hg38_','',colnames(cpm))
 ```
 
@@ -547,154 +353,112 @@ colnames(cpm)
 ```
 
 
-Finally, we calculate the pairwise Pearson correlation coefficient using the
-`cor()` function.
-The function takes as input a region-by-sample count matrix, and returns
-a sample X sample matrix, where each field contains the correlation coefficient
-between two samples.
+
+最后，我们用 `cor()` 函数计算两两 Pearson 相关系数。该函数接受一个"区域 × 样本"的计数矩阵作为输入，返回一个"样本 × 样本"矩阵，其中每个元素是两个样本之间的相关系数。
+
 
 ```{r sample-clustering.correlation}
-# calculates the pearson correlation coefficient between the samples
+# 计算样本之间的 Pearson 相关系数
 correlation_matrix = cor(cpm, method='pearson')
 ```
 
-The `Heatmap()` function from the `ComplexHeatmap` [@Gu_2016] package is used to visualize 
-the correlation coefficient.\index{R Packages!\texttt{ComplexHeatmap}}
-The function automatically performs hierarchical clustering - it groups the 
-samples which have the highest pairwise correlation.
-The diagonal represents the correlation of each sample with itself.
+
+我们使用 `ComplexHeatmap` [@Gu_2016] 包的 `Heatmap()` 函数来可视化相关系数。\index{R Packages!\texttt{ComplexHeatmap}}该函数会自动执行层次聚类——把两两相关性最高的样本归为一组。对角线表示每个样本与自身的相关性。
 
 
-```{r sample-clustering-complex-heatmap, fig.cap='Heatmap showing ChIP-seq sample similarity using the Pearson correlation coefficient.'}
-# load ComplexHeatmap
+
+```{r sample-clustering-complex-heatmap, fig.cap='利用 Pearson 相关系数展示 ChIP-seq 样本相似性的热图。'}
+# 载入 ComplexHeatmap
 library(ComplexHeatmap)
 
-# load the circlize package, and define 
-# the color palette which will be used in the heatmap
+# 载入 circlize 包，并定义
+# 热图中将使用的配色
 library(circlize)
 heatmap_col = circlize::colorRamp2(
     breaks = c(-1,0,1),
     colors = c('blue','white','red')
 )
 
-# plot the heatmap using the Heatmap function
+# 用 Heatmap 函数绘制热图
 Heatmap(
     matrix = correlation_matrix, 
     col    = heatmap_col
 )
 ```
 
-In Figure \@ref(fig:sample-clustering-complex-heatmap) we can see a 
-perfect example of why quality control is important. 
-**CTCF** is a zinc finger protein which co-localizes with the Cohesin complex.
-**SMC3** is a sub unit of the Cohesin complex, and we would therefore expect to
-see that the **SMC3** signal profile has high correlation with the **CTCF** signal profile.
-This is true for the second biological replicate of **SMC3**, while the first
-replicate (SMC3_r1) clusters with the input samples. This indicates that the
-sample likely has low enrichment.
-We can see that the ChIP and Input samples form separate clusters. This implies
-that the ChIP samples have an enrichment of fragments.
-Additionally, we see that the biological replicates of other experiments
-cluster together.
+
+在图 \@ref(fig:sample-clustering-complex-heatmap) 中，我们可以看到一个完美的例子，说明质量控制为什么重要。**CTCF** 是一种锌指蛋白，它与 Cohesin 复合体共定位。**SMC3** 是 Cohesin 复合体的一个亚基，因此我们预期 **SMC3** 的信号谱与 **CTCF** 的信号谱高度相关。这一点对 **SMC3** 的第二个生物学重复成立，而第一个重复（SMC3_r1）却与 input 样本聚在一起，这提示该样本的富集程度可能很低。我们可以看到 ChIP 样本与 input 样本形成了相互分开的簇，这说明 ChIP 样本存在片段富集。此外，其他实验的生物学重复也各自聚在一起。
+
 
 
 ### Visualization in the genome browser
 
 
-One of the first steps in any ChIP-seq analysis should be looking at the
-data. By looking at the data we get an intuition about the quality of the
-experiment, and start seeing preliminary correlations between the samples, which
-we can use to guide our analysis.
-This can be achieved either by plotting signal profiles around
-regions of interest, or by loading data into a genome browser 
-(such as IGV\index{IGV Browser}, or UCSC genome browsers\index{UCSC Genome Browser}).
 
-Genome browsers are standalone applications which represent the genome
-as a one-dimensional (1D) coordinate system. The browsers enable
-simultaneous visualization and comparison of multiple types of annotations and experimental data.
+任何 ChIP-seq 分析的第一步都应该是查看数据。通过查看数据，我们可以对实验质量形成直觉，并开始观察样本之间的初步相关性，用以指导后续分析。这既可以通过围绕感兴趣区域绘制信号谱来实现，也可以通过把数据载入基因组浏览器（如 IGV\index{IGV Browser} 或 UCSC 基因组浏览器\index{UCSC Genome Browser}）来实现。
 
+基因组浏览器是独立的软件应用，它把基因组表示为一维（1D）坐标系。浏览器可以同时可视化和比较多类注释与实验数据。
 
-Genome browsers can visualize most of the commonly used genomic data formats:
-BAM\index{BAM file}, BED\index{BED file}, wig\index{wig file}, and bigWig\index{bigWig file}.
-The easiest way to access our data would be to load the .bam files into the browser. This will show us the sequence and position of every mapped read. If we want to view multiple samples in parallel, loading every mapped read can be restrictive. It takes up a lot of computational resources, and the amount of information 
-makes the visual comparison hard to do.
-We would like to convert our data so that we get a compressed visualization, 
-which would show us the main properties of our samples, namely, the quality and
-the location of the enrichment.
-This is achieved by summarizing the read enrichment into a signal profile - 
-the whole experiment is converted into a numeric vector - a coverage vector. 
-The vector contains information on how many reads overlap each position 
-in the genome.
+基因组浏览器能够可视化大多数常用基因组数据格式：BAM\index{BAM file}、BED\index{BED file}、wig\index{wig file} 和 bigWig\index{bigWig file}。访问数据最简单的方式是把 .bam 文件载入浏览器，它会展示每条已比对读段的序列和位置。如果想并行查看多个样本，载入每条比对读段的方式就不太可行了：它会占用大量计算资源，而且信息量之大也让视觉比较难以进行。我们希望对数据进行转换，得到一种压缩后的可视化形式，展示样本的主要性质，即富集的质量和位置。这可以通过把读段富集汇总成信号谱来实现——整个实验被转换成一个数值向量，即覆盖度向量（coverage vector）。该向量包含基因组每个位置上重叠的读段数量的信息。
 
-We will proceed as follows: Firstly, we will import a **.bam** file into **R**. Then we will calculate the signal profile (construct the coverage vector), and finally, we export the vector as a **.bigWig** file.
+我们的流程如下：首先把一个 **.bam** 文件导入 **R**；然后计算信号谱（构建覆盖度向量）；最后把该向量导出为 **.bigWig** 文件。
 
-First we select one of the ChIP samples.
+首先我们选定一个 ChIP 样本。
+
 
 ```{r genome-browser.file}
-# list the bam files in the directory
-# the '$' sign tells the pattern recognizer to omit bam.bai files
+# 列出目录中的 bam 文件
+# '$' 符号让模式匹配略过 bam.bai 文件
 bam_files = list.files(
     path       = data_path, 
     full.names = TRUE, 
     pattern    = 'bam$'
 )
 
-# select the first bam file
+# 选定第一个 bam 文件
 chip_file = bam_files[1]
 ```
 
-We will use the `readGAlignments()` function from the `GenomicAlignments` 
-package to load the reads into **R**, and then the `GRanges()` function
-to convert them into a `GRanges` object.
+
+我们使用 `GenomicAlignments` 包的 `readGAlignments()` 函数把读段载入 **R**，再用 `GRanges()` 函数把它们转换为 `GRanges` 对象。
+
 
 ```{r genome-browser.alignments}
-# load the genomic alignments package
+# 载入基因组比对包
 library(GenomicAlignments)
 
-# read the ChIP reads into R
+# 把 ChIP 读段读入 R
 reads = readGAlignments(chip_file)
 
-# the reads need to be converted to a granges object
+# 读段需要转换为 granges 对象
 reads = granges(reads)
 ```
 
-Because DNA fragments are being sequenced from their ends (both the 3' and 5' end), 
-the read enrichment does not correspond to the exact location of the bound protein. 
-Rather, reads end to form clusters of enrichment upstream and downstream of the true binding location.
-To correct for this, we use a small hack. Before we create the signal profiles, 
-we will extend the reads towards their __3'__ end. The reads are extended to
-form fragments of 200 base pairs. This is an empiric measure, which 
-corresponds to the average fragment size of the Illumina sample preparation kit.
-The exact average fragment size will differ from 200 base pairs, but if the
-deviation is not large (i.e. more than 200 base pairs), 
-it will not affect the visual properties of our samples.
 
-Read extension is done using the `resize()` function. The function
-takes two arguments:
+由于 DNA 片段是从其两端（3' 端和 5' 端）被测序的，读段富集并不对应被结合蛋白的精确位置。相反，读段往往在真实结合位置的上下游形成富集簇。为了校正这一点，我们用一个小技巧：在创建信号谱之前，先把读段向其 __3'__ 端延伸，使之形成 200 bp 的片段。这是一个经验值，对应 Illumina 样本制备试剂盒的平均片段大小。真实的平均片段大小会与 200 bp 有所出入，但只要偏差不大（即超过 200 bp 的量不多），就不会影响样本的可视化效果。
 
-1. `width`: resulting fragment width
+读段延伸用 `resize()` 函数完成。该函数接受两个参数：
 
-2. `fix`: which position of the fragment should not be changed (if `fix` is set to start, 
-the reads will be extended towards the __3'__ end. If `fix` is set to end, they will
-be extended towards the __5'__ end)
+1. `width`：所得片段的宽度
+
+2. `fix`：片段的哪个位置保持不变（如果 `fix` 设为 start，读段将向 __3'__ 端延伸；如果 `fix` 设为 end，则向 __5'__ 端延伸）
+
 
 
 ```{r genome-browser.resize}
-# extends the reads towards the 3' end
+# 把读段向 3' 端延伸
 reads = resize(reads, width=200, fix='start')
 
-# keeps only chromosome 21
+# 只保留 21 号染色体
 reads = keepSeqlevels(reads, 'chr21', pruning.mode='coarse')
 ```
 
-Conversion of reads into coverage vectors is done with the `coverage()`
-function.
-The function takes only one argument (`width`), which corresponds to chromosome sizes.
-For this purpose we can use the, previously created, `seqlengths` variable.
-The `coverage()` function converts the reads into a compressed `Rle` object. We have introduced these workflows in Chapter \@ref(genomicIntervals).
+
+用 `coverage()` 函数可以把读段转换为覆盖度向量。该函数只接受一个参数（`width`），对应染色体大小。这里我们可以使用先前创建的 `seqlengths` 变量。`coverage()` 函数把读段转换成一个压缩的 `Rle` 对象。这些流程已在第 \@ref(genomicIntervals) 章中介绍过。
+
 
 ```{r genome-browser.coverage}
-# convert the reads into a signal profile
+# 把读段转换为信号谱
 cov = coverage(reads, width = seqlengths)
 ```
 
@@ -702,61 +466,57 @@ cov = coverage(reads, width = seqlengths)
 head(cov, 5)
 ```
 
-The name of the output file is created by changing the file suffix from **.bam** 
-to **.bigWig**.
+
+输出文件名由文件后缀从 **.bam** 改为 **.bigWig** 得到。
+
 
 ```{r genome-browser.rename}
-# change the file extension from .bam to .bigWig
+# 把文件后缀从 .bam 改为 .bigWig
 output_file = sub('.bam','.bigWig', chip_file)
 ```
  
-Now we can use the `export.bw()` function from the rtracklayer package to
-write the bigWig file.
+
+现在我们可以用 rtracklayer 包的 `export.bw()` 函数写出 bigWig 文件。
+
 
 ```{r genome-browser.export}
-# load the rtracklayer package
+# 载入 rtracklayer 包
 library(rtracklayer)
 
-# export the bigWig output file
+# 导出 bigWig 输出文件
 export.bw(cov, 'output_file')
 ```
 
 
-#### Vizualization of track data using Gviz
 
-We can create genome browser-like visualizations using the `Gviz` package, 
-which was introduced in Chapter \@ref(genomicIntervals).
-The `Gviz` is a tool which enables exhaustive customized visualization of 
-genomics experiments. The basic usage principle is to define tracks, where each track can represent
-genomic annotation, or a signal profile; subsequently we define the order
-of the tracks and plot them.
-Here we will define two tracks, a genome axis, which will show the position
-along the human chromosome 21; and a signal track from our CTCF experiment.
+#### 使用 Gviz 可视化轨道数据
+
+我们可以用 `Gviz` 包创建类似基因组浏览器的可视化，该包已在第 \@ref(genomicIntervals) 章中介绍过。`Gviz` 是一个能够对基因组实验进行详尽定制可视化的工具。其基本用法是先定义若干轨道（track），每条轨道可以代表基因组注释或信号谱；然后定义轨道的排列顺序并绘制它们。这里我们将定义两条轨道：一条基因组坐标轴，显示人类 21 号染色体上的位置；另一条是来自 CTCF 实验的信号轨道。
+
 
 ```{r genome-browser.gviz}
 library(Gviz)
-# define the genome axis track
+# 定义基因组坐标轴轨道
 axis   = GenomeAxisTrack(
     range = GRanges('chr21', IRanges(1, width=seqlengths))
 )
 
-# convert the signal into genomic ranges and define the signal track
+# 把信号转换为基因组区间并定义信号轨道
 gcov   = as(cov, 'GRanges')
 dtrack = DataTrack(gcov, name = "CTCF", type='l')
 
-# define the track ordering
+# 定义轨道顺序
 track_list = list(axis,dtrack)
 ```
 
-Tracks are plotted with the `plotTracks()` function. The `sizes` argument needs to be the same size as the track_list, and defines the 
-relative size of each track. 
-Figure \@ref(fig:genome-browser-gviz-show) shows the output of the
-`plotTracks()` function.
 
-```{r genome-browser-gviz-show, fig.cap='ChIP-seq signal visualized as a browser track using Gviz.', fig.width=8, fig.height = 3}
-# plot the list of browser tracks
-# sizes argument defines the relative sizes of tracks
-# background title defines the color for the track labels
+轨道用 `plotTracks()` 函数绘制。`sizes` 参数的长度需要与 track_list 相同，用于定义每条轨道的相对大小。图 \@ref(fig:genome-browser-gviz-show) 展示了 `plotTracks()` 函数的输出。
+
+
+```{r genome-browser-gviz-show, fig.cap='用 Gviz 将 ChIP-seq 信号可视化为浏览器轨道。', fig.width=8, fig.height = 3}
+# 绘制浏览器轨道列表
+# sizes 参数定义各轨道的相对大小
+# background title 定义轨道标签的背景色
 plotTracks(
     trackList        = track_list, 
     sizes            = c(.1,1), 
@@ -765,100 +525,78 @@ plotTracks(
 ```
 
 
-### Plus and minus strand cross-correlation
 
-Cross-correlation between plus and minus strands is a method
-which quantifies whether the DNA library was enriched for fragments of 
-a certain length.
+### 正负链互相关
 
-Similarity between the plus and minus strands defined as the correlation of
-the signal profiles for the reads that map to the **+** and the **-** strands.
-The distribution of reads is shown in Figure \@ref(fig:Figure-BrowserScreenshot).
+正负链互相关是一种量化 DNA 文库是否富集了特定长度片段的方法。
 
-```{r Figure-BrowserScreenshot, echo=FALSE, include=TRUE, fig.cap='Browser screenshot of aligned reads for one ChIP, and control sample. ChIP samples have an asymetric distribution of reads; reads mapping to the + strand are located on the left side of the peak, while the reads mapping to the - strand are found on the right side of the peak.'}
+正负链之间的相似性定义为：比对到 **+** 链与 **-** 链的读段信号谱之间的相关性。读段的分布如图 \@ref(fig:Figure-BrowserScreenshot) 所示。
+
+
+```{r Figure-BrowserScreenshot, echo=FALSE, include=TRUE, fig.cap='一个 ChIP 样本与一个对照样本已比对读段的浏览器截图。ChIP 样本的读段分布是不对称的：比对到 + 链的读段位于峰的左侧，而比对到 - 链的读段位于峰的右侧。'}
 knitr::include_graphics('./Figures/BrowserScreenshot.png')
 ```
 
-Due to the  sequencing properties, reads which correspond to
-the __5'__ fragment ends will map to the opposite strand from the reads
-coming from the __3'__ ends. Most often (depending on the sequencing protocol) 
-the reads from the __5'__ fragment ends map to the **+** strand, 
-while the reads from the __3'__ ends map to the **-** strand.
- 
 
-We calculate the cross-correlation by shifting the signal on the **+** strand,
-by a pre-defined amount (i.e. shift by 1 - 400 nucleotides), and calculating, 
-for each shift, the correlation between the **+**, and the **-** strands.
-Subsequently we plot the correlation versus shift, and locate the maximum value.
-The maximum value should correspond to the average DNA fragment length which
-was present in the library. This value tells us whether the ChIP enriched for
-fragments of certain length (i.e. whether the ChIP was successful).
+由于测序的性质，对应片段 __5'__ 端的读段会比对到与来自 __3'__ 端的读段相反的链上。多数情况下（取决于测序方案），来自片段 __5'__ 端的读段比对到 **+** 链，而来自 __3'__ 端的读段比对到 **-** 链。
 
-Due to the size of genomic data, it might be computationally prohibitive to 
-calculate the Pearson correlation between whole genome (or even whole chromosome)
-signal profiles.
-To get around this problem, we will resort to a trick; we will disregard the dynamic
-range of the signal profiles, and only keep the information of which
-genomic bases contained the ends of the fragments.
-This is done by calculating the coverage vector of the read starting position (separately
-for each strand), and converting the coverage vector into a Boolean vector.
-The Boolean vector contains the information of which genomic positions
-contained the DNA fragment ends.
 
-Similarity between two Boolean vectors can be promptly computed  using the Jaccard index.
-The Jaccard index is defined as an intersection between two Boolean vectors, 
-divided by their union as shown in Figure \@ref(fig:FigureJaccardSimilarity).
+我们按如下方式计算互相关：把 **+** 链上的信号移动一个预先设定的量（即移动 1-400 个核苷酸），并对每次移动计算 **+** 链与 **-** 链之间的相关性。随后绘制相关性随移动量变化的曲线，并找出最大值。该最大值应当对应文库中 DNA 片段的平均长度。这个数值告诉我们 ChIP 是否富集了特定长度的片段（即 ChIP 是否成功）。
 
-```{r, FigureJaccardSimilarity, echo=FALSE,fig.align = 'center', fig.cap="Jaccard similarity is defined as the ratio of the intersection and union of two sets.",out.width="30%"}
+由于基因组数据体量巨大，对全基因组（甚至整条染色体）的信号谱计算 Pearson 相关在计算上可能代价高昂。为了绕开这个问题，我们采用一个技巧：忽略信号谱的动态范围，只保留哪些基因组碱基包含片段末端的信息。做法是计算读段起始位置的覆盖度向量（正负链分别计算），再把覆盖度向量转换为布尔向量。布尔向量包含哪些基因组位置含有 DNA 片段末端的信息。
+
+两个布尔向量之间的相似性可以用 Jaccard 指数快速计算。Jaccard 指数定义为两个布尔向量的交集除以并集，如图 \@ref(fig:FigureJaccardSimilarity) 所示。
+
+
+```{r, FigureJaccardSimilarity, echo=FALSE,fig.align = 'center', fig.cap="Jaccard 相似性定义为两个集合的交集与并集之比。",out.width="30%"}
 knitr::include_graphics('./Figures/Jaccard.png')
 ```
 
-Firstly, we load the reads for one of the CTCF ChIP experiments.
-Then we create signal profiles, separately for reads on the  **+** and  **-** 
-strands.
-Unlike before, we do not extend the reads to the average expected fragment
-length (200 base pairs); we keep only the starting position of each read.
+
+首先，我们载入 CTCF ChIP 实验之一的读段。然后分别为 **+** 链和 **-** 链上的读段创建信号谱。与之前不同的是，这里不把读段延伸到预期的平均片段长度（200 bp），而只保留每条读段的起始位置。
+
 
 ```{r correlation.load}
-# load the reads
+# 载入读段
 reads = readGAlignments(chip_file)
 reads = granges(reads)
 
-# keep only the starting position of each read
+# 只保留每条读段的起始位置
 reads = resize(reads, width=1, fix='start')
 
 reads = keepSeqlevels(reads, 'chr21', pruning.mode='coarse')
 ```
 
-Now we can calculate the coverage vector of the read starting position.
-The coverage vector is then automatically converted into a Boolean vector by
-asking which genomic positions have $coverage > 0$.
+
+现在我们可以计算读段起始位置的覆盖度向量。随后通过判断哪些基因组位置满足 $coverage > 0$，覆盖度向量会被自动转换为布尔向量。
+
 
 ```{r correlation.coverage}
-# calculate the coverage profile for plus and minus strand
+# 分别计算正链和负链的覆盖度谱
 reads = split(reads, strand(reads))
 
-# coverage(x, width = seqlengths)[[1]] > 0 
-# calculates the coverage and converts
-# the coverage vector into a boolean
+# coverage(x, width = seqlengths)[[1]] > 0
+# 计算覆盖度并把
+# 覆盖度向量转换为布尔向量
 cov   = lapply(reads, function(x){
     coverage(x, width = seqlengths)[[1]] > 0
 })
 cov   = lapply(cov, as.vector)
 ```
 
-We will now shift the coverage vector from the plus strand by $1$ to $400$ base pairs, and for each pair shift we will calculate the Jaccard index between the vectors
-on the plus and minus strand.
+
+接下来，我们把正链覆盖度向量移动 $1$ 到 $400$ bp，对每一次移动计算正负链向量之间的 Jaccard 指数。
+
 
 ```{r correlation.jaccard, cache=TRUE}
-# defines the shift range
+# 定义移动范围
 wsize = 1:400
 
-# defines the jaccard similarity
+# 定义 Jaccard 相似性
 jaccard = function(x,y)sum((x & y)) / sum((x | y))
 
-# shifts the + vector by 1 - 400 nucleotides and 
-# calculates the correlation coefficient
+# 把 + 向量移动 1-400 个核苷酸，并
+# 计算相关系数
 cc = shiftApply(
     SHIFT = wsize, 
     X     = cov[['+']], 
@@ -866,13 +604,15 @@ cc = shiftApply(
     FUN   = jaccard
 )
 
-# converts the results into a data frame
+# 把结果转换为数据框
 cc = data.frame(fragment_size = wsize, cross_correlation = cc)
 ```
 
-We can finally plot the shift in base pairs versus the correlation coefficient: 
 
-```{r correlation-plot, fig.cap='The figure shows the correlation coefficient between the ChIP-seq signal on + and $-$ strands. The peak of the distribution designates the fragment size'}
+最后，我们绘制移动量（bp）与相关系数的关系图：
+ 
+
+```{r correlation-plot, fig.cap='该图展示 + 链与 $-$ 链上 ChIP-seq 信号之间的相关系数。分布的峰位指示了片段大小。'}
 library(ggplot2)
 ggplot(data = cc, aes(fragment_size, cross_correlation)) +
     geom_point() +
@@ -888,30 +628,22 @@ ggplot(data = cc, aes(fragment_size, cross_correlation)) +
 
 ```
 
-Figure \@ref(fig:correlation-plot) shows the shift in base pairs, 
-which corresponds to the  maximum value of the correlation coefficient 
-gives us an approximation to the expected average DNA fragment length. 
-Because this value is not 0, or monotonically decreasing, we can conclude
-that there was substantial enrichment of certain fragments in the ChIP samples.
+
+图 \@ref(fig:correlation-plot) 展示了以 bp 计的移动量，其中相关系数的最大值所对应的移动量给出了预期 DNA 片段平均长度的近似值。由于这个值既不是 0 也不是单调递减的，我们可以得出结论：ChIP 样本中确实存在对特定长度片段的实质性富集。
 
 
-### GC bias quantification
 
-The PCR amplification procedure can cause a significant bias in the ChIP 
-experiments. The bias can be influenced by the DNA fragment size distribution,
-sequence composition, hexamer distribution of PCR primers, and the number of cycles used
-for the amplification. 
-One way to determine whether some of the samples have significantly 
-different sequence composition is to look at whether regions with 
-differing GC composition were equally enriched in all experiments.
 
-We will do the following: Firstly we will calculate the GC content of each
-of the tiling windows, and then we will compare the GC content with the corresponding
-cpm\index{cpm} (count per million reads) value, for each tile.
+### GC 偏倚定量
+
+PCR 扩增流程可能在 ChIP 实验中造成显著偏倚。这一偏倚可能受 DNA 片段大小分布、序列组成、PCR 引物的六聚体分布以及扩增所用循环数的影响。判断某些样本的序列组成是否存在显著差异的一种方法，是考察 GC 组成不同的区域是否在所有实验中得到了同等程度的富集。
+
+我们将按如下步骤操作：首先计算每个平铺窗口的 GC 含量，然后将 GC 含量与每个窗口对应的 cpm\index{cpm}（每百万读段计数）值进行比较。
+
 
 
 ```{r gc.tile}
-# fetches the chromosome lengths and constructs the tiles
+# 获取染色体长度并构建窗口
 library(GenomeInfoDb)
 library(GenomicRanges)
 
@@ -919,81 +651,77 @@ hg_chrs        = getChromInfoFromUCSC('hg38')
 hg_chrs        = subset(hg_chrs, grepl('chr21$',chrom))
 seqlengths     = with(hg_chrs, setNames(size, chrom))
 
-# tileGenome produces a list per chromosome
-# unlist combines the elemenents of the list 
-# into one GRanges object
+# tileGenome 为每条染色体生成一个列表
+# unlist 把列表中的元素
+# 合并为一个 GRanges 对象
 tiling_window = unlist(tileGenome(
     seqlengths = seqlengths, 
     tilewidth  = 1000
 ))
 ```
 
-We will extract the sequence information from the `BSgenome.Hsapiens.UCSC.hg38`
-package. `BSgenome` are generic Bioconductor containers for genomic sequences.
-Sequences are extracted from the `BSgenome` container using the `getSeq()` function.
-The `getSeq()` function takes as input the genome object, and the ranges with the 
-regions of interest; in our case, the tiling windows.
-The function returns a `DNAString` object.
+
+我们从 `BSgenome.Hsapiens.UCSC.hg38` 包中提取序列信息。`BSgenome` 是存储基因组序列的通用 Bioconductor 容器。使用 `getSeq()` 函数可以从 `BSgenome` 容器中提取序列。`getSeq()` 函数接受基因组对象和包含感兴趣区域的区间作为输入；在本例中即平铺窗口。该函数返回一个 `DNAString` 对象。
+
 
 
 ```{r gc.getseq}
-# loads the human genome sequence
+# 载入人类基因组序列
 library(BSgenome.Hsapiens.UCSC.hg38)
 
-# extracts the sequence from the human genome
+# 从人类基因组中提取序列
 seq = getSeq(BSgenome.Hsapiens.UCSC.hg38, tiling_window)
 ```
 
 
-To calculate the GC content, we will use the `oligonucleotideFrequency()` function on the
-`DNAString` object. By setting the width parameter to 2 we will 
-calculate the **dinucleotide** frequency. 
-Each row in the resulting table will contain the number of all possible 
-dinucleotides observed in each tiling window.
-Because we have tiling windows of the same length, we do not 
-necessarily need to normalize the counts by the window length.
-If all of the windows have different lengths (i.e. when at the ChIP-seq peaks), then normalization is a prerequisite.
+
+为了计算 GC 含量，我们将对 `DNAString` 对象使用 `oligonucleotideFrequency()` 函数。把 width 参数设为 2，我们就能计算**二核苷酸**（dinucleotide）频率。结果表中的每一行将包含在每个平铺窗口中观察到的所有可能二核苷酸的数量。由于我们的平铺窗口长度相同，通常不必按窗口长度对计数进行归一化。如果各窗口长度不同（例如在 ChIP-seq 峰处），归一化就是必要的前提。
+
 
 
 ```{r gc.oligo}
-# calculates the frequency of all possible dimers 
-# in our sequence set
+# 计算所有可能的二核苷酸频率
+# （基于我们的序列集）
 nuc = oligonucleotideFrequency(seq, width = 2)
 
-# converts the matrix into a data.frame
+# 把矩阵转换为 data.frame
 nuc = as.data.frame(nuc)
 
-# calculates the percentages, and rounds the number
+# 计算百分比并对数值四舍五入
 nuc = round(nuc/1000,3)
 ```
 
-Now we can combine the GC frequency with the cpm values.
-We will convert the cpm values to the log10 scale. To avoid
-taking the $log(0)$, we add a pseudo count of 1 to cpm.
+
+现在我们可以把 GC 频率与 cpm 值结合起来。我们将把 cpm 值转换到 log10 尺度。为了避免取 $log(0)$，我们给 cpm 加上一个伪计数 1。
+
 
 ```{r gc.cpm, cache=TRUE, warning=FALSE}
-# counts the number of reads per tiling window 
-# for each experiment
+# 统计每个平铺窗口中的读段数
+# （对每个实验）
 so = summarizeOverlaps(tiling_window, bam_files)
 
-# converts the raw counts to cpm values
+# 把原始计数转换为 cpm 值
 counts  = assays(so)[[1]]
 cpm     = t(t(counts)*(1000000/colSums(counts)))
 
-# because the cpm scale has a large dynamic range
-# we transform it using the log function
+# 由于 cpm 尺度的动态范围很大
+# 我们用对数函数对其进行变换
 cpm_log = log10(cpm+1)
 ```
 
-Combine the cpm values with the GC content,
+
+把 cpm 值与 GC 含量合并起来，
+
 
 ```{r gc-combine}
 gc = cbind(data.frame(cpm_log), GC = nuc['GC'])
 ```
 
-and plot the results.
 
-```{r gc-plot, fig.cap='GC content abundance in a ChIP-seq experiment.'}
+然后绘制结果。
+
+
+```{r gc-plot, fig.cap='一个 ChIP-seq 实验中的 GC 含量丰度。'}
 ggplot(
     data = gc, 
     aes(
@@ -1011,27 +739,20 @@ ggplot(
   ggtitle('CTCF Replicate 1')
 ```
 
-Figure \@ref(fig:gc-plot) visualizes the CPM versus GC content, and
-gives us two important pieces of information.
-Firstly, it shows whether there was a specific amplification of regions
-with extremely high or extremely low GC content. This would be a strong indication
-that either the PCR or the size selection procedure were not successfully
-executed.
-The second piece of information comes by comparison of plots 
-corresponding to multiple experiments. If different ChIP-samples have
-highly diverging enrichment of different ChIP regions, then
-some of the samples were affected by unknown batch effects. Such effects
-need to be taken into account in downstream analysis.
 
-Firstly, we will reorder the columns of the `data.frame` using the `pivot_longer()` 
-function from the `tidyr` package\index{R Packages!\texttt{tidyr}}.
+图 \@ref(fig:gc-plot) 将 CPM 与 GC 含量进行对比，为我们提供了两条重要信息。第一，它显示了 GC 含量极高或极低的区域是否存在特异的扩增。如果存在，这强烈提示 PCR 或片段大小选择流程未能成功执行。第二条信息来自对多个实验图形的比较。如果不同 ChIP 样本对不同 ChIP 区域的富集差异悬殊，则说明部分样本受到了未知批次效应的影响。这类效应需要在下游分析中加以考虑。
+
+
+
+首先，我们使用 `tidyr` 包\index{R Packages!\texttt{tidyr}} 的 `pivot_longer()` 函数对 `data.frame` 的列进行重排。
+
 
 ```{r gc-tidy}
-# load the tidyr package
+# 载入 tidyr 包
 library(tidyr)
 
-# pivot_longer converts a fat data.frame into a tall data.frame, 
-# which is the format used by the ggplot package
+# pivot_longer 把宽数据框转换为长数据框，
+# 这是 ggplot 包所要求的格式
 gcd = pivot_longer(
     data      = gc, 
     cols      = -GC,
@@ -1039,18 +760,18 @@ gcd = pivot_longer(
     values_to = 'cpm'
 )
 
-# we select the ChIP files corresponding to the ctcf experiment
+# 选出对应于 ctcf 实验的 ChIP 文件
 gcd = subset(gcd, grepl('CTCF', experiment))
 
-# remove the chr21 suffix
+# 去除 chr21 后缀
 gcd$experiment = sub('chr21.','',gcd$experiment)     
 ```
 
-We can now visualize the relationship using  a scatter plot.
-Figure \@ref(fig:gc-tidy-plot) compares the GC content dependency on the CPM between
-the first and the second CTCF replicate. In this case, the replicate looks similar.
 
-```{r gc-tidy-plot, warning = FALSE, fig.cap='Comparison of GC content and signal abundance between two CTCF biological replicates'}
+现在我们可以用散点图将这一关系可视化。图 \@ref(fig:gc-tidy-plot) 比较了第一与第二个 CTCF 重复之间 CPM 对 GC 含量的依赖关系。在本例中，两个重复看起来相似。
+
+
+```{r gc-tidy-plot, warning = FALSE, fig.cap='两个 CTCF 生物学重复之间 GC 含量与信号丰度的比较'}
 ggplot(data = gcd, aes(GC, log10(cpm+1))) +
   geom_point(size=2, alpha=.05) +
   theme_bw() +
@@ -1067,77 +788,59 @@ ggplot(data = gcd, aes(GC, log10(cpm+1))) +
 
 
 
-### Sequence read genomic distribution
 
-The fourth way to look at the ChIP quality control is to visualize
-the genomic distribution of reads in different functional genomic regions.
-If the ChIP samples have the same distribution of reads as the Input samples,
-this implies a lack of specific enrichment. Additionally, if we have
-prior knowledge of where our proteins should be located, we can use
-the visualization to judge how well the genomic distributions conform to our priors.
-For example, the trimethylation of histone H3 on lysine 36 - **H3K36me3** is associated
-with elongating polymerase and productive transcription. If we performed a 
-successful ChIP experiment with an anti-**H3K36me3** antibody, we would expect most of the reads
-to fall within gene bodies (introns and exons).
+### 测序读段的基因组分布
 
-#### Hierarchical annotation of genomic features
+考察 ChIP 质量控制的第四种方式，是可视化读段在不同功能基因组区域中的分布。如果 ChIP 样本的读段分布与 input 样本相同，则说明缺乏特异性富集。此外，如果我们对目标蛋白应当位于何处有先验知识，还可以借助可视化来判断基因组分布与先验预期的吻合程度。例如，组蛋白 H3 第 36 位赖氨酸的三甲基化——**H3K36me3**——与延伸中的聚合酶及有效转录相关。如果我们用抗 **H3K36me3** 抗体成功完成了一次 ChIP 实验，我们预期大多数读段会落在基因体（内含子和外显子）内。
 
-Overlapping genomic features (a transcription start site of one
-gene might be in an intron of another gene) will cause an ambiguity during
-the read annotation. If a read overlaps more than one functional category, we are not
-certain which category it should be assigned to.
-To solve the problem of multiple assignments, we need to construct a set of annotation rules.
-A heuristic solution is to organize the genomic annotation into a
-hierarchy which will imply prioritization. 
-We can then look, for each read, which functional categories it overlaps, and 
-if it is within multiple categories, we assign the read to the topmost category.
-As an example, let's say that we have 4 genomic categories: 1) TSS (transcription start sites)\index{transcription start site (TSS)}, 2) exon, 3) intron, and 4) intergenic with the following hierarchy: **TSS -> exon -> intron -> intergenic**. This means that if a read overlaps a TSS\index{transcription start site (TSS)} and an intron, it will be annotated as TSS. This approach is shown in Figure
-\@ref(fig:Figure-Hierarchical-Annotation).
 
-```{r Figure-Hierarchical-Annotation, echo=FALSE, include=TRUE, fig.cap='Principle of hierarchical annotation. The region of interest is annotated as the topmost ranked category that it overlaps. In this case, our region overlaps a TSS, an exon, and an intergenic region. Because the TSS has the topmost rank, it is annotated as a TSS.'}
+
+#### 基因组特征的层级注释
+
+相互重叠的基因组特征（一个基因的转录起始位点可能位于另一个基因的内含子内）会给读段注释带来歧义。如果一条读段与不止一个功能类别重叠，我们就无法确定应把它分配给哪个类别。为解决多重分配的问题，我们需要构建一套注释规则。一种启发式的解决方案是把基因组注释组织成一个蕴含优先级的层级结构。随后，对每条读段，我们查看它与哪些功能类别重叠；若它同时位于多个类别中，就把它分配给最顶层的类别。举例来说，假设我们有 4 个基因组类别：1) TSS（转录起始位点）\index{transcription start site (TSS)}、2) 外显子、3) 内含子、4) 基因间区，层级顺序为：**TSS -> 外显子 -> 内含子 -> 基因间区**。这意味着如果一条读段同时与一个 TSS\index{transcription start site (TSS)} 和一个内含子重叠，它将被注释为 TSS。这一方法如图 \@ref(fig:Figure-Hierarchical-Annotation) 所示。
+
+
+```{r Figure-Hierarchical-Annotation, echo=FALSE, include=TRUE, fig.cap='层级注释的原理。感兴趣区域会被注释为它与之中重叠的排名最高的类别。在本例中，我们的区域同时与一个 TSS、一个外显子和一个基因间区重叠。由于 TSS 的排名最高，它被注释为 TSS。'}
 knitr::include_graphics('./Figures/Hierarchical_Annotation.png')
 ```
 
 
-Now we will construct the set of functional genomic regions, and annotate
-the reads.
 
-#### Finding annotations
+接下来我们将构建功能基因组区域集合，并对读段进行注释。
 
-There are multiple sources of genomic annotation. **UCSC**\index{UCSC Genome Browser}, 
-**Genbank**, and **Ensembl**\index{Ensembl Genome Browser} databases represent stable resources, 
-from which the annotation can be easily obtained.
+#### 寻找注释
 
-`AnnotationHub`\index{R Packages!\texttt{AnnotationHub}} is a Bioconductor-based online resource which contains a large number of experiments from various
-sources. We will use the `AnnotationHub` to download the location of 
-genes corresponding to the **hg38** genome. The hub is accessed in the following way:
+基因组注释有多种来源。**UCSC**\index{UCSC Genome Browser}、**Genbank** 和 **Ensembl**\index{Ensembl Genome Browser} 数据库都是稳定的资源，可以方便地从中获取注释。
+
+`AnnotationHub`\index{R Packages!\texttt{AnnotationHub}} 是一个基于 Bioconductor 的在线资源，包含来自各类来源的大量实验数据。我们将使用 `AnnotationHub` 下载 **hg38** 基因组对应的基因位置。访问 hub 的方式如下：
+
 
 ```{r read-annot.hub}
-# load the AnnotationHub package
+# 载入 AnnotationHub 包
 library(AnnotationHub)
 
-# connect to the hub object
+# 连接到 hub 对象
 hub = AnnotationHub()
 ```
 
-The `hub` variable contains the programming interface towards the online database. We can use the `query()` function to find out the ID of the
-"ENSEMBL"\index{Ensembl Genome Browser} gene annotation.
+
+`hub` 变量包含与在线数据库交互的编程接口。我们可以用 `query()` 函数查找 "ENSEMBL"\index{Ensembl Genome Browser} 基因注释的 ID。
+
 
 ```{r read-annot.query}
-# query the hub for the human annotation
+# 在 hub 中查询人类注释
 AnnotationHub::query(
     x       = hub, 
     pattern = c('ENSEMBL','Homo','GRCh38','chr','gtf')
 )
 ```
 
-We are interested in the version **GRCh38.92**, which is available under **AH61126**.
-To download the data from the hub, we use the `[[` operator on the
-hub API.
-We will download the annotation in the **GTF**\index{GTF file} format, into a `GRanges` object.
+
+我们关注的是 **GRCh38.92** 版本，其编号为 **AH61126**。为了从 hub 下载数据，我们在 hub API 上使用 `[[` 运算符。我们将以 **GTF**\index{GTF file} 格式把注释下载到一个 `GRanges` 对象中。
+
 
 ```{r read-annot.fetch}
-# retrieve the human gene annotation
+# 获取人类基因注释
 gtf = hub[['AH61126']]
 ```
 
@@ -1145,41 +848,42 @@ gtf = hub[['AH61126']]
 gtf[1:6,1:3]
 ```
 
-By default the ENSEMBL project labels chromosomes using numeric identifiers (i.e. 1,2,3 ... X), 
-without the __chr__ prefix.
-We need to therefore append the prefix to the chromosome names (seqlevels).
-`pruning.mode = 'coarse'` designates that the chromosome names will be replaced
-in the gtf object.
+
+默认情况下，ENSEMBL 项目使用数字编号（即 1,2,3 ... X）标记染色体，不带 __chr__ 前缀。因此我们需要把该前缀附加到染色体名称（seqlevels）上。`pruning.mode = 'coarse'` 表示在 gtf 对象中直接替换染色体名称。
+
 
 ```{r read-annot.seqlevels}
-# extract ensemel chromosome names
+# 提取 ensembl 染色体名称
 ensembl_seqlevels = seqlevels(gtf)
 
-# paste the chr prefix to the chromosome names
+# 给染色体名称加上 chr 前缀
 ucsc_seqlevels    = paste0('chr', ensembl_seqlevels)
 
-# replace ensembl with ucsc chromosome names
+# 用 UCSC 染色体名称替换 ensembl 名称
 seqlevels(gtf, pruning.mode='coarse') = ucsc_seqlevels
 ```
 
-And finally we subset only regions which correspond to chromosome 21.
+
+最后，我们只保留对应于 21 号染色体的区域。
+
 
 ```{r read-annot.subset}
-# keep only chromosome 21
+# 只保留 21 号染色体
 gtf = gtf[seqnames(gtf) == 'chr21']
 ```
 
-#### Constructing genomic annotation
 
-Once we have downloaded the annotation we can define the functional hierarchy\index{annotation hierarchy}.
-We will use the previously mentioned ordering: **TSS -> exon -> intron -> intergenic**, with **TSS**\index{transcription start site (TSS)} having the highest priority and the intergenic regions having the lowest priority.
+#### 构建基因组注释
+
+下载注释之后，我们就可以定义功能层级\index{annotation hierarchy}。我们使用前面提到的顺序：**TSS -> 外显子 -> 内含子 -> 基因间区**，其中 **TSS**\index{transcription start site (TSS)} 优先级最高，基因间区优先级最低。
+
 
 ```{r read-annot.hierarchy}
-# construct a GRangesList with human annotation
+# 用人类注释构建 GRangesList
 annotation_list = GRangesList(
     
-    # promoters function extends the gtf around the TSS 
-    # by an upstream and downstream amounts
+    # promoters 函数围绕 TSS 对 gtf 进行扩展
+    #（上游和下游各扩展一定长度）
     tss    = promoters(
         x = subset(gtf, type=='gene'), 
         upstream   = 1000, 
@@ -1189,56 +893,54 @@ annotation_list = GRangesList(
 )
 ```
 
-#### Annotating reads
 
-To annotate the reads we will define a function that takes as input a 
-**.bam**\index{BAM file} file, and an annotation list, and returns the frequency of 
-reads in each genomic category.
-We will then loop over all of the **.bam**\index{BAM file} 
-files to annotate each experiment.
+#### 注释读段
 
-The `annotateReads()` function works in the following way:
+为了注释读段，我们将定义一个函数：它接受一个 **.bam**\index{BAM file} 文件和一个注释列表作为输入，返回读段在每个基因组类别中的频率。随后我们会遍历所有 **.bam**\index{BAM file} 文件，对每个实验进行注释。
 
-1. Load the **.bam** file.
-2. Find overlaps between the reads and the annotation categories.
-3. Arrange the annotated reads based on the hierarchy\index{annotation hierarchy}, and remove duplicated assignments.
-4. Count the number of reads in each category.
+`annotateReads()` 函数的工作方式如下：
 
-The crucial step to understand here is using the `arrange()` and `filter()` functions to keep only one annotated category per read.
+1. 载入 **.bam** 文件。
+2. 找出读段与注释类别之间的重叠。
+3. 依据层级\index{annotation hierarchy}对已注释的读段排序，并去除重复分配。
+4. 统计每个类别中的读段数量。
+
+这里需要理解的关键步骤，是利用 `arrange()` 和 `filter()` 函数为每条读段只保留一个注释类别。
+
 ```{r read-annot.annotateReads, warnings=FALSE}
 annotateReads = function(bam_file, annotation_list){
     
     library(dplyr)
     message(basename(bam_file))
     
-    # load the reads into R
+    # 把读段载入 R
     bam    = readGAlignments(bam_file)
     
-    # find overlaps between reads and annotation
+    # 找出读段与注释之间的重叠
     result = as.data.frame(
         findOverlaps(bam, annotation_list)
     ) 
     
-    # appends to the annotation index the corresponding
-    # annotation name
+    # 在注释索引后附加对应的
+    # 注释名称
     annotation_name   = names(annotation_list)[result$subjectHits]
     result$annotation = annotation_name
     
-    # order the overlaps based on the hierarchy
+    # 依据层级对重叠排序
     result = result[order(result$subjectHits),]
         
-    # select only one category per read
+    # 每条读段只保留一个类别
     result = subset(result, !duplicated(queryHits))
         
-    # count the number of reads in each category
-    # group the result data frame by the corresponding category
+    # 统计每个类别中的读段数量
+    # 按对应类别对结果数据框分组
     result = group_by(.data=result, annotation)
     
-    # count the number of reads in each category
+    # 统计每个类别中的读段数量
     result = summarise(.data = result, counts = length(annotation))
     
-    # classify all reads which are outside of 
-    # the annotation as intergenic
+    # 把所有位于注释
+    # 之外的读段归类为基因间区
     result = rbind(
         result, 
         data.frame(
@@ -1247,23 +949,25 @@ annotateReads = function(bam_file, annotation_list){
             )
         )
     
-    # calculate the frequency
+    # 计算频率
     result$frequency  = with(result, round(counts/sum(counts),2))
 
-    # append the experiment name
+    # 附加实验名称
     result$experiment = basename(bam_file)
         
     return(result)
 }
 ```
 
-We execute the annotation function on all files.
+
+我们对所有文件执行该注释函数。
+
 
 ```{r read-annot.loop, warning = FALSE}
-# list all bam files in the folder
+# 列出文件夹中的所有 bam 文件
 bam_files   = list.files(data_path, full.names=TRUE, pattern='bam$')
 
-# calculate the read distribution for every file
+# 为每个文件计算读段分布
 annot_reads_list = lapply(bam_files, function(x){
     annotateReads(
         bam_file        = x, 
@@ -1272,23 +976,26 @@ annot_reads_list = lapply(bam_files, function(x){
 })
 ```
 
-First, we combine the results in one data frame, and
-reformat the experiment names.
 
-```{r read-annot-format, fig.cap='ChIP-seq signal distribution over functional genomic features'}
-# collapse the per-file read distributions into one data.frame
+首先，我们把结果合并到一个数据框中，并重新格式化实验名称。
+
+
+```{r read-annot-format, fig.cap='ChIP-seq 信号在功能基因组特征上的分布'}
+# 把每个文件的读段分布合并成一个 data.frame
 annot_reads_df = dplyr::bind_rows(annot_reads_list)
 
-# format the experiment names
+# 格式化实验名称
 experiment_name = annot_reads_df$experiment
 experiment_name = sub('.chr21.bam','', experiment_name)
 experiment_name = sub('GM12878_hg38_','',experiment_name)
 annot_reads_df$experiment = experiment_name
 ```
 
-And plot the results.
 
-```{r read-annotation-plot, eval=TRUE, warning = FALSE, fig.cap='Read distribution in genomice functional annotation categories.'}
+然后绘制结果。
+
+
+```{r read-annotation-plot, eval=TRUE, warning = FALSE, fig.cap='读段在基因组功能注释类别中的分布。'}
 ggplot(data = annot_reads_df, 
        aes(
            x    = experiment, 
@@ -1308,69 +1015,43 @@ ggplot(data = annot_reads_df,
     ggtitle('Percentage of reads in annotation')
 ```
 
-Figure \@ref(fig:read-annotation-plot) shows a slight increase of **H3K36me3** on the exons
-and introns, and **H3K4me3** on the **TSS**. Interestingly, both replicates of the **ZNF143**
-transcription factor show increased read abundance around the TSS.
+
+图 \@ref(fig:read-annotation-plot) 显示 **H3K36me3** 在外显子和内含子上略有增加，**H3K4me3** 在 **TSS** 上有所增加。有趣的是，**ZNF143** 转录因子的两个重复在 TSS 附近都表现出读段丰度的增加。
 
 
-## Peak calling
+
+
+## 峰识别
 \index{Peak calling}
 
-After we are convinced that the data is of sufficient quality, we can 
-proceed with the downstream analysis.
-One of the first steps in the ChIP-seq analysis is peak calling.
-Peak calling is a statistical procedure, which uses coverage properties
-of ChIP and Input samples to find regions which are enriched due to
-protein binding.
-The procedure requires mapped reads, and outputs a set of regions, which
-represent the putative binding locations. Each region is usually associated 
-with a significance score which is an indicator of enrichment.
+在确认数据质量足够之后，我们就可以进行下游分析了。ChIP-seq 分析的第一步之一是峰识别（peak calling）。峰识别是一种统计流程，它利用 ChIP 与 Input 样本的覆盖度特性来找出因蛋白质结合而富集的区域。该流程需要已比对的读段，并输出一组代表推定结合位置的区域。每个区域通常还附带一个显著性分数，作为富集程度的指标。
 
-For peak calling we will use the `normR`\index{R Packages!\texttt{normR}} Bioconductor package.
-`normR` uses a binomial mixture model, and performs simultaneous
-normalization and peak finding. Due to the nature of the model, it is
-quite flexible and can be used for different types of ChIP experiments.
+我们将使用 `normR`\index{R Packages!\texttt{normR}} 这个 Bioconductor 包进行峰识别。`normR` 使用二项混合模型，同时完成归一化和峰查找。由于模型的性质，它相当灵活，可用于不同类型的 ChIP 实验。
 
-One of the caveats of `normR` is that it does not inherently support
-multiple biological replicates, for the same biological sample.
-Therefore, the peak calling procedure needs to be done on each replicate
-separately, and the peaks need to be combined in post-processing.
+`normR` 的一个局限是：它原生不支持针对同一生物学样本的多个生物学重复。因此，峰识别需要对每个重复分别进行，然后在后处理中合并各重复的峰。
 
 
-### Types of ChIP-seq experiments
 
-Based on the binding properties of ChIP-ped proteins, ChIP-seq
-signal profiles can be divided into three classes:
 
-1. **Sharp** (point signal): A signal profile which is localized to specific 
-short genomic regions (up to couple of hundred base pairs)
-It is usually obtained from transcription factors, or highly localized posttranslational histone modifications 
-(H3K4me3, which is found on gene promoters).
+### ChIP-seq 实验的类型
 
-2. **Broad** (wide signal): The signal covers broad genomic domains spanning up to several kilobases.
-Usually produced by disperse histone modifications\index{histone modification} (H3K36me3, located
-on gene bodies, or H3K23me3, which is deposited by the Polycomb complex in large genomic regions).
+根据被 ChIP 的蛋白质的结合特性，ChIP-seq 信号谱可以分为三类：
 
-3. **Mixed**: The signal consists of a mixture of sharp and broad regions. 
-It is produced by proteins which have dynamic behavior. Most often these are ChIP experiments
-of RNA Polymerase 2. 
+1. **尖锐**（点状信号）：局限于特定短基因组区域（几百 bp 以内）的信号谱。它通常来自转录因子，或高度局限的翻译后组蛋白修饰（如位于基因启动子上的 H3K4me3）。
 
-Different types of ChIP experiments usually require specialized analysis tools. Some peak callers are developed to specifically detect narrow peaks [@zhang_2008; @xu_2010; @shao_2012], while others
-detect enrichment in diffuse broad regions [@zang_2009; @micsinai_2012; @beck_2012; @song_2011; @xing_2012], 
-or mixed (Polymerase 2) signals [@han_2012].
-Recent developments in peak calling methods (such as `normR`) can however accommodate
-multiple types of ChIP experiments [@rashid_2011].
-The choice of the algorithm will largely depend on the type of the wanted
-results, and the peculiarities of the experimental design and execution [@laajala_2009; @wilbanks_2010].
+2. **宽**（宽带信号）：信号覆盖跨越可达数 kb 的宽基因组域。通常由弥散的组蛋白修饰\index{histone modification}产生（如位于基因体上的 H3K36me3，或由 Polycomb 复合体沉积在大基因组区域中的 H3K23me3）。
 
-If you are not certain what kind of signal profile to expect from a ChIP-seq 
-experiment, the best solution is to visualize the data. We will now use the data from **H3K4me3** (Sharp), **H3K36me3** (Broad), and **POL2** (Mixed)
-ChIP experiments to show the differences in the signal profiles. We will use the bigWig files to visualize the signal profiles around a
-highly expressed human gene from chromosome 21. This will give us an indication
-of how the profiles for different types of ChIP experiments differ. First we select the files of interest:
+3. **混合**：信号由尖锐与宽区域混合而成。它由具有动态行为的蛋白质产生，最常见的是 RNA 聚合酶 2 的 ChIP 实验。
+
+不同类型的 ChIP 实验通常需要专门的分析工具。有些峰识别工具专门用于检测窄峰 [@zhang_2008; @xu_2010; @shao_2012]，有些则检测弥散宽区域中的富集 [@zang_2009; @micsinai_2012; @beck_2012; @song_2011; @xing_2012]，或混合（聚合酶 2）信号 [@han_2012]。不过，峰识别方法的最新进展（如 `normR`）已能兼容多种类型的 ChIP 实验 [@rashid_2011]。算法的选择在很大程度上取决于想要的结果类型，以及实验设计与执行中的特殊之处 [@laajala_2009; @wilbanks_2010]。
+
+
+
+如果不确定某次 ChIP-seq 实验应当出现何种信号谱，最好的办法就是把数据可视化。下面我们使用 **H3K4me3**（尖锐）、**H3K36me3**（宽）和 **POL2**（混合）ChIP 实验的数据来展示信号谱的差异。我们将用 bigWig 文件可视化 21 号染色体上一个高表达人类基因周围的信号谱，借此体会不同类型 ChIP 实验的信号谱有何不同。首先选择相关文件：
+
 
 ```{r chip-type.file}
-# set names for chip-seq bigWig files
+# 为 ChIP-seq bigWig 文件设置名称
 chip_files = list(
     H3K4me3  = 'GM12878_hg38_H3K4me3.chr21.bw',
 
@@ -1378,196 +1059,211 @@ chip_files = list(
 
     POL2     = 'GM12878_hg38_POLR2A.chr21.bw'
 )
-# get full paths to the files
+# 获取文件的完整路径
 chip_files = lapply(chip_files, function(x){
     file.path(data_path, x)
 })
 ```
 
-Next we import the coverage profiles into **R**:
+
+接下来把覆盖度谱导入 **R**：
+
 
 ```{r chip-type.import}
-# load rtracklayer
+# 载入 rtracklayer
 library(rtracklayer)
 
-# import the ChIP bigWig files
+# 导入 ChIP bigWig 文件
 chip_profiles = lapply(chip_files, rtracklayer::import.bw)
 ```
 
-We fetch the reference annotation for human chromosome 21.
+
+我们获取人类 21 号染色体的参考注释。
+
 
 ```{r chip-type.annotation, message = FALSE, error=FALSE,cache=TRUE}
 library(AnnotationHub)
 hub = AnnotationHub()
 gtf = hub[['AH61126']]
 
-# select only chromosome 21
+# 只选择 21 号染色体
 seqlevels(gtf, pruning.mode='coarse') = '21'
 
-# extract chromosome names
+# 提取染色体名称
 ensembl_seqlevels = seqlevels(gtf)
 
-# paste the chr prefix to the chromosome names
+# 给染色体名称加上 chr 前缀
 ucsc_seqlevels    = paste0('chr', ensembl_seqlevels)
 
-# replace ensembl with ucsc chromosome names
+# 用 UCSC 染色体名称替换 ensembl 名称
 seqlevels(gtf, pruning.mode='coarse') = ucsc_seqlevels
 ```
-To enable `Gviz` to work with genomic annotation we will convert the `GRanges`
-object into a transcript database using the following function:
+
+为了让 `Gviz` 能够使用基因组注释，我们将用以下函数把 `GRanges` 对象转换为转录本数据库：
+
 
 ```{r chip-type.txdb, warning=FALSE}
-# load the GenomicFeatures object
+# 载入 GenomicFeatures
 library(GenomicFeatures)
 
-# convert the gtf annotation into a data.base
+# 把 gtf 注释转换为数据库
 txdb         = makeTxDbFromGRanges(gtf)
 ```
 
-And convert the transcript database into a `Gviz` track.
+
+再把转录本数据库转换为一条 `Gviz` 轨道。
+
 
 ```{r chip-type.gene}
-# define the gene track object
+# 定义基因轨道对象
 gene_track  = GeneRegionTrack(txdb, chr='chr21', genome='hg38')
 ```
 
 
-Once we have downloaded the annotation, and imported the signal profiles into **R** we are ready to visualize the data.
-We will again use the `Gviz` library. We firstly define the coordinate system. The ideogram track which will show
-the position of our current viewpoint on the chromosome, and a genome axis track, which will show the exact coordinates.
+
+下载好注释、把信号谱导入 **R** 之后，我们就可以将数据可视化了。我们将再次使用 `Gviz` 库。首先定义坐标系：一条染色单体模式图（ideogram）轨道，显示当前视点在染色体上的位置；以及一条基因组坐标轴轨道，显示精确坐标。
+
 
 ```{r chip-type.ideo}
-# load Gviz package
+# 载入 Gviz 包
 library(Gviz)
-# fetches the chromosome length information
+# 获取染色体长度信息
 hg_chrs = getChromInfoFromUCSC('hg38')
 hg_chrs = subset(hg_chrs, (grepl('chr21$',chrom)))
 
-# convert data.frame to named vector
+# 把 data.frame 转换为具名向量
 seqlengths = with(hg_chrs, setNames(size, chrom))
 
-# constructs the ideogram track
+# 构建染色体模式图轨道
 chr_track   = IdeogramTrack(
     chromosome = 'chr21', 
     genome     = 'hg38'
 )
 
-# constructs the coordinate system
+# 构建坐标系
 axis = GenomeAxisTrack(
     range = GRanges('chr21', IRanges(1, width=seqlengths))
 )
 ```
 
-We use a loop to convert the signal profiles into a `DataTrack` object.
+
+我们用一个循环把各信号谱转换为 `DataTrack` 对象。
+
 
 ```{r chip-type.profile}
-# use a lapply on the imported bw files to create the track objects
-# we loop over experiment names, and select the corresponding object
-# within the function
+# 对导入的 bw 文件使用 lapply 创建轨道对象
+# 我们遍历实验名称，并在函数内
+# 选择对应的对象
 data_tracks = lapply(names(chip_profiles), function(exp_name){
     
-    # chip_profiles[[exp_name]] - selects the 
-    # proper experiment using the exp_name
+    # chip_profiles[[exp_name]] —— 利用 exp_name
+    # 选择正确的实验
     DataTrack(
         range = chip_profiles[[exp_name]],   
         name  = exp_name,  
         
-        # type of the track
+        # 轨道类型
         type  = 'h', 
         
-        # line width parameter
+        # 线宽参数
         lwd   = 5
     )
 })
 ```
 
 
-We are finally ready to create the genome screenshot.
-We will focus on an extended region around the URB1 gene.
 
-```{r chip-type-plot-gviz, fig.cap='ChIP-seq signal around the URB1 gene.'}
-# select the start coordinate for the URB1 gene
+我们终于可以创建基因组浏览器截图了。我们将聚焦于 URB1 基因周围的一个扩展区域。
+
+
+```{r chip-type-plot-gviz, fig.cap='URB1 基因周围的 ChIP-seq 信号。'}
+# 选定 URB1 基因的起始坐标
 start = min(start(subset(gtf, gene_name == 'URB1')))
 
-# select the end coordinate for the URB1 gene
+# 选定 URB1 基因的终止坐标
 end   = max(end(subset(gtf, gene_name == 'URB1')))
 
-# plot the signal profiles around the URB1 gene
+# 绘制 URB1 基因周围的信号谱
 plotTracks(
     trackList = c(chr_track, axis, gene_track, data_tracks),
     
-    # relative track sizes
+    # 相对轨道大小
     sizes     = c(1,1,1,1,1,1), 
     
-    # background color
+    # 背景色
     background.title     = "black",
     
-    # controls visualization of gene sets
+    # 控制基因集的可视化
     collapseTranscripts  = "longest", 
     transcriptAnnotation = "symbol",
     
-    # coordinates to visualize 
+    # 要可视化的坐标
     from = start - 5000,
     to   = end   + 5000
 )
 ```
 
-Figure \@ref(fig:chip-type-plot-gviz) shows the signal profile around the URB1 gene. H3K4me3 signal profile contains a strong narrow peak on the transcription start site. H3K36me3 shows strong enrichment in the gene body, while the POL2 ChIP shows a mixed profile, with a strong peak at the TSS and an enrichment over the gene body.
+
+图 \@ref(fig:chip-type-plot-gviz) 展示了 URB1 基因周围的信号谱。H3K4me3 的信号谱在转录起始位点处有一个强而窄的峰。H3K36me3 在基因体内呈现强富集，而 POL2 的 ChIP 则表现为混合谱：在 TSS 处有强峰，同时在整个基因体上有富集。
 
 
 
-### Peak calling: Sharp peaks
+
+
+### 峰识别：尖锐峰
 \index{Peak calling}
 
-We will now use the `normR` [@helmuth_2016] package for peak calling in sharp and broad peak experiments.
+现在我们使用 `normR` [@helmuth_2016] 包，在尖锐峰和宽峰实验中进行峰识别。
 
-Select the input files. Since `normR` does not support the usage of biological
-replicates, we will showcase the peak calling on one of the CTCF samples.
+选定输入文件。由于 `normR` 不支持使用生物学重复，我们将在一个 CTCF 样本上演示峰识别。
+
 
 ```{r peak-calling.sharp.files}
-# full path to the ChIP data file
+# ChIP 数据文件的完整路径
 chip_file    = file.path(data_path, 'GM12878_hg38_CTCF_r1.chr21.bam')
 
-# full path to the Control data file
+# Control 数据文件的完整路径
 control_file = file.path(data_path, 'GM12878_hg38_Input_r5.chr21.bam')
 ```
 
-To understand the dynamic range of enrichment, we will create a scatter plot
-showing the strength of signal in the CTCF and Input.
 
-Let us first count the reads in 1-kb windows, and normalize them to counts per
-million sequenced reads.
+为了了解富集的动态范围，我们将创建一个散点图，展示 CTCF 与 Input 中信号的强度。
+
+我们先统计 1 kb 窗口中的读段数，并将其归一化为每百万测序读段的计数。
+
 
 ```{r peak-calling.sharp.count, warning=FALSE}
-# as previously done, we calculate the cpm for each experiment
+# 与之前一样，我们为每个实验计算 cpm
 library(GenomicRanges)
 library(GenomicAlignments)
 
-# select the chromosome
+# 选择染色体
 hg_chrs = getChromInfoFromUCSC('hg38') 
 hg_chrs = subset(hg_chrs, grepl('chr21$',chrom))
 
 seqlengths = with(hg_chrs, setNames(size, chrom))
 
-# define the windows
+# 定义窗口
 tiling_window = unlist(tileGenome(seqlengths, tilewidth=1000))
 
-# count the reads
+# 统计读段
 counts         = summarizeOverlaps(
     features = tiling_window, 
     reads    = c(chip_file, control_file)
 )
 
-# normalize read counts
+# 归一化读段计数
 counts         = assays(counts)[[1]]
 cpm = t(t(counts)*(1000000/colSums(counts)))
 ```
 
-We can now plot the ChIP versus Input signal:
 
-```{r peak-calling-sharp-plot, message = FALSE, erroe=FALSE, fig.cap='Comparison of CPM values between ChIP and Input experiments. Good ChIP experiments should always show enrichment.'}
+现在可以绘制 ChIP 与 Input 信号的对比图：
+
+
+```{r peak-calling-sharp-plot, message = FALSE, erroe=FALSE, fig.cap='ChIP 与 Input 实验 CPM 值的比较。高质量的 ChIP 实验应当总是显示出富集。'}
 library(ggplot2)
-# convert the matrix into a data.frame for ggplot
+# 把矩阵转换为 ggplot 所需的 data.frame
 cpm = data.frame(cpm)
 ggplot(
     data = cpm, 
@@ -1590,64 +1286,66 @@ ggplot(
     ggtitle('ChIP versus Input')
     
 ```
-Regions above the diagonal, in Figure \@ref(fig:peak-calling-sharp-plot), show 
-higher enrichment in the ChIP samples, while the regions below the diagonal 
-show higher enrichment in the Input samples.
+
+在图 \@ref(fig:peak-calling-sharp-plot) 中，对角线上方的区域在 ChIP 样本中富集更高，而对角线下方的区域在 Input 样本中富集更高。
 
 
-Let us now perform for peak calling. `normR` usage is deceivingly simple; we need to provide the location ChIP and Control read files, and the genome version to the `enrichR()` function. The function will automatically create tiling windows (250bp by default), count the number of reads in each window, and fit a mixture of binomial distributions.
+
+
+现在我们来进行峰识别。`normR` 的用法看似简单：我们只需把 ChIP 与 Control 读段文件的位置以及基因组版本提供给 `enrichR()` 函数。该函数会自动创建平铺窗口（默认 250 bp），统计每个窗口中的读段数量，并拟合一个二项分布的混合模型。
+
 
 ```{r, peak-calling.sharp.peak-calling, message=FALSE, warning=FALSE}
 library(normr)
-# peak calling using chip and control
+# 使用 ChIP 和对照进行峰识别
 ctcf_fit = enrichR(
     
-            # ChIP file
+            # ChIP 文件
             treatment = chip_file,
             
-            # control file
+            # 对照文件
             control   = control_file,
             
-            # genome version
+            # 基因组版本
             genome    = "hg38",
             
-            # print intermediary steps during the analysis
+            # 在分析过程中打印中间步骤
             verbose   = FALSE)
 ```
 
-With the summary function we can take a look at the results:
+
+用 summary 函数可以查看结果：
+
 
 ```{r peak-calling.summary}
 summary(ctcf_fit)
 ```
 
-The summary function shows that most of the regions of chromosome 21 correspond
-to the background: $97.72%$. In total we have $1029=(627+120+195+87)$ significantly enriched regions.
 
-We will now extract the regions into a `GRanges` object.
-The `getRanges()` function extracts the regions from the model. Using the 
-`getQvalue()`, and `getEnrichment()` function we assign to our regions 
-the statistical significance and calculated enrichment. 
-In order to identify only highly significant regions, 
-we keep only ranges where the false discovery rate (q value) is below $0.01$.
+summary 函数显示，21 号染色体上的大多数区域都属于背景：$97.72%$。总共有 $1029=(627+120+195+87)$ 个显著富集的区域。
+
+
+
+接下来我们把区域提取到一个 `GRanges` 对象中。`getRanges()` 函数从模型中提取区域；利用 `getQvalue()` 和 `getEnrichment()` 函数，我们为区域赋予统计显著性以及计算出的富集值。为了只保留高度显著的区域，我们仅保留错误发现率（q 值）低于 $0.01$ 的区间。
+
 
 ```{r peak-calling.sharp.peak-calling.ranges, cache=TRUE}
-# extracts the ranges
+# 提取区间
 ctcf_peaks = getRanges(ctcf_fit)
     
-# annotates the ranges with the supporting p value
+# 为区间附加支持它的 p 值
 ctcf_peaks$qvalue     = getQvalues(ctcf_fit)
     
-# annotates the ranges with the calculated enrichment
+# 为区间附加计算出的富集值
 ctcf_peaks$enrichment = getEnrichment(ctcf_fit)
     
-# selects the ranges which correspond to the enriched class
+# 选出对应于富集类别的区间
 ctcf_peaks = subset(ctcf_peaks, !is.na(component))
     
-# filter by a stringent q value threshold
+# 用严格的 q 值阈值过滤
 ctcf_peaks = subset(ctcf_peaks, qvalue < 0.01)
     
-# order the peaks based on the q value
+# 按 q 值对峰排序
 ctcf_peaks = ctcf_peaks[order(ctcf_peaks$qvalue)]
 ```
 
@@ -1655,30 +1353,35 @@ ctcf_peaks = ctcf_peaks[order(ctcf_peaks$qvalue)]
 ```{r, peak-calling.sharp.peak-calling.show, include=TRUE, echo=FALSE, eval=TRUE, R.options=list(digits=3)}
 ctcf_peaks
 ```
-After stringent q value filtering we are left with $724$ peaks. For the ease of downstream analysis, we will limit the sequence levels to
-chromosome 21.
+
+经过严格的 q 值过滤后，剩下 $724$ 个峰。为便于下游分析，我们把序列水平限制为 21 号染色体。
+
 ```{r peak-calling.sharp.peak-calling.seqlevels}
 seqlevels(ctcf_peaks, pruning.mode='coarse') = 'chr21'
 ```
 
-Let's export the peaks into a .txt file which we can use the downstream in the analysis.
+
+我们把峰导出为一个 .txt 文件，以便在后续分析中使用。
+
 
 ```{r peak-calling.write_table, include=T, eval=T, echo=T}
-# write the peaks loacations into a txt table
+# 把峰的位置写入 txt 表格
 write.table(ctcf_peaks, file.path(data_path, 'CTCF_peaks.txt'), 
             row.names=F, col.names=T, quote=F, sep='\t')
 ```
 
 
-We can now repeat the CTCF versus Input plot, and label significantly marked peaks. Using the count overlaps we mark which of our 1-kb regions contained significant peaks.
+
+现在我们可以重绘 CTCF 与 Input 的对比图，并标出显著的峰。利用计数重叠，我们标记出哪些 1 kb 区域包含显著峰。
+
 
 ```{r peak-calling.sharp.peak-calling.countOvlaps}
-# find enriched tiling windows
+# 找出富集的平铺窗口
 enriched_regions = countOverlaps(tiling_window, ctcf_peaks) > 0
 ```
 
 
-```{r peak-calling-sharp-peak-calling-plot, fig.cap='Comparison of signal between ChIP and input samples. Red labeled dots correspond to called peaks.'}
+```{r peak-calling-sharp-peak-calling-plot, fig.cap='ChIP 与 input 样本之间信号的比较。红色标记的点对应识别出的峰。'}
 library(ggplot2)
 cpm$enriched_regions = enriched_regions 
 
@@ -1704,68 +1407,65 @@ ggplot(
   scale_color_manual(values=c('gray','red'))
 ```
 
-Figure \@ref(fig:peak-calling-sharp-peak-calling-plot) shows that `normR` 
-  identified all of the regions above the diagonal as statistically significant. 
-It has, however, labeled a significant number of regions below the diagonal. 
-Because of the sophisticated statistical model, 
-`normR` has greater sensitivity, and these peaks might really be enriched regions,
-it is worth investigating the nature of these regions. This is left as an exercise
-to the reader.
 
-We can now create a genome browser screenshot around a peak region.
-This will show us what kind of signal properties have contributed to the peak calling.
-We would expect to see a strong, bell-shaped, enrichment in the ChIP sample, and
-uniform noise in the Input sample.
+图 \@ref(fig:peak-calling-sharp-peak-calling-plot) 显示 `normR` 将对角线上方的所有区域都判定为统计显著。不过，它也把对角线下方相当多的区域标记了出来。凭借其复杂的统计模型，`normR` 具有更高的灵敏度，这些峰可能确实是富集区域，值得考察一下这些区域的性质。这留作读者的练习。
 
-Let us now visualize the signal around the most enriched peak. The following function takes as input a **.bam** file, and loads the bam into R.
-It extends the reads to a size of 200 bp, and creates the coverage vector.
+
+
+现在我们可以在一个峰区域周围创建基因组浏览器截图。这能让我们看到是哪些信号性质促成了峰识别。我们预期在 ChIP 样本中看到强而呈钟形的富集，而 Input 样本中则是均匀的噪声。
+
+下面我们可视化富集程度最高的峰周围的信号。以下函数接受一个 **.bam** 文件作为输入，把该 bam 载入 R，将读段延伸到 200 bp，并创建覆盖度向量。
+
 
 ```{r peak-calling.sharp.peak-calling.coverage,function}
-# calculate the coverage for one bam file
+# 为一个 bam 文件计算覆盖度
 calculateCoverage = function(
   bam_file,
   extend = 200
 ){
   
-  # load reads into R
+  # 把读段载入 R
   reads = readGAlignments(bam_file)
   
-  # convert reads into a GRanges object
+  # 把读段转换为 GRanges 对象
   reads = granges(reads)
   
-  # resize the reads to 200bp
+  # 把读段调整为 200 bp
   reads = resize(reads, width=extend, fix='start')
   
-  # get the coverage vector
+  # 获取覆盖度向量
   cov   = coverage(reads)
   
-  # normalize the coverage vector to the sequencing depth
+  # 按测序深度归一化覆盖度向量
   cov = round(cov * (1000000/length(reads)),2)
   
-  # convert the coverage go a GRanges object
+  # 把覆盖度转换为 GRanges 对象
   cov   = as(cov, 'GRanges')
   
-  # keep only chromosome 21
+  # 只保留 21 号染色体
   seqlevels(cov, pruning.mode='coarse') = 'chr21'
   return(cov)
 }
 ```
 
-Let's apply the function to the ChIP and input samples.
+
+我们把该函数应用于 ChIP 和 input 样本。
+
 
 ```{r peak-calling.sharp.peak-calling.coverage}
-# calculate coverage for the ChIP file
+# 为 ChIP 文件计算覆盖度
 ctcf_cov = calculateCoverage(chip_file)
 
-# calculate coverage for the control file
+# 为对照文件计算覆盖度
 cont_cov = calculateCoverage(control_file)
 ```
 
-Using `Gviz`, we will construct the layered tracks.
-First, we layout the genome coordinates:
+
+我们用 `Gviz` 构建分层的轨道。首先布置基因组坐标：
+
 
 ```{r peak-calling.sharp.peak-calling.gviz.axis}
-# load Gviz and get the chromosome coordinates
+# 载入 Gviz 并获取染色体坐标
 library(Gviz)
 chr_track  = IdeogramTrack('chr21', 'hg38')
 axis       = GenomeAxisTrack(
@@ -1773,10 +1473,12 @@ axis       = GenomeAxisTrack(
 )
 ```
 
-Then, the peak locations:
+
+然后是峰的位置：
+
 
 ```{r peak-calling.sharp.peak-calling.gviz.peaks}
-# peaks track
+# 峰轨道
 peaks_track = AnnotationTrack(ctcf_peaks, name = "CTCF Peaks")
 ```
 
@@ -1799,7 +1501,7 @@ cont_track  = DataTrack(
 ```
 
 
-```{r peak-calling-signal-profile-plot, fig.cap='ChIP and Input signal profile around the peak centers.'}
+```{r peak-calling-signal-profile-plot, fig.cap='峰中心周围的 ChIP 与 Input 信号谱。'}
 plotTracks(
     trackList = list(chr_track, axis, peaks_track, chip_track, cont_track), 
     sizes     = c(.2,.5,.5,1,1), 
@@ -1809,53 +1511,52 @@ plotTracks(
 )
 ```
 
-In Figure \@ref(fig:peak-calling-signal-profile-plot), the ChIP sample looks as expected.
-Although the Input sample shows an enrichment, 
-it is important to compare the scales on both samples. The normalized ChIP signal goes up 
-to $2500$, while the maximum value in the input sample is only $60$.
+
+在图 \@ref(fig:peak-calling-signal-profile-plot) 中，ChIP 样本的表现符合预期。虽然 Input 样本也显示出富集，但重要的是比较两个样本的量级：归一化后的 ChIP 信号最高可达 $2500$，而 input 样本中的最大值只有 $60$。
 
 
-### Peak calling: Broad regions
+
+
+### 峰识别：宽区域
 \index{Peak calling}
 
-We will now use `normR` to call peaks for the H3K36me3 histone modification, 
-which is associated with gene bodies of expressed genes. We define the ChIP and Input files:
+现在我们使用 `normR` 为 H3K36me3 组蛋白修饰识别峰，该修饰与表达基因的基因体相关联。我们定义 ChIP 与 Input 文件：
+
 
 ```{r peak-calling.broad.files}
-# fetch the ChIP-file for H3K36me3
+# 获取 H3K36me3 的 ChIP 文件
 chip_file    = file.path(data_path, 'GM12878_hg38_H3K36me3.chr21.bam')
 
-# fetch the corresponding input file
+# 获取对应的 input 文件
 control_file = file.path(data_path, 'GM12878_hg38_Input_r5.chr21.bam')
 ```
 
-Because H3K36 regions span broad domains, it is necessary to increase the 
-tiling window size which will be used for counting.
-Using the `countConfiguration()` function, we will set the tiling window size
-to 5000 base pairs.
+
+由于 H3K36 区域跨越宽的基因组域，需要增大用于计数的平铺窗口大小。我们用 `countConfiguration()` 函数把平铺窗口大小设置为 5000 bp。
+
 
 ```{r peak-calling.broad.config}
 library(normr)
-# define the window width for the counting
+# 定义计数用的窗口宽度
 countConfiguration = countConfigSingleEnd(binsize = 5000)
 ```
 
 
 ```{r peak-calling.broad.normr, message=FALSE, warning=FALSE}
-# find broad peaks using enrichR
+# 用 enrichR 寻找宽峰
 h3k36_fit = enrichR(
             
-            # ChIP file
+            # ChIP 文件
             treatment   = chip_file,
             
-            # control file
+            # 对照文件
             control     = control_file,
             
-            # genome version
+            # 基因组版本
             genome      = "hg38",
             verbose     = FALSE,
             
-            # window size for counting
+            # 计数用的窗口大小
             countConfig = countConfiguration)
 
 ```
@@ -1864,28 +1565,29 @@ h3k36_fit = enrichR(
 summary(h3k36_fit)
 ```
 
-The summary function shows that we get `r 1005+314+381+237` enriched regions. We will extract enriched regions, and plot them in the same way we did for the
-CTCF.
+
+summary 函数显示我们得到了 `r 1005+314+381+237` 个富集区域。我们将提取这些富集区域，并按照 CTCF 的做法绘制它们。
+
 
 ```{r peak-calling.broad.ranges}
-# get the locations of broad peaks
+# 获取宽峰的位置
 h3k36_peaks            = getRanges(h3k36_fit)
 
-# extract the qvalue and enrichment
+# 提取 q 值和富集值
 h3k36_peaks$qvalue     = getQvalues(h3k36_fit)
 h3k36_peaks$enrichment = getEnrichment(h3k36_fit)
 
-# select proper peaks
+# 选出合适的峰
 h3k36_peaks = subset(h3k36_peaks, !is.na(component))
 h3k36_peaks = subset(h3k36_peaks, qvalue < 0.01)
 h3k36_peaks = h3k36_peaks[order(h3k36_peaks$qvalue)]
 
-# collapse nearby enriched regions
+# 合并相邻的富集区域
 h3k36_peaks = reduce(h3k36_peaks)
 ```
 
 ```{r peak-calling.broad.tracks}
-# construct the data tracks for the H3K36me3 and Input files
+# 为 H3K36me3 与 Input 文件构建数据轨道
 h3k36_cov = calculateCoverage(chip_file)
 data_tracks = list(
     h3k36 = DataTrack(h3k36_cov,  name = 'h3k36_cov',  type='h', lwd=3),
@@ -1894,15 +1596,15 @@ data_tracks = list(
 ```
 
 
-```{r peak-calling-broad-gviz, fig.cap='Visualization of H3K36me3 ChIP signal on a called broad peak.'}
-# define the window for the visualization
+```{r peak-calling-broad-gviz, fig.cap='在识别出的宽峰上可视化 H3K36me3 ChIP 信号。'}
+# 定义可视化的窗口
 start = min(start(h3k36_peaks[2])) - 25000
 end   = max(end(h3k36_peaks[2])) + 25000
 
-# create the peak track
+# 创建峰轨道
 peak_track = AnnotationTrack(reduce(h3k36_peaks), name='H3K36me3')
 
-# plots the enriched region
+# 绘制富集区域
 plotTracks(
     trackList = c(chr_track, axis, gene_track, peak_track, data_tracks),
     sizes     = c(.5,.5,.5,.1,1,1), 
@@ -1914,79 +1616,52 @@ plotTracks(
 )
 ```
 
-Figure \@ref(fig:peak-calling-broad-gviz) shows a highly enriched H3K36me3 
-region covering the gene body, as expected.
+
+图 \@ref(fig:peak-calling-broad-gviz) 展示了一个高富集的 H3K36me3 区域覆盖基因体，与预期一致。
 
 
-### Peak quality control
-
-Peak calling is not a mathematically defined procedure; it is impossible
-to unambiguously define what a "peak" is. Therefore all of the peak
-calling procedures use heuristics, and statistical models which have been
-shown to work well in specific use cases.
-After peak calling, it is always necessary to check
-whether the defined peaks really are located in enriched regions, and in addition, 
-use prior knowledge to ascertain whether the peaks correspond to known biology.
-
-Peak calling can falsely identify enriched regions if the input
-sample is not sequenced to the proper depth. Because the input samples
-correspond to __de facto__ whole genome sequencing, and the ChIP procedure
-enriches for a subset of the genome, it can often happen that many regions
-in the genome are not sufficiently covered by the Input sample.
-Such variability in the signal profile of Input samples can cause a region
-to be defined as a peak, enriched in the ChIP sample, while in reality it is depleted in the
-Input, due to under-sampling. For example, the figure in the previous chapter, showing
-an enriched region H3K36me3 over a gene body, shows a large depletion in the Input
-sample over the same region. Such depletion should be a concern and merit
-further investigation.
-
-The quality of enrichment can be checked by calculating the percentage of reads within peaks for both
-ChIP and Input samples. ChIP samples should have a high percentage of reads in peaks,
-while for the input samples, the percentage of reads should correspond to the
-percentage of genome covered by peaks.
-
-For transcription factor ChIP experiments, an important control is to determine whether
-the peak regions contain sequences which are known to be bound
-by the corresponding transcription factor - whether they contain
-known transcription factor binding motifs. 
-Transcription factor binding motifs are sequence models which model the propensity
-of binding DNA sequences.
-Such sequence models can be downloaded from public databases and compared to see
-whether there is a positional enrichment around our peaks.
-
-We will now calculate the percentage of reads within peaks for the H3K36me3 experiment.
-Subsequently, we will download the known CTCF sequence model, and compare it
-to our peak regions.
 
 
-#### Percentage of reads in peaks
+### 峰的质量控制
 
-To calculate the reads in peaks, we will firstly extract the number of reads
-in each tiling window from the `normR` produced fit object.
-This is done using the `getCounts()` function.
-We will then use the q-value to define which tiling windows correspond
-to peaks, and count the number of reads within and outside peaks.
+峰识别并不是一个有严格数学定义的流程；我们无法无歧义地定义什么是"峰"。因此，所有峰识别流程都使用启发式方法，以及在特定应用场景中被证明行之有效的统计模型。峰识别之后，必须检查识别出的峰是否真的位于富集区域，并利用先验知识确认这些峰是否符合已知的生物学。
+
+如果 input 样本没有测序到合适的深度，峰识别就可能错误地识别出富集区域。由于 input 样本实际上等同于全基因组测序，而 ChIP 流程只富集基因组的一个子集，经常会出现基因组中许多区域在 input 样本中覆盖不足的情况。Input 样本信号谱的这种波动，可能使某个区域被判定为在 ChIP 样本中富集的峰，而实际上它只是由于采样不足而在 Input 中缺失。例如，前一章的图中展示的基因体上 H3K36me3 富集区域，在 Input 样本的同一区域上就表现出大范围的缺失。这种缺失值得警惕，应进一步调查。
+
+富集的质量可以通过计算 ChIP 与 Input 样本中位于峰内的读段百分比来检验。ChIP 样本在峰内的读段百分比应当很高，而对于 input 样本，该百分比应当与被峰覆盖的基因组百分比相当。
+
+对于转录因子 ChIP 实验，一个重要的对照是确定峰区域是否含有已知能被相应转录因子结合的序列——即是否含有已知的转录因子结合基序。转录因子结合基序是对 DNA 序列结合倾向建模的序列模型。这类序列模型可以从公共数据库下载，并与我们的峰进行比较，看看峰周围是否存在位置上的富集。
+
+下面我们将计算 H3K36me3 实验中位于峰内的读段百分比。随后，我们将下载已知的 CTCF 序列模型，并将其与我们的峰区域进行比较。
+
+
+
+
+#### 峰内读段百分比
+
+为了计算峰内读段数，我们首先从 `normR` 生成的拟合对象中提取每个平铺窗口的读段数，这通过 `getCounts()` 函数完成。然后我们用 q 值确定哪些平铺窗口对应峰，并统计峰内与峰外的读段数量。
+
 
 
 ```{r peak-quality.counts}
-# extract, per tiling window, counts from the fit object
+# 从拟合对象中提取每个平铺窗口的计数
 h3k36_counts = data.frame(getCounts(h3k36_fit))
     
-# change the column names of the data.frame
+# 更改数据框的列名
 colnames(h3k36_counts) = c('Input','H3K36me3')
     
-# extract the q-value corresponding to each bin
+# 提取每个区间对应的 q 值
 h3k36_counts$qvalue = getQvalues(h3k36_fit)
     
-# define which regions are peaks using a q value cutoff
+# 用 q 值阈值确定哪些区域是峰
 h3k36_counts$enriched[is.na(h3k36_counts$qvalue)]  = 'Not Peak'
 h3k36_counts$enriched[h3k36_counts$qvalue > 0.05]  = 'Not Peak'
 h3k36_counts$enriched[h3k36_counts$qvalue <= 0.05] = 'Peak'
     
-# remove the q value column
+# 移除 q 值列
 h3k36_counts$qvalue = NULL 
     
-# reshape the data.frame into a long format
+# 把数据框重塑为长格式
 h3k36_counts_df = tidyr::pivot_longer(
     data      = h3k36_counts, 
     cols      = -enriched,
@@ -1994,11 +1669,11 @@ h3k36_counts_df = tidyr::pivot_longer(
     values_to = 'counts'
 )
     
-# sum the number of reads in the Peak and Not Peak regions
+# 汇总 Peak 与 Not Peak 区域中的读段数
 h3k36_counts_df = group_by(.data = h3k36_counts_df, experiment, enriched)
 h3k36_counts_df = summarize(.data = h3k36_counts_df, num_of_reads = sum(counts))
     
-# calculate the percentage of reads.
+# 计算读段百分比。
 h3k36_counts_df       = group_by(.data = h3k36_counts_df, experiment)
 h3k36_counts_df       = mutate(.data = h3k36_counts_df, total=sum(num_of_reads))
 h3k36_counts_df$percentage = with(h3k36_counts_df, round(num_of_reads/total,2))
@@ -2009,9 +1684,11 @@ h3k36_counts_df$percentage = with(h3k36_counts_df, round(num_of_reads/total,2))
 h3k36_counts_df
 ```
 
-We can now plot the percentage of reads in peaks:
 
-```{r peak-quality-counts-plot, fig.cap='Percentage of ChIP reads in called peaks. Higher percentage indicates higher ChIP quality.'}
+现在可以绘制峰内读段百分比了：
+
+
+```{r peak-quality-counts-plot, fig.cap='ChIP 读段在识别出的峰中的百分比。百分比越高表明 ChIP 质量越好。'}
 ggplot(
     data = h3k36_counts_df, 
     aes(
@@ -2031,60 +1708,57 @@ ggplot(
     scale_fill_manual(values=c('gray','red'))
 ```
 
-Figure \@ref(fig:peak-quality-counts-plot) shows that the ChIP sample is 
-clearly enriched in the peak regions.
-The percentage of reads in peaks will depend on the quality of the antibody (strength of
-enrichment), and the size of peaks which are bound by the protein of interest.
-If the total size of peaks is small, relative to the genome size, we can expect that
-the percentage of reads in peaks will be small.
+
+图 \@ref(fig:peak-quality-counts-plot) 显示 ChIP 样本在峰区域中有明显的富集。
+
+峰内读段的百分比取决于抗体的质量（富集强度），以及目标蛋白所结合峰的大小。
 
 
-#### DNA motifs on peaks
+如果峰的总大小相对于基因组规模较小，我们可以预期峰内读段的百分比也会较小。
+
+
+
+
+#### 峰上的 DNA 基序
 \index{DNA motif}
 
-Well-studied transcription factors have publicly available transcription
-factor binding motifs.
-If such a model is available for our transcription factor of interest, we
-can use it to check the quality of our ChIP data.
-Two common measures are used for this purpose:
+研究充分的转录因子都有公开可得的转录因子结合基序。如果我们感兴趣的转录因子存在这样的模型，就可以用它来检验 ChIP 数据的质量。为此常用两种度量：
 
-1. Percentage of peaks containing the motif of interest.
-2. Positional distribution of the motif - the distribution of motif locations should be centered on the peak centers.
+1. 包含目标基序的峰的百分比。
+2. 基序的位置分布——基序位置的分布应当以峰中心为中心。
 
-##### Representing motifs as matrices
 
-In order to calculate the percentage of CTCF peaks which contain a known CTCF
-motif. We need to find the CTCF motif and have the computational tools to search for that motif. The DNA binding motifs can be extracted from the `MotifDB` Bioconductor
-database\index{R Packages!\texttt{MotifDB}}. The `MotifDB` is an agglomeration of multiple motif databases.
+
+##### 用矩阵表示基序
+
+为了计算包含已知 CTCF 基序的 CTCF 峰的百分比，我们需要找到 CTCF 基序，并拥有搜索该基序的计算工具。DNA 结合基序可以从 `MotifDB` Bioconductor 数据库\index{R Packages!\texttt{MotifDB}} 中提取。`MotifDB` 是多个基序数据库的集合。
+
 
 ```{r peak-quality.motifdb}
-# load the MotifDB package
+# 载入 MotifDB 包
 library(MotifDb)
 
-# fetch the CTCF motif from the data base
+# 从数据库中获取 CTCF 基序
 motifs = query(query(MotifDb, 'Hsapiens'), 'CTCF')
 
-# show all available ctcf motifs
+# 展示所有可用的 ctcf 基序
 motifs
 ```
 
-We will extract the CTCF from the `MotifDB` [@khan_2018] database.
+
+我们将从 `MotifDB` [@khan_2018] 数据库中提取 CTCF 基序。
+
 
 ```{r, peak-quality.jaspar}
-# based on the MotifDB version, the location of the CTCF motif
-# might change, if you do not get the expected results please try
-# to subset with different indices
+# 取决于 MotifDB 版本，CTCF 基序的位置
+# 可能发生变化；如果结果不符合预期，请尝试
+# 用不同的索引取子集
 ctcf_motif  = motifs[[1]]
 ```
 
-The motifs are usually represented as matrices of 4-by-N dimensions. In the matrix, each of 4 rows correspond to one nucleotide (A, C, G, T). 
-The number of columns designates the width of the region bound by the transcription factor or the length of the motif that the protein recognizes.
-Each element of the matrix contains the probability of observing the corresponding
-nucleotide on this position.
-For example, for following the CTCF matrix in Table \@ref(tab:peakqualityshow), the probability of observing a thymine at
-the first position of the motif,$p_{i=1,k=4}$ , is 0.57 (1st column, 4th row).
-Such a matrix, where each column is a probability distribution over a sequence of nucleotides,
-is called a position frequency matrix (PFM)\index{position frequency matrix (PFM)}. In some sources, this matrix is also called "position probability matrix (PPM)". One way to construct such matrices is to get experimentally verified sequences that are bound by the protein of interest and then to use a motif-finding algorithm. 
+
+基序通常表示为 4×N 维的矩阵。矩阵的 4 行各对应一种核苷酸（A、C、G、T），列数则表示转录因子结合区域的宽度，或该蛋白质所识别基序的长度。矩阵的每个元素是在该位置观察到对应核苷酸的概率。例如，对于表 \@ref(tab:peakqualityshow) 中的 CTCF 矩阵，在基序第一个位置观察到胸腺嘧啶的概率 $p_{i=1,k=4}$ 为 0.57（第 1 列、第 4 行）。这种每一列都是核苷酸序列上概率分布的矩阵，称为位置频率矩阵（position frequency matrix, PFM）\index{position frequency matrix (PFM)}。在某些资料中，这种矩阵也被称为"位置概率矩阵（PPM）"。构建此类矩阵的一种方法是：获取经实验验证的、能被目标蛋白结合的序列，然后使用基序发现算法。
+ 
 
 ```{r peakqualityshow, echo=FALSE, R.options=list(digits=2)}
 the.table =knitr::kable(ctcf_motif,booktabs = TRUE,
@@ -2093,11 +1767,13 @@ the.table <- kableExtra::kable_styling(the.table ,latex_options = c( "scale_down
 the.table
 ```
 
-Such a matrix can be used to calculate the probability that the transcription
-factor will bind to any given sequence. However, computationally, it is easier to work with summation rather than multiplication. In addition, the simple probabilistic model does not take the background probability of observing a certain base in a given position. We can correct for background base frequencies by dividing the individual probability, $p_{i,k}$ in each cell of the matrix by the background base probability for a given base, $B_k$. We can then take the logarithm of that quantity to calculate a log-likelihood and bring everything to log-scale as follows $Score_{i,k}=log_2(p_{i,k}/B_k)$. We can now calculate a score for any given
-sequence by summing up the base-position-specific scores we obtain from the log-scaled matrix. This matrix is formally called position-specific scoring matrix (PSSM) or position-specific weight matrix (PWM). We can use this matrix to scan the genome in a sliding window manner and calculate a score for each window. Usually, a cutoff value is needed to call a motif hit. The higher the score you get from the PWM for a particular sequence, the better it is. The traditional algorithms we will use in the following sections use 80% of the maximum rescaled score you can obtain from a PWM as the default cutoff for a hit. The rescaling is simple min-max rescaling where you rescale the score by subtracting the minimum score and dividing that by $max(PWMscore)-min(PWMscore)$. The motif scanning approach is illustrated in Figure \@ref(fig:FigurePWMScanning). In this example, ACACT is not considered a hit because its score only corresponds to only $15.6$ % of the rescaled maximum score.
 
-(ref:FigurePWMScanning) PWM scanning principle. A genomic sequence is scanned by a PWM  matrix. This matrix is used to measure how likely it is that the transcription factor will bind each nucleotide in each position. Here we are looking at how likely it is that our TF will bind to the sequence ACACT. The score for this sequence is -3.6. The maximal score obtainable by the PWM is 7.2 and minimum is -5.6. After min-max rescaling, -3.6 corresponds to a 15% score and ACACT is not considered a hit.
+这样的矩阵可以用来计算转录因子结合任意给定序列的概率。然而在计算上，用求和要比用乘法更容易。此外，这个简单的概率模型没有考虑在给定位置观察到某种碱基的背景概率。我们可以把矩阵每个单元格中的概率 $p_{i,k}$ 除以给定碱基的背景碱基概率 $B_k$ 来校正背景碱基频率，然后对该比值取对数以计算对数似然，把一切都转到对数尺度上，即 $Score_{i,k}=log_2(p_{i,k}/B_k)$。于是，对任意给定序列，把从对数尺度矩阵得到的碱基-位置特异性分数累加起来，就得到该序列的分数。这样的矩阵正式名称为位置特异性打分矩阵（PSSM）或位置特异性权重矩阵（PWM）。我们可以用这个矩阵以滑窗方式扫描基因组，并为每个窗口计算分数。通常需要一个阈值来判定一次基序命中。某条序列从 PWM 得到的分数越高越好。我们接下来几节用到的传统算法，把从 PWM 可获得的最大重标定分数的 80% 作为默认的命中阈值。重标定就是简单的 min-max 重标定：先减去最小分数，再除以 $max(PWMscore)-min(PWMscore)$。基序扫描的方法如图 \@ref(fig:FigurePWMScanning) 所示。在这个例子中，ACACT 不被视为命中，因为它的分数只相当于重标定后最大分数的 $15.6$%。
+
+
+
+(ref:FigurePWMScanning) PWM 扫描原理。一条基因组序列被 PWM 矩阵扫描。该矩阵用于衡量转录因子在各个位置结合每种核苷酸的可能性。这里我们考察我们的转录因子结合序列 ACACT 的可能性。该序列的分数为 -3.6。PWM 可获得的最大分数为 7.2，最小为 -5.6。经过 min-max 重标定后，-3.6 相当于 15% 的分数，因此 ACACT 不被视为命中。
+
 
 ```{r FigurePWMScanning, echo=FALSE, include=TRUE, fig.cap='(ref:FigurePWMScanning)'}
 knitr::include_graphics('./Figures/PWMScanning.png')
@@ -2105,104 +1781,102 @@ knitr::include_graphics('./Figures/PWMScanning.png')
 
 
 
-##### Representing motifs as sequence logos
 
-Using the PFM, we can calculate the information content of each position in the matrix.
-The information content quantifies the contribution of each nucleotide to the
-cumulative binding preference. This tells us how important each nucleotide is  for the binding. It additionally allows us to visually represent the probability matrices as sequence logos.
-The information content is quantified as relative entropy. It ranges from $0$, no information,
-to $2$, maximal information. For a column in the PFM, the entropy is calculated as follows: 
+##### 用序列标识（sequence logo）表示基序
+
+利用 PFM，我们可以计算矩阵中每个位置的信息量（information content）。信息量量化了每种核苷酸对总结合偏好的贡献，告诉我们每种核苷酸对结合有多重要。它还让我们能把概率矩阵可视化为序列标识（sequence logo）。信息量以相对熵来度量，取值范围从 $0$（无信息）到 $2$（最大信息）。对 PFM 的一列而言，熵的计算方式如下：
+ 
 
 $$
 entropy = -\sum\limits_{k=1}^n p_{i,k}\log_2(p_{i,k}) 
 $$ 
-$p_{i,k}$ is the probability of observing base $k$ in the column $i$ of the PFM. In other words, $p_{i,k}$ is simply the value of the cell in the PFM. The entropy value is high when the probabilities of each base are similar and low when it is much more probable that only one base occur in a given column. The relative portion comes from the fact that we compare the entropy we calculated for a column to the maximum entropy we can obtain. If the all bases are equally likely for a position in the PFM, then we will have the maximum entropy and we compare our original entropy to that maximum entropy. The maximum entropy is simply $log_2{n}$ where $n$ is number of letters in the alphabet. In our case we have  4 letters A,C,G and T. The information content is then simply subtracting the observed entropy for a column from the maximum entropy, which translates to the following equation: 
+
+$p_{i,k}$ 是在 PFM 第 $i$ 列观察到碱基 $k$ 的概率；换句话说，$p_{i,k}$ 就是 PFM 中该单元格的值。当各碱基的概率彼此接近时熵值较高，而当给定列中出现某一种碱基的可能性明显占优时熵值较低。"相对"的含义来自我们把为一列计算出的熵与可获得的最大熵进行比较。如果 PFM 中某个位置上所有碱基等可能，我们就得到最大熵，然后把原始熵与该最大熵相比。最大熵就是 $log_2{n}$，其中 $n$ 是字母表中字母的数量。在我们的例子中有 4 个字母 A、C、G、T。于是信息量就是从最大熵中减去该列观测到的熵，对应如下公式：
+ 
 
 $$
 IC=log_2(n)+\sum\limits_{k=1}^n p_{i,k}\log_2(p_{i,k}) 
 $$ 
-The information content, $IC$, in the preceding equation, will be high if a base has a high probability of occurrence and low if all bases are more or less equally likely to occur.  
+
+上式中的信息量 $IC$ 在某碱基出现概率很高时会很高，而在所有碱基出现概率大致相同时会较低。
+  
 
 
-We can visualize the matrix by visualizing the letters weighted by their probabilities in the PFM. This approach is shown on the left-hand side of Figure \@ref(fig:peak-quality-seqLogo-plot). In addition, we can also calculate the information content per column to weight the probabilities. This means that the columns that have very frequent letters will be higher. This approach is shown  on the right-hand side of Figure \@ref(fig:peak-quality-seqLogo-plot). We will use below the `seqLogo` package to visualize the CTCF motif in the two different ways we described above.
+
+我们可以把 PFM 中的字母按其概率加权后进行可视化，这一方法如图 \@ref(fig:peak-quality-seqLogo-plot) 左侧所示。此外，我们还可以计算每列的信息量来为概率加权，这样高频字母所在的列会更高。这一方法如图 \@ref(fig:peak-quality-seqLogo-plot) 右侧所示。下面我们将使用 `seqLogo` 包，以上述两种不同方式可视化 CTCF 基序。
+
 
 
 ```{r peak-quality-seqLogo-command, eval = FALSE, echo = FALSE, include = TRUE}
-# plot the seqLogo of the CTCF motif
+# 绘制 CTCF 基序的 seqLogo
 seqLogo::seqLogo(ctcf_motif) # probabilities
 seqLogo::seqLogo(ctcf_motif,ic.scale=TRUE) # scaled by IC
 ```
 
-```{r peak-quality-seqLogo-plot, echo=FALSE, include=TRUE, fig.cap="CTCF sequence motif visualized as a sequence logo. Y-axis ranges from zero to two, and corresponds to the amount of information each base in the motif contributes to the overall motif. The larger the letter, the greater the probability of observing just one defined base on the designated position.", out.width='70%'}
+```{r peak-quality-seqLogo-plot, echo=FALSE, include=TRUE, fig.cap="以序列标识形式可视化的 CTCF 序列基序。Y 轴范围从 0 到 2，对应基序中每个碱基对整体基序贡献的信息量。字母越大，表示在指定位置只观察到某一种确定碱基的概率越大。", out.width='70%'}
 knitr::include_graphics('./Figures/CTCF_Motif.png')
 ```
 
 
-##### Percentage of peaks with the motif
 
-Since we now understand how DNA motifs are used we can start annotating the CTCF peaks with the motif. First, we will extend the peak
-regions to +/- 200 bp around the peak center.
-Because the average fragment size is 200 bp, 400 nucleotides is the
-expected variation in the position of the true binding location.
+##### 含有基序的峰的百分比
+
+既然我们已经理解了 DNA 基序的用法，就可以开始用基序注释 CTCF 峰了。首先，我们把峰区域扩展为峰中心周围 +/- 200 bp。由于平均片段大小为 200 bp，400 个核苷酸就是真实结合位置预期的变动范围。
+
 
 ```{r peak-quality.scan.resize}
-# extend the peak regions
+# 扩展峰区域
 ctcf_peaks_resized = resize(ctcf_peaks, width = 400, fix = 'center')
 ```
 
-Now we use the `BSgenome`\index{R Packages!\texttt{BSgenome}} package to 
-extract the sequences corresponding to the peak regions.
+
+现在我们使用 `BSgenome`\index{R Packages!\texttt{BSgenome}} 包提取峰区域对应的序列。
+
 
 
 ```{r peak-quality.scan.getSeq}
-# load the human genome sequence
+# 载入人类基因组序列
 library(BSgenome.Hsapiens.UCSC.hg38)
 
-# extract the sequences around the peaks
+# 提取峰周围的序列
 seq = getSeq(BSgenome.Hsapiens.UCSC.hg38, ctcf_peaks_resized)
 ```
 
 ```{r peak-quality.scan.show, include=TRUE, echo=FALSE, eval=FALSE}
-# this function is not evaluated because it causes PDF compilation error
-# on windows
+# 该代码块不执行，因为它在 Windows 上
+# 会导致 PDF 编译错误
 head(seq)
 ```
 
 
-Once we have extracted the sequences, we can use the CTCF motif to 
-scan each sequence and determine the probability of CTCF binding.
-For this we use the `TFBSTools`\index{R Packages!\texttt{TFBSTools}} [@TFBSTools] package.
 
-We first convert the raw probability matrix into a `PWMMatrix` object, 
-which can then be used for efficient scanning.
+提取序列之后，我们就可以用 CTCF 基序扫描每条序列，并确定 CTCF 结合的概率。为此我们使用 `TFBSTools`\index{R Packages!\texttt{TFBSTools}} [@TFBSTools] 包。
+
+我们先把原始概率矩阵转换为一个 `PWMMatrix` 对象，之后即可用它进行高效扫描。
+
 
 ```{r, peak-quality.scan.tfbs, R.options=list(digits=3)}
-# load the TFBS tools package
+# 载入 TFBS tools 包
 library(TFBSTools)
 
-# convert the matrix into a PWM object
+# 把矩阵转换为 PWM 对象
 ctcf_pwm = PWMatrix(
     ID = 'CTCF', 
     profileMatrix = ctcf_motif
 )
 ```
 
-We can now use the `searchSeq()` function to scan each sequence for the motif occurrence.
-Because the motif matrices are given a continuous binding score, we need to set a cutoff to 
-determine when a sequence contains the motif, and when it doesn't.
-The cutoff is set by determining the maximal possible score produced by the motif matrix;
-a percentage of that score is then taken as the threshold value.
-For example, if the best sequence would have a score of 1.4 of being bound,
-then we define a threshold of 80% of 1.4, which is 1.12; and any sequence which
-scores less than 1.12 would not be marked as being bound by the protein.
 
-For the CTCF, we mark any peak containing a sequence with > 80% of the maximal rescaled score or "relative score" as a positive hit.
+现在我们可以用 `searchSeq()` 函数扫描每条序列中的基序出现情况。由于基序矩阵给出的是连续的结合分数，我们需要设定一个阈值来判定一条序列是否含有该基序。阈值的设定方式是：先确定基序矩阵可能产生的最大分数，然后取该分数的一个百分比作为阈值。例如，如果最佳序列的结合分数为 1.4，我们就把阈值定为 1.4 的 80%，即 1.12；任何分数低于 1.12 的序列都不会被标记为被该蛋白质结合。
+
+对于 CTCF，我们把任何含有分数达到最大重标定分数（"相对分数"）80% 以上序列的峰标记为阳性命中。
+
 
 ```{r peak-quality.scan.scan, include=TRUE, echo=FALSE, eval=TRUE}
-# scan the CTCF peaks to find the locations of the motif around peaks
+# 扫描 CTCF 峰，找出峰周围基序的位置
 hits = searchSeq(ctcf_pwm, seq, min.score="80%", strand="*")
 
-# convert the hits into a data.frame
+# 把命中结果转换为 data.frame
 hits = as.data.frame(hits)
 ```
 
@@ -2211,31 +1885,30 @@ hits = as.data.frame(hits)
 head(hits)[,1:9]
 ```
 
-A common diagnostic plot is to graph a reverse cumulative distribution of 
-peak occurrences.
-On the x-axis we rank the peaks, with the most highly enriched peak in the
-first position, and the least enriched peak in the last position.
-We then walk from the lowest to the highest ranking and measure the
-percentage of peaks containing the motif.
+
+一个常用的诊断图是绘制峰的逆累积分布图。在 x 轴上我们对峰排序：富集程度最高的峰排在第一位，富集程度最低的峰排在最后。然后我们从最低排名走到最高排名，逐点统计含有基序的峰的百分比。
+
 
 ```{r, peak-quality-scan-dist-perc}
-# label which peaks contain CTCF motifs
+# 标记哪些峰含有 CTCF 基序
 motif_hits_df = data.frame(
   peak_order     = 1:length(ctcf_peaks)
 )
 motif_hits_df$contains_motif = motif_hits_df$peak_order %in% hits$seqnames
 motif_hits_df = motif_hits_df[order(-motif_hits_df$peak_order),]
 
-# calculate the percentage of peaks with motif for peaks of descending strength
+# 按强度降序计算含基序峰的百分比
 motif_hits_df$perc_peaks = with(motif_hits_df, 
                                 cumsum(contains_motif) / max(peak_order))
 motif_hits_df$perc_peaks = round(motif_hits_df$perc_peaks, 2)
 ```
 
-We can now visualize the percentage of peaks with matching CTCF motif.
 
-```{r, peak-quality-scan-dist-plot, fig.cap="Percentage of peaks containing the motif. Higher percentage indicates a better ChIP-experiment, and a better peak calling procedure."}
-# plot the cumulative distribution of motif hit percentages
+现在我们可以把含有匹配 CTCF 基序的峰的百分比可视化出来。
+
+
+```{r, peak-quality-scan-dist-plot, fig.cap="含有基序的峰的百分比。百分比越高表明 ChIP 实验越好、峰识别流程越好。"}
+# 绘制基序命中百分比的累积分布
 ggplot(
     motif_hits_df, 
     aes(
@@ -2253,55 +1926,47 @@ ggplot(
   ggtitle('Percentage of CTCF peaks with the CTCF motif')
 ```
 
-Figure \@ref(fig:peak-quality-scan-dist-plot)
-shows that, when we take all peaks into account, ~45% of
-the peaks contain a CTCF motif.
-This is an excellent percentage and indicates a high-quality ChIP experiment.
-Our inability to locate the motif in ~50% of the sequences does not
-necessarily need to be a consequence of a poor experiment; sometimes
-it is a result of the molecular mechanism by which the transcription factor
-binds. If a transcription factor has multiple binding modes, which are context 
-dependent, for example, if the transcription factor binds indirectly to
-a subset of regions, through
-an interacting partner, we do not have to observe a motif.
+
+图 \@ref(fig:peak-quality-scan-dist-plot) 显示，把所有峰考虑在内时，约 45% 的峰含有 CTCF 基序。这是一个很好的百分比，表明 ChIP 实验质量很高。我们未能在大约 50% 的序列中定位到基序，这未必是实验质量差的结果；有时它是转录因子结合的分子机制所致。如果转录因子存在多种依赖情境的结合模式——例如转录因子通过相互作用的伙伴蛋白间接结合到一部分区域上——我们就不一定会观察到基序。
 
 
-#### Motif localization
 
-If the ChIP experiment was performed properly, we would expect the motif
-to be localized just below the summit of each peak.
-By plotting the motif localization around ChIP peaks, we are quantifying
-the uncertainty in the peak location.
 
-We will firstly resize our peaks into regions around +/−1-kb around the peak
-center.
+#### 基序定位
+
+如果 ChIP 实验操作得当，我们会预期基序正好位于每个峰顶之下。通过绘制 ChIP 峰周围的基序定位，我们实际上是在量化峰位置的不确定性。
+
+首先，我们把峰重新调整大小为峰中心周围 +/−1 kb 的区域。
+
 
 ```{r chip-quality.motifloc.resize}
-# resize the region around peaks to +/- 1kb
+# 把峰周围区域调整为 +/- 1 kb
 ctcf_peaks_resized = resize(ctcf_peaks, width = 2000, fix='center')
 ```
 
-Now we perform the motif localization, as before.
+
+接下来我们像之前一样进行基序定位。
+
 
 ```{r chip-quality.motifloc.scan, warning = FALSE}
-# fetch the sequence
+# 获取序列
 seq = getSeq(BSgenome.Hsapiens.UCSC.hg38,ctcf_peaks_resized)
 
-# convert the motif matrix to PWM, and scan the peaks
+# 把基序矩阵转换为 PWM 并扫描峰
 ctcf_pwm    = PWMatrix(ID = 'CTCF', profileMatrix = ctcf_motif)
 hits = searchSeq(ctcf_pwm, seq, min.score="80%", strand="*")
 hits = as.data.frame(hits)
 ```
 
-We now construct a plot, where the 
-X-axis represents the +/- 1000 nucleotides around the peak, while the
-Y-axis shows the motif enrichment at each position.
 
-```{r chip-quality-motifloc-plot, fig.cap='Transcription factor sequence motif localization with respect to the defined binding sites.', warning = FALSE}
-# set the position relative to the start
+现在我们构建一张图：X 轴表示峰周围 +/- 1000 个核苷酸，Y 轴表示每个位置上的基序富集。
+
+
+```{r chip-quality-motifloc-plot, fig.cap='转录因子序列基序相对于所定义结合位点位置的定位。', warning = FALSE}
+# 设置相对于起始位置的坐标
 hits$position = hits$start - 1000 
 
-# plot the motif hits around peaks
+# 绘制峰周围的基序命中
 ggplot(data=hits, aes(position)) +
   geom_density(size=2) +
   theme_bw() +
@@ -2314,29 +1979,27 @@ ggplot(data=hits, aes(position)) +
     plot.title = element_text(hjust = 0.5))
 ```
 
-We can in Figure \@ref(fig:chip-quality-motifloc-plot), see that the bulk of motif
-hits are found in a region of $+/-$ 250 bp around the peak centers. 
-This means that the peak calling procedure was quite precise.
+
+从图 \@ref(fig:chip-quality-motifloc-plot) 可以看到，大部分基序命中都位于峰中心周围 $+/-$ 250 bp 的区域内。这说明峰识别流程相当精确。
 
 
-### Peak annotation
 
-As the final step of quality control we will visualize the distribution
-of peaks in different functional genomic regions.
-The purpose of the analysis is to check whether the location of the peaks
-conforms our prior knowledge.
-This analysis is equivalent to constructing distributions for reads.
 
-Firstly we download the human gene models and construct the annotation hierarchy\index{annotation hierarchy}.
+### 峰注释
+
+作为质量控制的最后一步，我们将可视化峰在不同功能基因组区域中的分布。该分析的目的是检验峰的位置是否符合我们的先验知识。这一分析与为读段构建分布是等价的。
+
+首先，我们下载人类基因模型并构建注释层级\index{annotation hierarchy}。
+
 
 ```{r peak-annotation.hub}
-# download the annotation
+# 下载注释
 hub = AnnotationHub()
 gtf = hub[['AH61126']]
 seqlevels(gtf, pruning.mode='coarse') = '21'
 seqlevels(gtf, pruning.mode='coarse') = paste0('chr', seqlevels(gtf))
 
-# create the annotation hierarchy
+# 创建注释层级
 annotation_list = GRangesList(
   tss    = promoters(subset(gtf, type=='gene'), 1000, 1000),
   exon   = subset(gtf, type=='exon'),
@@ -2344,49 +2007,49 @@ annotation_list = GRangesList(
 )
 ```
 
-The following function finds the genomic location of each peak, annotates
-the peaks using the hierarchical prioritization, 
-and calculates the summary statistics.
 
-The function contains four major parts:
-  
-1. Creating a disjoint set of peak regions.
-2. Finding the overlapping annotation for each peak.
-3. Annotating each peak with the corresponding annotation class.
-4. Calculating summary statistics
+以下函数找出每个峰的基因组位置，使用层级优先级对峰进行注释，并计算汇总统计量。
+
+该函数包含四个主要部分：
+
+1. 创建互不重叠的峰区域集合。
+2. 找出每个峰重叠的注释。
+3. 用对应的注释类别标注每个峰。
+4. 计算汇总统计量。
+
 
 ```{r peak-annotation.function, warning=FALSE}
-# function which annotates the location of each peak
+# 对每个峰的位置进行注释的函数
 annotatePeaks = function(peaks, annotation_list, name){
   
   # ------------------------------------------------ #
-  # 1. getting disjoint regions
-  # collapse touching enriched regions
+  # 1. 获取互不重叠的区域
+  # 合并相接的富集区域
   peaks = reduce(peaks)
   
   # ------------------------------------------------ #
-  # 2. overlapping peaks and annotation
-  # find overlaps between the peaks and annotation_list
+  # 2. 峰与注释取重叠
+  # 找出峰与 annotation_list 之间的重叠
   result = as.data.frame(findOverlaps(peaks, annotation_list))
   
   # ------------------------------------------------ #
-  # 3. annotating peaks
-  # fetch annotation names
+  # 3. 注释峰
+  # 获取注释名称
   result$annotation = names(annotation_list)[result$subjectHits]
   
-  # rank by annotation precedence
+  # 按注释优先级排序
   result = result[order(result$subjectHits),]    
   
-  # remove overlapping annotations
+  # 去除重叠的注释
   result = subset(result, !duplicated(queryHits))
   
   # ------------------------------------------------ #
-  # 4. calculating statistics
-  # count the number of peaks in each annotation category
+  # 4. 计算统计量
+  # 统计每个注释类别中的峰数量
   result = group_by(.data = result, annotation)
   result = summarise(.data = result, counts = length(annotation))
   
-  # fetch the number of intergenic peaks
+  # 获取基因间区峰的数量
   result = rbind(result, 
                  data.frame(annotation = 'intergenic', 
                             counts     = length(peaks) - sum(result$counts)))
@@ -2398,8 +2061,9 @@ annotatePeaks = function(peaks, annotation_list, name){
 }
 ```
 
-Using the above defined `annotatePeaks()` function we will now annotate CTCF 
-and H3K36me3 peaks. Firstly we create a list which contains both CTCF and H3K36me3 peaks.
+
+使用上面定义的 `annotatePeaks()` 函数，我们现在对 CTCF 峰和 H3K36me3 峰进行注释。首先创建一个同时包含 CTCF 峰与 H3K36me3 峰的列表。
+
 
 ```{r peak-annotation.list}
 peak_list = list(
@@ -2408,30 +2072,32 @@ peak_list = list(
 )
 ```
 
-Using the `lapply()` function we apply the `annotatePeaks()` function
-on each element of the list.
+
+我们用 `lapply()` 函数把 `annotatePeaks()` 函数应用于列表的每个元素。
+
 
 ```{r peak-annotation.apply.function}
-# calculate the distribution of peaks in annotation for each experiment
+# 为每个实验计算峰在注释中的分布
 annot_peaks_list = lapply(names(peak_list), function(peak_name){
   annotatePeaks(peak_list[[peak_name]], annotation_list, peak_name)
 })
 ```
 
-We use the `dplyr::bind_rows()` function to combine the CTCF and H3K36me3 annotation
-statistics into one data frame. 
+
+我们用 `dplyr::bind_rows()` 函数把 CTCF 与 H3K36me3 的注释统计合并到一个数据框中。
+ 
 
 ```{r peak-annotation-bind}
-# combine a list of data.frames into one data.frame
+# 把 data.frame 列表合并为一个 data.frame
 annot_peaks_df = dplyr::bind_rows(annot_peaks_list)
 ```
 
-And visualize the results as bar plots. Resulting plot is in Figure \@ref(fig:peak-annotation-plot), which shows that the H3K36me3 peaks are 
-located preferentially in gene bodies, as expected, while the CTCF peaks are 
-found preferentially in introns.
 
-```{r, peak-annotation-plot, fig.cap='Enrichment of transcription factor or histone modifications in functional genomic features.'}
-# plot the distribution of peaks in genomic features
+然后把结果可视化为条形图。结果见图 \@ref(fig:peak-annotation-plot)：H3K36me3 峰如预期优先位于基因体中，而 CTCF 峰优先出现在内含子里。
+
+
+```{r, peak-annotation-plot, fig.cap='转录因子或组蛋白修饰在功能基因组特征上的富集。'}
+# 绘制峰在基因组特征中的分布
 ggplot(data = annot_peaks_df, 
        aes(
            x    = experiment, 
@@ -2454,83 +2120,75 @@ ggplot(data = annot_peaks_df,
 
 
 
-## Motif discovery
 
-The first analysis step downstream of peak calling is motif discovery.
-Motif discovery is a procedure of finding enriched sets of similar short sequences
-in a large sequence dataset. In our case the large sequence dataset are 
-sequences around ChIP peaks, while the short sequence sets are the transcription
-factor binding sites.
+## 基序发现
 
-There are two types of motif discovery tools: supervised and unsupervised.
-Supervised tools require explicit positive (we are certain that the motif is enriched), and negative sequence sets (we are certain that the motif is not enriched), and
-then search for relative enrichment of short motifs in the foreground versus
-the background.
-Unsupervised models, on the other hand, require only a set of positive sequences,
-and then compare motif abundance to a statistically constructed background set.
+峰识别之后的第一个下游分析步骤是基序发现（motif discovery）。基序发现是在大型序列数据集中找出富集的相似短序列集合的过程。在我们的情形中，大型序列数据集是 ChIP 峰周围的序列，而短序列集合就是转录因子结合位点。
 
-Due to the combinatorial nature of the procedure, motif discovery is 
-computationally expensive. It is therefore often performed on a subset of the
-highest-quality peaks. In this tutorial we will use the `rGADEM`\index{R Packages!\texttt{rGADEM}} 
-package for motif discovery.
-`rGADEM` is an unsupervised, stochastic motif discovery tools, which uses
-sampling with subsequent enrichment analysis to find over-represented sequence
-motifs.
+基序发现工具有两类：有监督和无监督。有监督工具需要明确的正序列集（我们确信基序在其中富集）和负序列集（我们确信基序不在其中富集），然后搜索短基序在前景相对于背景的相对富集。而无监督模型只需要一组正序列，然后把基序的丰度与统计构造的背景集进行比较。
 
-We will firstly load our CTCF peaks, and convert them to a GRanges object.
-We will then select the top 500 peaks, and extract the DNA sequence, which
-will be used as input for the motif discovery.  Nearby ChIP peaks can have overlapping coordinates. After selection, overlapping CTCF peaks have to be merged using the `reduce()` function from the `GenomicRanges` package. If we do not execute this step, we will include the same sequence multiple times in the sequence set, and artificially enrich DNA patterns.
+由于该流程的组合复杂性，基序发现计算代价高昂，因此通常只在质量最高的峰的一个子集上进行。在本教程中，我们将使用 `rGADEM`\index{R Packages!\texttt{rGADEM}} 包进行基序发现。`rGADEM` 是一个无监督的、随机的基序发现工具，它通过采样和后续的富集分析来找出过表达的序列基序。
+
+
+
+我们首先载入 CTCF 峰并把它们转换为 GRanges 对象。然后选出前 500 个峰，并提取将作为基序发现输入的 DNA 序列。相邻的 ChIP 峰可能有重叠的坐标。选定之后，必须用 `GenomicRanges` 包的 `reduce()` 函数合并重叠的 CTCF 峰。如果不执行这一步，同一序列会在序列集中被计入多次，从而人为地富集某些 DNA 模式。
+
 
 ```{r motif-discovery.peak}
-# read the CTCF peaks created in the peak calling part of the tutorial
+# 读取教程峰识别部分创建的 CTCF 峰
 ctcf_peaks = read.table(file.path(data_path, 'CTCF_peaks.txt'), header=TRUE)
 
-# convert the peaks into a GRanges object
+# 把峰转换为 GRanges 对象
 ctcf_peaks = makeGRangesFromDataFrame(ctcf_peaks, keep.extra.columns = TRUE)
 
-# order the peaks by qvalue, and take top 250 peaks
+# 按 qvalue 对峰排序，取前 250 个峰
 ctcf_peaks = ctcf_peaks[order(ctcf_peaks$qvalue)]
 ctcf_peaks = head(ctcf_peaks, n = 500)
 
-# merge nearby CTCF peaks
+# 合并相邻的 CTCF 峰
 ctcf_peaks = reduce(ctcf_peaks)
 ```
 
-Create a region of $+/-$ 25 bp around the center of the peaks, 
+
+在峰中心周围创建一个 $+/-$ 25 bp 的区域，
+ 
 
 ```{r motif-discovery.resize}
-# expand the CTCF peaks
+# 扩展 CTCF 峰
 ctcf_peaks_resized = resize(ctcf_peaks, width = 50, fix='center')
 ```
 
-and extract the genomic sequence.
+
+然后提取基因组序列。
+
 
 ```{r motif-discovery.foreground, echo = FALSE}
-# load the human genome sequence
+# 载入人类基因组序列
 library(BSgenome.Hsapiens.UCSC.hg38)
 
-# fetch the DNA sequence surrounding the ChIP peaks
+# 获取 ChIP 峰周围的 DNA 序列
 ctcf_seq = getSeq(BSgenome.Hsapiens.UCSC.hg38, ctcf_peaks_resized)
 ```
 
-We are now ready to run the motif discovery. Firstly we load the  `rGADEM` package:
+
+现在可以运行基序发现了。首先载入 `rGADEM` 包：
+
 
 ```{r, rgadem.library, include=TRUE, eval=TRUE, echo=FALSE, warning = FALSE}
-# load the rGADEM package
+# 载入 rGADEM 包
 library(rGADEM)
 ```
 
-To run the motif discovery, we call the `GADEM()` function. with the
-extracted DNA sequences. In addition to the DNA sequences, we need to
-specify two parameters:
-  
-1. **seed** - the random number generator seed, which will make the analysis 
-reproducible.
-2. **nmotifs** - the number of motifs to look for.
+
+要运行基序发现，我们用提取出的 DNA 序列调用 `GADEM()` 函数。除了 DNA 序列之外，还需要指定两个参数：
+
+1. **seed**——随机数生成器种子，用于保证分析可重复。
+2. **nmotifs**——要寻找的基序数量。
+
 
 
 ```{r rgadem.run, include=TRUE, eval=TRUE, echo=FALSE}
-# run the rGADEM motif discovery
+# 运行 rGADEM 基序发现
 novel_motifs = GADEM(
   Sequences = ctcf_seq,
   seed      = 1,
@@ -2538,49 +2196,50 @@ novel_motifs = GADEM(
 )
 ```
 
-The `rGADEM` package contains a convenient `plot()` function for
-motif visualization. We will use the plot function to visualize the most enriched DNA motif:
 
-```{r motif-discovery-logo, fig.cap='Motif with highest enrichment in top 500 CTCF peaks.', width = 6, height = 3}
-# visualize the resulting motif
+`rGADEM` 包提供了一个便于基序可视化的 `plot()` 函数。我们将用该函数可视化富集程度最高的 DNA 基序：
+
+
+```{r motif-discovery-logo, fig.cap='前 500 个 CTCF 峰中富集程度最高的基序。', width = 6, height = 3}
+# 可视化所得基序
 plot(novel_motifs[1])
 ```
 
-The motif shown in Figure \@ref(fig:motif-discovery-logo) corresponds to the
-previously visualized CTCF motif. Nevertheless, we will computationally
-annotate our motif by querying the JASPAR [@khan_2018] database in the next section.
+
+图 \@ref(fig:motif-discovery-logo) 所示的基序与之前可视化过的 CTCF 基序相对应。
+不过，我们还是会通过计算，在下一节中查询 JASPAR [@khan_2018] 数据库来注释我们的基序。
 
 
-### Motif comparison
 
-We will now compare our unknown motif with the JASPAR2018 [@khan_2018] database,
-to figure out to which transcription factor it corresponds.
-Firstly we convert the frequency matrix into a `PWMatrix` object, and
-then use this object to query the database.
+
+### 基序比较
+
+现在我们把未知基序与 JASPAR2018 [@khan_2018] 数据库进行比较，以确定它对应哪个转录因子。首先，我们把频率矩阵转换为一个 `PWMatrix` 对象，然后用该对象去查询数据库。
+
 
 ```{r motif-annotation.pwm}
-# load the TFBSTools library
+# 载入 TFBSTools 库
 library(TFBSTools)
 
-# extract the motif of interest from the GADEM object
+# 从 GADEM 对象中提取目标基序
 unknown_motif = getPWM(novel_motifs)[[1]]
 
-# convert the motif to a PWM matrix
+# 把基序转换为 PWM 矩阵
 unknown_pwm   = PWMatrix(
     ID = 'unknown', 
     profileMatrix = unknown_motif
 )
 ```
 
-Using the `getMatrixSet()` function we extract all motifs which 
-correspond to known human transcription factors.
-The `opts` parameter defines which `PWM` database to use for comparison.
+
+我们用 `getMatrixSet()` 函数提取所有对应于已知人类转录因子的基序。`opts` 参数定义了用于比较的 `PWM` 数据库。
+
 
 ```{r motif-annotation.jaspar}
-# load the JASPAR motif database
+# 载入 JASPAR 基序数据库
 library(JASPAR2018)
 
-# extract motifs corresponding to human transcription factors
+# 提取对应于人类转录因子的基序
 pwm_library = getMatrixSet(
   JASPAR2018,
   opts=list(
@@ -2590,40 +2249,41 @@ pwm_library = getMatrixSet(
   ))
 ```
 
-The `PWMSimilarity()` function calculates the Pearson correlation between
-the database, and our discovered motif via `rGADEM`.
+
+`PWMSimilarity()` 函数计算数据库与我们通过 `rGADEM` 发现的基序之间的 Pearson 相关。
+
 
 ```{r motif-annotation.similarity}
-# find the most similar motif to our motif
+# 找出与我们基序最相似的基序
 pwm_sim = PWMSimilarity(
   
-  # JASPAR library
+  # JASPAR 库
   pwm_library, 
   
-  # out motif
+  # 我们的基序
   unknown_pwm,
   
-  # measure for comparison
+  # 比较用的度量
   method = 'Pearson')
 ```
 
-We extract the motif names from the PWM library. For each motif
-in the library we append the Pearson correlation with our unknown motif, and
-look at the topmost candidates.
+
+我们从 PWM 库中提取基序名称。对库中的每个基序，我们附加它与未知基序的 Pearson 相关，然后查看排名最靠前的候选。
+
 
 ```{r motif-annotation.table, message=FALSE, warning=FALSE}
-# extract the motif names from the pwm library
+# 从 pwm 库中提取基序名称
 pwm_library_list = lapply(pwm_library, function(x){
   data.frame(ID = ID(x), name = name(x))
 })
 
-# combine the list into one data frame
+# 把列表合并为一个数据框
 pwm_library_dt = dplyr::bind_rows(pwm_library_list)
 
-# fetch the similarity of each motif to our unknown motif
+# 获取每个基序与未知基序的相似性
 pwm_library_dt$similarity = pwm_sim[pwm_library_dt$ID]
 
-# find the most similar motif in the library
+# 找出库中最相似的基序
 pwm_library_dt = pwm_library_dt[order(-pwm_library_dt$similarity),]
 ```
 
@@ -2631,98 +2291,68 @@ pwm_library_dt = pwm_library_dt[order(-pwm_library_dt$similarity),]
 head(pwm_library_dt)
 ```
 
-As expected, the topmost candidate is CTCF.
+
+正如预期，排名第一的候选是 CTCF。
 
 
-## What to do next?
-One of the first next steps after you have your peaks is to find out what kind of genes they might be associated with. This is very similar to the gene set analysis \index{gene set analysis} we introduced for RNA-seq in Chapter \@ref(rnaseqanalysis). The same tools, such as `gProfileR` package\index{R Packages!\texttt{gProfileR}}, can be used on the genes associated with the peaks. However, associating peaks to genes is not always trivial due to long-range gene regulation. Many enhancers can regulate genes that are far away and their targets are not always the nearest gene. However, associating peaks to nearest genes is a generally practiced strategy in ChIP-seq analysis. We have introduced how to find the nearest genes in Chapter \@ref(genomicIntervals). There are also other R packages that will do the association to genes and the gene set analysis in a single workflow. One such package is `rGREAT` from Bioconductor. This package relies on a web-based tool called [_GREAT_](http://great.stanford.edu/public/html/).
-
-Knowing every location in the genome bound by a protein can provide a lot
-of mechanistic information. However, quite often it is hard to make
-biologically relevant conclusions just from one ChIP-seq experiment (i.e. if
-we want to explain how our protein causes a disease, it is hard to guess
-which of the tens of thousands of binding places is relevant for the phenotype).
-Therefore, it is customary to integrate the results with data which is already available
-for our system of interest - ChIP-seq of different proteins, genome wide measurements of 
-expression, or assays of 3D genome structure.
-
-The choice of downstream analysis is guided by the biological question of interest.
-Often we want to compare our samples to other available ChIP-seq experiments.
-It is possible to look at the pairwise differences between samples using 
-differential peak calling [@zhang_2014; @lun_2014; @allhoff_2014; @allhoff_2016].
-It is a procedure analogous to the differential expression analysis, except it 
-results in sets of coordinates that are differentially bound in two biological 
-conditions. We can then search for a specific DNA binding motif in such regions, 
-or correlate changes in the binding with changes in gene expression.
-With an increase in the number of ChIP experiments, pairwise comparisons become
-combinatorially complex. In this case we can segment the genome into multiple classes, where
-each class corresponds to a combination of bound transcription factors.
-Genome segmentation is usually done using probabilistic models (such as hidden
-Markov models [@ernst_2012; @hoffman_2012]), or machine learning algorithms [@mortazavi_2013].
 
 
-## Exercises
+## 下一步做什么？
+拿到峰之后，最先要做的下一步之一，是弄清这些峰可能与哪些基因相关。这与我们在第 \@ref(rnaseqanalysis) 章为 RNA-seq 介绍的基因集分析\index{gene set analysis}非常相似。同样的工具（例如 `gProfileR` 包\index{R Packages!\texttt{gProfileR}}）可以用于与峰相关联的基因。然而，由于长程基因调控的存在，把峰关联到基因并不总是轻而易举：许多增强子可以调控远处的基因，其靶标并不总是最近的基因。不过，把峰关联到最近的基因仍是 ChIP-seq 分析中普遍采用的策略。我们在第 \@ref(genomicIntervals) 章介绍了如何寻找最近的基因。还有一些 R 包能把基因关联与基因集分析合并在一个流程中完成，Bioconductor 的 `rGREAT` 就是这样一个包，它依赖于一个名为 [_GREAT_](http://great.stanford.edu/public/html/) 的网络工具。
 
-### Quality control
+了解蛋白质结合的每一个基因组位置能提供大量机制层面的信息。然而，仅凭一次 ChIP-seq 实验往往难以得出有生物学意义的结论（例如，如果我们想解释我们的蛋白如何导致某种疾病，很难猜测数以万计的结合位点中哪些与表型相关）。因此，通常的做法是把结果与已有数据整合起来——针对我们关注系统的数据，例如不同蛋白质的 ChIP-seq、全基因组表达测量或三维基因组结构的检测。
 
-1. Apply the fragment size estimation procedure to all ChIP and Input available datasets. [Difficulty: **Beginner**]
+下游分析的选择由所关心的生物学问题引导。我们常常想把样本与其他可用的 ChIP-seq 实验进行比较。可以通过差异峰识别（differential peak calling）来考察样本之间的两两差异 [@zhang_2014; @lun_2014; @allhoff_2014; @allhoff_2016]。这一流程与差异表达分析类似，只不过它给出的是在两种生物学条件下结合存在差异的坐标集合。随后我们可以在这些区域中搜索特定的 DNA 结合基序，或把结合的变化与基因表达的变化联系起来。随着 ChIP 实验数量的增加，两两比较在组合上会变得极其复杂。此时我们可以把基因组分割成多个类别，每个类别对应一种被结合转录因子的组合。基因组分割通常使用概率模型（如隐马尔可夫模型 [@ernst_2012; @hoffman_2012]）或机器学习算法 [@mortazavi_2013] 来完成。
 
-2. Visualize the resulting distributions. [Difficulty: **Beginner**]
 
-3. How does the Input sample distribution differ from the ChIP samples? [Difficulty: **Beginner**]
 
-4. Write a function which converts the bam files into bigWig files. [Difficulty: **Beginner**]
 
-5. Apply the function to all files, and visualize them in the genome browser.
-Observe the signal profiles. What can you notice, about the similarity of the samples? [Difficulty: **Beginner**]
-  
-6. Use `GViz` to visualize the profiles for CTCF, SMC3 and ZNF143. [Difficulty: **Beginner/Intermediate**]
+## 习题
 
-7. Calculate the cross correlation for both CTCF replicates, and
-the input samples. How does the profile look for the control samples? [Difficulty: **Intermediate**]
-  
-8. Calculate the cross correlation coefficients for all samples and 
-visualize them as a heatmap. [Difficulty: **Intermediate**]
+### 质量控制
 
-#### Peak calling
+1. 对所有可用的 ChIP 和 Input 数据集应用片段长度估计流程。[难度：**初级**]
 
-1. Use `normR` to call peaks for all SMC3, CTCF, and ZNF143 samples. [Difficulty: **Beginner**]
+2. 可视化所得的分布。[难度：**初级**]
 
-2. Calculate the percentage of reads in peaks for the CTCF experiment. [Difficulty: **Intermediate**]
+3. Input 样本的分布与 ChIP 样本有何不同？[难度：**初级**]
 
-3. Download the blacklisted regions corresponding to the hg38 human genome, and calculate
-the percentage of CTCF peaks falling in such regions. [Difficulty: **Advanced**]
+4. 编写一个函数，把 bam 文件转换为 bigWig 文件。[难度：**初级**]
 
-4. Unify the biological replicates by taking an intersection of peaks.
-How many peaks are specific to each biological replicate, and how many peaks overlap. [Difficulty: **Intermediate**]
+5. 把该函数应用到所有文件，并在基因组浏览器中可视化。观察信号谱。关于样本之间的相似性你能注意到什么？[难度：**初级**]
 
-5. Plot a scatter plot of signal strengths for biological replicates. Do intersecting
-peaks have equal signal strength in both samples? [Difficulty: **Intermediate**]
+6. 使用 `GViz` 可视化 CTCF、SMC3 和 ZNF143 的信号谱。[难度：**初级/中级**]
 
-6. Quantify the combinatorial binding of all three proteins. Find
-the number of places which are bound by all three proteins, by 
-a combination of two proteins, and exclusively by one protein.
-Annotate the different regions based on their genomic location. [Difficulty: **Advanced**]
+7. 计算两个 CTCF 重复以及 input 样本的互相关。对照样本的曲线是什么样子？[难度：**中级**]
 
-7. Correlate the normR enrichment score for CTCF with peak presence/absence
-(create boxplots of enrichment for peaks which contain and do not contain CTCF motifs). [Difficulty: **Advanced**]
+8. 计算所有样本的互相关系数，并将其可视化为热图。[难度：**中级**]
 
-8. Explore the co-localization of CTCF and ZNF143. Where are the co-bound
-regions located? Which sequence motifs do they contain? Download the ChIA-pet
-data for the GM12878 cell line, and look at the 3D interaction between different
-classes of binding sites. [Difficulty: **Advanced**]
+#### 峰识别
 
-#### Motif discovery
+1. 使用 `normR` 为所有 SMC3、CTCF 和 ZNF143 样本识别峰。[难度：**初级**]
 
-1. Repeat the motif discovery analysis on peaks from the ZNF143 transcription factor.
-How many motifs do you observe? How do the motifs look (visualize the motif logs)? [Difficulty: **Intermediate**]
+2. 计算 CTCF 实验的峰内读段百分比。[难度：**中级**]
 
-2. Scan the ZNF143 peaks with the top motifs found in the previous exercise. 
-Where are the motifs located? [Difficulty: **Advanced**]
+3. 下载对应于 hg38 人类基因组的黑名单区域，并计算落在这些区域中的 CTCF 峰的百分比。[难度：**高级**]
 
-3. Scan the CTCF peaks with the top motifs identified in the **ZNF143** peaks.
-Where are the motifs located? What can you conclude from the previous exercises?
-[Difficulty: **Advanced**]
+4. 通过取峰的交集来统一生物学重复。有多少峰是每个生物学重复特有的，有多少峰是重叠的？[难度：**中级**]
+
+5. 绘制生物学重复信号强度的散点图。相交的峰在两个样本中信号强度是否相等？[难度：**中级**]
+
+6. 定量三种蛋白质的组合结合。找出被三种蛋白质共同结合、被其中两种蛋白质组合结合、以及只被一种蛋白质结合的位置数量，并根据基因组位置注释这些不同的区域。[难度：**高级**]
+
+7. 把 CTCF 的 normR 富集分数与峰的存在/缺失关联起来（为含有与不含有 CTCF 基序的峰绘制富集箱线图）。[难度：**高级**]
+
+8. 探究 CTCF 与 ZNF143 的共定位。共结合区域位于何处？它们含有哪些序列基序？下载 GM12878 细胞系的 ChIA-pet 数据，考察不同类别结合位点之间的三维相互作用。[难度：**高级**]
+
+#### 基序发现
+
+1. 在 ZNF143 转录因子的峰上重复基序发现分析。你观察到多少个基序？这些基序是什么样子（可视化基序标识）？[难度：**中级**]
+
+2. 用上一个练习中发现的最优基序扫描 ZNF143 的峰。这些基序位于何处？[难度：**高级**]
+
+3. 用在 **ZNF143** 峰中识别出的最优基序扫描 CTCF 峰。这些基序位于何处？从前面的练习你能得出什么结论？[难度：**高级**]
+
 
 ```{r include=FALSE, eval=TRUE, echo=FALSE}
 rm(list=ls())

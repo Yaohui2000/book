@@ -1,8 +1,8 @@
-# Statistics for Genomics {#stats}
+# 基因组学中的统计学 {#stats}
 
 ```{r setup_statGenomics, include=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       cache     = TRUE,
                       out.width = "55%",
@@ -10,28 +10,12 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.align = 'center')
 ```
 
-This chapter will summarize statistics methods frequently used
-in computational genomics. As these fields are continuously evolving,  the
-techniques introduced here do not form an exhaustive list but mostly cornerstone methods
-that are often and still being used. In addition, we focused on giving intuitive and 
-practical understanding of the methods with relevant examples from the field. If you want to dig deeper into statistics and math, beyond what is described
-here, we included appropriate references with annotation after each major 
-section.
+本章将总结计算基因组学中常用的统计学方法。由于这些领域在不断演进，这里介绍的技术并非穷尽之列，而主要是那些经常被使用、至今仍在使用的基础性方法。此外，我们着重结合该领域的相关实例，给出对这些方法的直观而实用的理解。如果你想深入了解比这里所讲更进一步的统计学与数学内容，我们在每个主要小节之后都附带了带有注释的合适参考文献。
 
-## How to summarize collection of data points: The idea behind statistical distributions
-In biology and many other fields, data is collected via experimentation. 
-The nature of the experiments and natural variation in biology makes 
-it impossible to get the same exact measurements every time you measure something. 
-For example, if you are measuring gene expression values for 
-a certain gene, say PAX6, and let's assume you are measuring expression
-per sample and cell with any method (microarrays, rt-qPCR, etc.). You will not \index{gene expression}
-get the same expression value even if your samples are homogeneous, due
-to technical bias in experiments or natural variation in the samples. Instead, 
-we would like to describe this collection of data some other way
-that represents the general properties of the data. Figure \@ref(fig:pax6ReplicatesChp3) shows a sample of
-20 expression values from the PAX6 gene.
+## 如何汇总一组数据点：统计分布背后的思想 {#how-to-summarize-collection-of-data-points-the-idea-behind-statistical-distributions}
+在生物学和许多其他领域中，数据是通过实验收集的。实验的性质与生物学中的自然变异使得你每次测量某个东西时，都不可能得到完全相同的测量值。例如，如果你在测量某个基因（比如 PAX6）的基因表达值 \index{gene expression}，并假设你用某种方法（微阵列、rt-qPCR 等）按样本和细胞测量表达。即使你的样本是均质的，由于实验中的技术偏差或样本中的自然变异，你也不会得到相同的表达值。相反，我们希望用某种其他方式来描述这组数据，使其能够代表数据的一般性质。图\@ref(fig:pax6ReplicatesChp3)展示了 PAX6 基因的 20 个表达值样本。
 
-```{r pax6ReplicatesChp3,fig.align='center',  out.width='50%',echo=FALSE,warning=FALSE,fig.height=5.6,fig.cap="Expression of the PAX6 gene in 20 replicate experiments."}
+```{r pax6ReplicatesChp3,fig.align='center',  out.width='50%',echo=FALSE,warning=FALSE,fig.height=5.6,fig.cap="PAX6 基因在 20 次重复实验中的表达。"}
 set.seed(1)
 old.par <- par()
 a=rnorm(20,mean=6,sd=0.7)
@@ -49,28 +33,10 @@ par(old.par)
 
 ```
 
-### Describing the central tendency: Mean and median 
-As seen in Figure \@ref(fig:pax6ReplicatesChp3), the points from this sample are distributed around 
-a central value and the histogram below the dot plot shows the number of points in
-each bin. Another observation is that there are some bins that have more points than others. If we want to summarize what we observe, we can try
-to represent the collection of data points 
-with an expression value that is typical to get, something that represents the
-general tendency we observe on the dot plot and the histogram. This value is 
-sometimes called the central 
-value or central tendency, and there are different ways to calculate such a value. 
-In Figure \@ref(fig:pax6ReplicatesChp3), we see that all the values are spread around 6.13 (red line), 
-and that is indeed what we call the mean value of this sample of expression values. 
-It can be calculated with the following formula $\overline{X}=\sum_{i=1}^n x_i/n$, 
-where $x_i$ is the expression value of an experiment and $n$ is the number of 
-expression values obtained from the experiments. In R, the `mean()` function will calculate the \index{mean}
-mean of a provided vector of numbers. This is called a "sample mean". In reality, there are many more than 20 possible PAX6 expression values (provided each cell is of the 
-identical cell type and is in identical conditions). If we had the time and the funding to sample all cells and measure PAX6 expression we would
-get a collection of values that would be called, in statistics, a "population". In 
-our case, the population will look like the left hand side of the Figure \@ref(fig:pax6MorereplicatesChp3). What we have done with
-our 20 data points is that we took a sample of PAX6 expression values from this
-population, and calculated the sample mean.
+### 描述集中趋势：均值与中位数 {#describing-the-central-tendency-mean-and-median}
+如图\@ref(fig:pax6ReplicatesChp3)所示，来自该样本的各点分布在一个中心值周围，点图下方的直方图显示了每个箱中的点数。另一个观察结果是，某些箱中的点比其他箱多。如果我们想概括所观察到的内容，可以尝试用一个"典型的"表达值来代表这组数据点——它代表我们在点图和直方图上观察到的一般趋势。这个值有时被称为中心值（central value）或集中趋势（central tendency），计算这种值有不同的方法。在图\@ref(fig:pax6ReplicatesChp3)中，我们看到所有取值都分布在 6.13（红线）附近，而这正是我们所说的这组表达值样本的均值。它可以用下面的公式计算：$\overline{X}=\sum_{i=1}^n x_i/n$，其中 $x_i$ 是某次实验的表达值，$n$ 是从实验中得到的表达值个数。在 R 中，`mean()` 函数会计算 \index{mean}所给数值向量的均值。这被称为"样本均值"。实际上，可能的 PAX6 表达值远多于 20 个（前提是每个细胞都属于相同的细胞类型并处于完全相同的条件）。如果我们有时间和经费去测量所有细胞中 PAX6 的表达，我们将得到一组值，在统计学中这被称为"总体"（population）。在我们的例子里，总体看起来就像图\@ref(fig:pax6MorereplicatesChp3)的左半部分。我们对这 20 个数据点所做的，就是从这个总体中抽取了 PAX6 表达值的一个样本，并计算了样本均值。
 
-```{r pax6MorereplicatesChp3,out.width='75%',fig.width=6.5,echo=FALSE,warning=FALSE,fig.cap="Expression of all possible PAX6 gene expression measures on all available biological samples (left). Expression of the PAX6 gene from the statistical sample, a random subset from the population of biological samples (right). "}
+```{r pax6MorereplicatesChp3,out.width='75%',fig.width=6.5,echo=FALSE,warning=FALSE,fig.cap="所有可用生物学样本上全部可能的 PAX6 基因表达测量值（左）。来自统计样本——生物学样本总体中的一个随机子集——的 PAX6 基因表达（右）。"}
 
 df=data.frame(x=rnorm(10000,6,0.7))
 
@@ -92,87 +58,42 @@ hist(a,xlim=c(2,10),col="red",border="white",main="",
 par(old.par)
 ```
 
-The mean of the population is calculated the same way but traditionally the
-Greek letter $\mu$ is used to denote the population mean. Normally, we would not
-have access to the population and we will use the sample mean and other quantities 
-derived from the sample to estimate the population properties. This is the basic 
-idea behind statistical inference, which we will see in action in later 
-sections as well. We
-estimate the population parameters from the sample parameters and there is some
-uncertainty associated with those estimates. We will be trying to assess those
-uncertainties and make decisions in the presence of those uncertainties. \index{mean}
+总体均值的计算方式相同，但按惯例使用希腊字母 $\mu$ 来表示总体均值。通常，我们无法接触到总体，而会使用样本均值以及由样本推导出的其他量来估计总体的性质。这就是统计推断的基本思想，我们在后面的小节中也会看到它的实际运用。我们用样本参数来估计总体参数，而这些估计带有一定的不确定性。我们要做的就是评估这些不确定性，并在存在不确定性的情况下做出决策。\index{mean}
 
-We are not yet done with measuring central tendency.
-There are other ways to describe it, such as the median value. The 
-mean can be affected by outliers easily\index{outliers}. 
-If certain values are very high or low compared to the 
-bulk of the sample, this will shift mean toward those outliers. However, the median is not affected by outliers. It is simply the value in a distribution where half 
-of the values are above and the other half are below. In R, the `median()` function 
-will calculate the mean of a provided vector of numbers.  \index{median}Let's create a set of random numbers and calculate their mean and median using
-R. 
+关于集中趋势的度量我们还没有讲完。还有其他描述方式，例如中位数（median）。均值很容易受离群点（outlier）影响\index{outliers}。如果某些取值相对于样本主体非常高或非常低，均值就会向这些离群点偏移。然而，中位数不受离群点影响。它就是分布中使一半取值在其之上、另一半在其之下的那个值。在 R 中，`median()` 函数会计算所给数值向量的均值。\index{median}让我们创建一组随机数，并用 R 计算它们的均值和中位数。
 ```{r runifMeanMedChp3}
-#create 10 random numbers from uniform distribution 
+# 从均匀分布创建 10 个随机数
 x=runif(10)
-# calculate mean
+# 计算均值
 mean(x)
-# calculate median
+# 计算中位数
 median(x)
 ```
 
 
-### Describing the spread: Measurements of variation
-Another useful way to summarize a collection of data points is to measure
-how variable the values are. You can simply describe the range of the values, 
-such as the minimum and maximum values. You can easily do that in R with the `range()` 
-function. A more common way to calculate variation is by calculating something 
-called "standard deviation" or the related quantity called "variance". This is a 
-quantity that shows how variable the values are. A value around zero indicates 
-there is not much variation in the values of the data points, and a high value 
-indicates high variation in the values. The variance is the squared distance of 
-data points from the mean. Population variance\index{variance} is again a quantity we usually
-do not have access to and is simply calculated as follows $\sigma^2=\sum_{i=1}^n \frac{(x_i-\mu)^2}{n}$, where $\mu$ is the population mean, $x_i$ is the $i$th 
-data point in the population and $n$ is the population size. However, when we only have access to a sample, this formulation is biased. That means that it
-underestimates the population variance, so we make a small adjustment when we
-calculate the sample variance, denoted as $s^2$: 
+### 描述离散程度：变异的度量 {#describing-the-spread-measurements-of-variation}
+汇总一组数据点的另一种有用方式是测量取值的变异程度。你可以简单地描述取值的范围，比如最小值和最大值。在 R 中用 `range()` 函数很容易做到。更常见的计算变异的方式是计算所谓的"标准差"（standard deviation）或与之相关的量"方差"（variance）。它是反映取值变异程度的量。取值接近零说明数据点的取值变异不大，取值很大说明取值变异很大。方差是数据点到均值距离的平方。总体方差\index{variance}同样是我们通常接触不到的量，其计算方式如下：$\sigma^2=\sum_{i=1}^n \frac{(x_i-\mu)^2}{n}$，其中 $\mu$ 是总体均值，$x_i$ 是总体中的第 $i$ 个数据点，$n$ 是总体大小。然而，当我们只能接触到样本时，这一公式是有偏的。也就是说，它会低估总体方差，因此在计算样本方差（记作 $s^2$）时我们要做一个小调整：
 
 $$
 \begin{aligned}
-s^2=\sum_{i=1}^n \frac{(x_i-\overline{X})^2}{n-1} && \text{ where $x_i$ is the ith data point and
-$\overline{X}$ is the sample mean.}
+s^2=\sum_{i=1}^n \frac{(x_i-\overline{X})^2}{n-1} && \text{其中 $x_i$ 为第 $i$ 个数据点，$\overline{X}$ 为样本均值。}
 \end{aligned}
 $$
 
 
-The sample standard deviation is simply the square root of the sample variance, $s=\sqrt{\sum_{i=1}^n \frac{(x_i-\overline{X})^2}{n-1}}$.
-The good thing about standard deviation is that it has the same unit as the mean
-so it is more intuitive.  
+样本标准差就是样本方差的平方根，$s=\sqrt{\sum_{i=1}^n \frac{(x_i-\overline{X})^2}{n-1}}$。标准差的优点是它与均值具有相同的单位，因此更直观。
 
 
-We can calculate the sample standard deviation and variation with the `sd()` and `var()`
-functions in R. These functions take a vector of numeric values as input and 
-calculate the desired quantities. Below we use those functions on a randomly
-generated vector of numbers.
+我们可以在 R 中用 `sd()` 和 `var()` 函数计算样本标准差和方差。这些函数以数值向量为输入，计算所需的量。下面我们对一个随机生成的数值向量使用这些函数。
 ```{r varSdChp3}
 x=rnorm(20,mean=6,sd=0.7)
 var(x)
 sd(x)
 ```
 
-One potential problem with the variance is that it could be affected by 
-outliers.\index{outliers} The points that are too far away from the mean will have a large 
-effect on the variance even though there might be few of them.
-A way to measure variance that could be less affected by outliers is 
-looking at where the bulk of the distribution is. How do we define where the bulk is? 
-One common way is to look at the difference between 75th percentile and 25th 
-percentile, this effectively removes a lot of potential outliers which will be\index{outliers}
-towards the edges of the range of values. 
-This is called the interquartile range\index{interquartile range}, and 
-can be easily calculated using R via the `IQR()` function and the quantiles of a vector
-are calculated with the `quantile()` function.
+方差的一个潜在问题是它可能受离群点影响。\index{outliers}离均值太远的点会对方差产生很大影响，即使这样的点可能很少。一种受离群点影响较小的度量变异的方式，是考察分布的主体在哪里。如何定义"主体"在哪里？一种常用方法是考察第 75 百分位数与第 25 百分位数之差，这样实际上剔除了大量位于取值范围边缘的潜在离群点\index{outliers}。这被称为四分位距\index{interquartile range}（interquartile range），在 R 中可以用 `IQR()` 函数轻松计算，向量的分位数可以用 `quantile()` 函数计算。
 
-Let us plot the boxplot for a random vector and also calculate IQR using R. 
-In the boxplot (Figure \@ref(fig:boxplot2Chp3)), 25th and 75th percentiles are the edges of the box, and 
-the median is marked with a thick line cutting through the box.
+让我们绘制一个随机向量的箱线图，并用 R 计算 IQR。在箱线图（图\@ref(fig:boxplot2Chp3)）中，第 25 与第 75 百分位数是箱子的边缘，中位数用穿过箱子的粗线标记。
 ```{r IQRChp3}
 x=rnorm(20,mean=6,sd=0.7)
 IQR(x)
@@ -183,7 +104,7 @@ quantile(x)
 boxplot(x,horizontal = T)
 ```
 
-```{r boxplot2Chp3,fig.height=5.1,out.width='50%',echo=FALSE,warnings=FALSE,message=FALSE,fig.cap="Boxplot showing the 25th percentile and 75th percentile and median for a set of points sampled from a normal distribution with mean=6 and standard deviation=0.7."}
+```{r boxplot2Chp3,fig.height=5.1,out.width='50%',echo=FALSE,warnings=FALSE,message=FALSE,fig.cap="箱线图：展示从 mean=6、standard deviation=0.7 的正态分布抽样的点集的第 25、75 百分位数与中位数。"}
 
 a=quantile(x)[c(2:4)]
 boxplot(x,horizontal = T)
@@ -191,25 +112,10 @@ text(a[1],1.25,"25th percentile")
 text(a[3],1.25,"75th percentile")
 ```
 
-#### Frequently used statistical distributions
-The distributions have parameters (such as mean and variance) that 
-summarize them, but also they are functions that assign each outcome of a \index{normal distribution}
-statistical experiment to its probability of occurrence.
-One distribution that you 
-will frequently encounter is the normal distribution or Gaussian distribution.
-The normal distribution has a typical "bell-curve" shape
-and is characterized by mean and standard deviation. A set of data points 
-that
-follow normal distribution will mostly be close to the mean 
-but spread around it, controlled by the standard deviation parameter. That 
-means that if we sample data points from a normal distribution, we are more
-likely to sample data points near the mean and sometimes away from the mean. 
-The probability of an event occurring is higher if it is nearby the mean.
-The effect
-of the parameters for the normal distribution can be observed in the following 
-plot.
+#### 常用的统计分布 {#frequently-used-statistical-distributions}
+分布有概括其特征的参数（如均值和方差），但它们同时也是把统计实验的每种结果 \index{normal distribution}映射到其发生概率的函数。你会经常遇到的一个分布是正态分布（normal distribution）或高斯分布（Gaussian distribution）。正态分布具有典型的"钟形曲线"形状，由均值和标准差刻画。服从正态分布的一组数据点大多靠近均值，但会在均值周围散布，散布程度由标准差参数控制。这意味着，如果我们从正态分布中抽样，我们更可能抽到靠近均值的数据点，偶尔抽到远离均值的数据点。事件越靠近均值，其发生概率越高。正态分布参数的影响可以从下图中观察到。
 
-```{r normDistChp3,echo=FALSE,out.width='50%',fig.width=5.1, fig.cap="Different parameters for normal distribution and effect of those on the shape of the distribution"}
+```{r normDistChp3,echo=FALSE,out.width='50%',fig.width=5.1, fig.cap="正态分布的不同参数及其对分布形状的影响"}
 plot(function(x) dnorm(x,0,0.5), -5,5,
      main = "",col="red",lwd=2,ylab="P(x)")
 curve(dnorm(x,0,1),add=TRUE,col="blue",lwd=2)
@@ -224,121 +130,77 @@ legend("topright",c(expression(paste(mu,"=0, ",sigma,"=0.5")),
 
 ```
 
-The normal distribution is often denoted by $\mathcal{N}(\mu,\,\sigma^2)$. When a random variable $X$ is distributed normally with mean $\mu$ and variance $\sigma^2$, we write:
+正态分布通常记作 $\mathcal{N}(\mu,\,\sigma^2)$。当随机变量 $X$ 服从均值为 $\mu$、方差为 $\sigma^2$ 的正态分布时，我们写作：
 
 $$X\ \sim\ \mathcal{N}(\mu,\,\sigma^2)$$
 
-The probability
-density function of the normal distribution with mean $\mu$ and standard deviation
-$\sigma$ is as follows:
+均值为 $\mu$、标准差为 $\sigma$ 的正态分布，其概率密度函数如下：
 
 $$P(x)=\frac{1}{\sigma\sqrt{2\pi} } \; e^{ -\frac{(x-\mu)^2}{2\sigma^2} } $$
 
-The probability density function gives the probability of observing a value
-on a normal distribution defined by the $\mu$ and
-$\sigma$ parameters.
+概率密度函数给出的是：在由 $\mu$ 和 $\sigma$ 参数定义的正态分布上，观察到某个取值的概率。
 
-Oftentimes, we do not need the exact probability of a value, but we need the
-probability of observing a value larger or smaller than a critical value or reference 
-point. For example, we might want to know the probability of $X$ being smaller than or
-equal to -2 for a normal distribution with mean $0$ and standard deviation $2$: $P(X <= -2 \; | \;  \mu=0,\sigma=2)$. In this case, what we want is the area under the
-curve shaded in dark blue. To be able to do that, we need to integrate the probability
-density function but we will usually let software do that. Traditionally,
-one calculates a Z-score which is simply $(X-\mu)/\sigma=(-2-0)/2= -1$, and
-corresponds to how many standard deviations you are away from the mean. 
-This is also called "standardization", the corresponding value is distributed in "standard normal distribution" where $\mathcal{N}(0,\,1)$. After calculating the Z-score,
-we can look up the area under the curve for the left and right sides of the Z-score in a table, but again, we use software for that.
-The tables are outdated when you can use a computer.
+很多时候，我们并不需要某个取值的精确概率，而是需要观察到大于或小于某个临界值或参考点的取值的概率。例如，我们可能想知道：对于均值为 $0$、标准差为 $2$ 的正态分布，$X$ 小于等于 -2 的概率：$P(X <= -2 \; | \;  \mu=0,\sigma=2)$。此时，我们想要的是图中深蓝色阴影下的曲线下面积。要做到这一点，需要对概率密度函数积分，但我们通常让软件去做。按传统做法，人们会计算 Z 分数（Z-score），它就是 $(X-\mu)/\sigma=(-2-0)/2= -1$，对应你距离均值多少个标准差。这也被称为"标准化"（standardization），对应的值服从"标准正态分布"，即 $\mathcal{N}(0,\,1)$。算出 Z 分数后，我们可以在表中查到 Z 分数左右两侧的曲线下面积，但同样，我们用软件来做。能用计算机的时候，查表已经过时了。
 
-Below in Figure \@ref(fig:zscore),  we show the Z-score and the associated probabilities derived
-from the calculation above for $P(X <= -2 \; | \;  \mu=0,\sigma=2)$.
+图\@ref(fig:zscore)中，我们展示了由上面的计算得出的 Z 分数，以及 $P(X <= -2 \; | \;  \mu=0,\sigma=2)$ 相关联的概率。
 
-```{r zscore,echo=FALSE,message=FALSE,out.width='50%',fig.width=5.1,fig.cap='Z-score and associated probabilities for Z= -1'}
+```{r zscore,echo=FALSE,message=FALSE,out.width='50%',fig.width=5.1,fig.cap='Z= -1 时的 Z 分数及相关概率'}
 
 require(mosaic)
 xpnorm(c(-2), mean=0, sd=2,lower.tail = TRUE,invisible=T,verbose=FALSE)
 
 ```
 
-In R, the family of `*norm` functions (`rnorm`,`dnorm`,`qnorm` and `pnorm`) can
-be used to 
-operate with the normal distribution, such as calculating probabilities and 
-generating random numbers drawn from a normal distribution. We show some of those capabilities below.
+在 R 中，`*norm` 系列函数（`rnorm`、`dnorm`、`qnorm` 和 `pnorm`）可用于对正态分布做各种操作，比如计算概率、生成从正态分布抽取的随机数。下面我们展示其中的一些能力。
 
 ```{r drnormChp3}
-# get the value of probability density function when X= -2,
-# where mean=0 and sd=2
+# 当 X= -2 时获取概率密度函数的取值，
+# 其中 mean=0、sd=2
 dnorm(-2, mean=0, sd=2)
 
-# get the probability of P(X =< -2) where mean=0 and sd=2
+# 求 P(X =< -2) 的概率，其中 mean=0、sd=2
 pnorm(-2, mean=0, sd=2)
 
-# get the probability of P(X > -2) where mean=0 and sd=2
+# 求 P(X > -2) 的概率，其中 mean=0、sd=2
 pnorm(-2, mean=0, sd=2,lower.tail = FALSE)
 
-# get 5 random numbers from normal dist with  mean=0 and sd=2
+# 从 mean=0、sd=2 的正态分布获取 5 个随机数
 rnorm(5, mean=0 , sd=2)
 
-# get y value corresponding to P(X > y) = 0.15 with  mean=0 and sd=2
+# 求满足 P(X > y) = 0.15 的 y 值，其中 mean=0、sd=2
 qnorm( 0.15, mean=0 , sd=2)
 
 ```
 
-There are many other distribution functions in R that can be used the same
-way. You have to enter the distribution-specific parameters along
-with your critical value, quantiles, or number of random numbers depending
-on which function you are using in the family. We will list some of those functions below.
+R 中还有许多其他分布函数可以按同样的方式使用。你需要根据所用的家族函数，输入分布特定的参数以及临界值、分位数或随机数个数。下面我们列出其中一些函数。
 
-- `dbinom` is for the binomial distribution\index{binomial disdistribution}. This distribution is usually used
-to model fractional data and binary data. Examples from genomics include
-methylation data.
+- `dbinom` 对应二项分布\index{binomial disdistribution}。该分布通常用于建模比例数据与二元数据。基因组学中的例子包括甲基化数据。
 
-- `dpois` is used for the Poisson distribution and `dnbinom` is used for
-the negative binomial distribution. These distributions are used to model count \index{Poisson distribution}
-data such as sequencing read counts.
+- `dpois` 用于泊松分布，`dnbinom` 用于负二项分布。这些分布用于建模计数 \index{Poisson distribution}数据，例如测序读段计数。
 
-- `df` (F distribution) and `dchisq` (Chi-Squared distribution) are used \index{F distribution}
-in relation to the distribution of variation. The F distribution is used to model  \index{Chi-Squared distribution}
-ratios of variation and Chi-Squared distribution is used to model 
-distribution of variations. You will frequently encounter these in linear models and generalized linear models.
+- `df`（F 分布）和 `dchisq`（卡方分布）用于与变异的分布相关的问题。\index{F distribution}F 分布用于建模变异的比值，卡方分布用于建模 \index{Chi-Squared distribution}变异的分布。在线性模型和广义线性模型中你会经常遇到它们。
 
 
-### Precision of estimates: Confidence intervals
-When we take a random sample from a population and compute a statistic, such as
-the mean, we are trying to approximate the mean of the population. How well this \index{confidence intervals}
-sample statistic estimates the population value will always be a
-concern. A confidence interval addresses this concern because it provides a 
-range of values which will plausibly contain the population parameter of interest.
-Normally, we would not have access to a population. If we did, we would not have to estimate the population parameters and their precision.
+### 估计的精度：置信区间 {#precision-of-estimates-confidence-intervals}
+当我们从总体中随机抽样并计算某个统计量（如均值）时，我们是在尝试近似总体的均值。这个 \index{confidence intervals}样本统计量对总体值的估计有多好，始终是我们要关心的问题。置信区间（confidence interval）解决的正是这一顾虑：它提供了一个取值范围，该范围合理地可能包含我们感兴趣的总体参数。通常情况下，我们接触不到总体；如果能接触到，我们就不必估计总体参数及其精度了。
 
 
-When we do not have access
-to the population, one way to estimate intervals is to repeatedly take samples from the 
-original sample with replacement, that is, we take a data point from the sample
-we replace, and we take another data point until we have sample size of the 
-original sample. Then, we calculate the parameter of interest, in this case the mean, and 
-repeat this process a large number of times, such as 1000. At this point, we would have a distribution of re-sampled
-means. We can then calculate the 2.5th and 97.5th percentiles and these will
-be our so-called 95% confidence interval. This procedure, resampling with replacement to
-estimate the precision of population parameter estimates, is known as the __bootstrap resampling__ or __bootstrapping__.\index{bootstrap resampling}
+当我们接触不到总体时，估计区间的一种方法是反复从原样本中有放回地抽样，也就是说，我们从样本中取出一个数据点后放回，再取另一个数据点，直到样本量达到原样本的大小。然后，我们计算感兴趣的参数——这里是均值——并把这一过程重复很多次，比如 1000 次。此时，我们就得到了重抽样均值的一个分布。接着我们可以计算其第 2.5 和第 97.5 百分位数，它们就是我们所说的 95% 置信区间。这种通过有放回重抽样来估计总体参数估计精度的做法，被称为 __bootstrap 重抽样__（bootstrap resampling）或 __bootstrapping__。\index{bootstrap resampling}
 
-Let's see how we can do this in practice. We simulate a sample
-coming from a normal distribution (but we pretend we don't know the 
-population parameters). We will estimate the precision
-of the mean of the sample using bootstrapping to build confidence intervals, the resulting plot after this procedure is shown in Figure \@ref(fig:bootstrapChp3).
+让我们看看在实践中如何做。我们模拟一个来自正态分布的样本（但假装我们不知道总体参数）。我们将用 bootstrapping 构建置信区间来估计样本均值的精度，该过程完成后得到的图形见图\@ref(fig:bootstrapChp3)。
 
-```{r bootstrapChp3,out.width='55%',fig.width=5.1,fig.cap="Precision estimate of the sample mean using 1000 bootstrap samples. Confidence intervals derived from the bootstrap samples are shown with red lines."}
+```{r bootstrapChp3,out.width='55%',fig.width=5.1,fig.cap="用 1000 个 bootstrap 样本对样本均值做精度估计。由 bootstrap 样本导出的置信区间以红线标出。"}
 library(mosaic)
 set.seed(21)
-sample1= rnorm(50,20,5) # simulate a sample
+sample1= rnorm(50,20,5) # 模拟一个样本
 
-# do bootstrap resampling, sampling with replacement
+# 做 bootstrap 重抽样（有放回抽样）
 boot.means=do(1000) * mean(resample(sample1))
 
-# get percentiles from the bootstrap means
+# 从 bootstrap 均值中求百分位数
 q=quantile(boot.means[,1],p=c(0.025,0.975))
 
-# plot the histogram
+# 绘制直方图
 hist(boot.means[,1],col="cornflowerblue",border="white",
                     xlab="sample means")
 abline(v=c(q[1], q[2] ),col="red")
@@ -347,23 +209,7 @@ text(x=q[2],y=200,round(q[2],3),adj=c(0,0))
 
 ```
 
-If we had a convenient mathematical method to calculate the confidence interval,
-we could also do without resampling methods. It turns out that if we take 
-repeated 
-samples from a population with sample size $n$, the distribution of means
-($\overline{X}$) of those samples 
-will be approximately normal with mean $\mu$ and standard deviation
-$\sigma/\sqrt{n}$. This is also known as the __Central Limit Theorem(CLT)__ and
-is one of the most important theorems in statistics. This also means that
-$\frac{\overline{X}-\mu}{\sigma\sqrt{n}}$ has a standard normal 
-distribution and we can calculate the Z-score, and then we can get 
-the percentiles associated with the Z-score. Below, we are showing the 
-Z-score
-calculation for the distribution of $\overline{X}$, and then
-we are deriving the confidence intervals starting with the fact that
-the probability of Z being between $-1.96$ and $1.96$ is $0.95$. We then use algebra
-to show that the probability that unknown $\mu$ is captured between
-$\overline{X}-1.96\sigma/\sqrt{n}$ and $\overline{X}+1.96\sigma/\sqrt{n}$ is $0.95$, which is commonly known as the 95% confidence interval.
+如果我们有方便的数学方法来计算置信区间，也可以不用重抽样方法。事实证明，如果我们从总体中反复抽取样本量为 $n$ 的样本，这些样本的均值（$\overline{X}$）的分布将近似为正态分布，其均值为 $\mu$、标准差为 $\sigma/\sqrt{n}$。这也被称为 __中心极限定理（Central Limit Theorem，CLT）__，是统计学中最重要的定理之一。这还意味着 $\frac{\overline{X}-\mu}{\sigma\sqrt{n}}$ 服从标准正态分布，我们可以计算 Z 分数，然后得到与 Z 分数相关的百分位数。下面，我们展示 $\overline{X}$ 的分布对应的 Z 分数计算，然后从"Z 落在 $-1.96$ 与 $1.96$ 之间的概率为 $0.95$"这一事实出发推导置信区间。接着我们用代数变形说明：未知的 $\mu$ 落在 $\overline{X}-1.96\sigma/\sqrt{n}$ 与 $\overline{X}+1.96\sigma/\sqrt{n}$ 之间的概率为 $0.95$，这就是通常所说的 95% 置信区间。
 
 $$\begin{array}{ccc}
 Z=\frac{\overline{X}-\mu}{\sigma/\sqrt{n}}\\
@@ -375,18 +221,12 @@ confint=[\overline{X}-1.96\sigma/\sqrt{n},\overline{X}+1.96\sigma/\sqrt{n}]
 \end{array}$$
 
 
-A 95% confidence interval for the population mean is the most common interval to use, and would \index{confidence interval}
-mean that we would expect 95% of the interval estimates to include the 
-population parameter, in this case, the mean. However, we can pick any value 
-such as 99% or 90%. We can generalize the confidence interval for 
-$100(1-\alpha)$ as follows:
+总体均值的 95% 置信区间是最常用的区间，它 \index{confidence interval}意味着我们预期 95% 的区间估计会包含总体参数——此处即均值。不过，我们也可以选择其他数值，如 99% 或 90%。我们可以把置信区间推广到 $100(1-\alpha)$，如下所示：
 
 $$\overline{X} \pm Z_{\alpha/2}\sigma/\sqrt{n}$$
 
 
-In R, we can do this using the `qnorm()` function to get Z-scores associated
-with ${\alpha/2}$ and ${1-\alpha/2}$. As you can see, the confidence intervals we calculated using CLT are very
-similar to the ones we got from the bootstrap for the same sample. For bootstrap we got $[19.21, 21.989]$ and for the CLT-based estimate we got $[19.23638, 22.00819]$.
+在 R 中，我们可以用 `qnorm()` 函数得到与 ${\alpha/2}$ 和 ${1-\alpha/2}$ 相关的 Z 分数。可以看到，用 CLT 计算的置信区间与用 bootstrap 对同一样本得到的置信区间非常接近。bootstrap 得到的是 $[19.21, 21.989]$，基于 CLT 的估计得到的是 $[19.23638, 22.00819]$。
 ```{r qnormchp3}
 alpha=0.05
 sd=5
@@ -395,14 +235,9 @@ mean(sample1)+qnorm(c(alpha/2,1-alpha/2))*sd/sqrt(n)
 
 ```
 
-The good thing about CLT is, as long as the sample size is large, regardless of \index{central limit theorem (CLT)}
-the population distribution, the distribution of sample means drawn from
-that population will always be normal. In Figure \@ref(fig:sampleMeanschp3), we repeatedly 
-draw samples 1000 times with sample size $n=10$,$30$, and $100$ from a bimodal,
-exponential and a uniform distribution and we are getting sample mean distributions
-following normal distribution.
+CLT 的优点在于：只要样本量足够大，无论 \index{central limit theorem (CLT)}总体分布如何，从该总体抽取的样本均值的分布都将是正态分布。在图\@ref(fig:sampleMeanschp3)中，我们从双峰分布、指数分布和均匀分布中分别以样本量 $n=10$、$30$ 和 $100$ 重复抽样 1000 次，得到的样本均值分布都服从正态分布。
 
-```{r sampleMeanschp3,echo=FALSE,message=FALSE,warning=FALSE,fig.cap="Sample means are normally distributed regardless of the population distribution they are drawn from."}
+```{r sampleMeanschp3,echo=FALSE,message=FALSE,warning=FALSE,fig.cap="无论样本抽取自何种总体分布，样本均值都服从正态分布。"}
 set.seed(101)
 #require(mosaic)
 par(mfcol=c(4,3))
@@ -468,21 +303,10 @@ hist(unif100,xlim=c(0,1),main="",xlab="",ylab="",breaks=20,col="gray",
 ```
 
 
-However, we should note that how we constructed the confidence interval
-using standard normal distribution, $N(0,1)$, only works when we know the \index{normal distribution}
-population standard deviation. In reality, we usually have only access
-to a sample and have no idea about the population standard deviation. If
-this is the case, we should estimate the standard deviation using
-the sample standard deviation and use something called the _t distribution_ instead  \index{t distribution}
-of the standard normal distribution in our interval calculation.  Our confidence interval becomes 
-$\overline{X} \pm t_{\alpha/2}s/\sqrt{n}$, with t distribution
-parameter $d.f=n-1$, since now  the following quantity is t distributed $\frac{\overline{X}-\mu}{s/\sqrt{n}}$ instead of standard normal distribution.
+不过，我们应当注意：这种用标准正态分布 $N(0,1)$ 构造置信区间的方法， \index{normal distribution}只有在我们知道总体标准差时才适用。现实中，我们通常只能接触到样本，对总体标准差一无所知。如果是这种情况，我们应当用样本标准差来估计标准差，并在区间计算中用 _t 分布_（t distribution）\index{t distribution}代替标准正态分布。此时，我们的置信区间变为 $\overline{X} \pm t_{\alpha/2}s/\sqrt{n}$，t 分布的自由度参数为 $d.f=n-1$，因为此时 $\frac{\overline{X}-\mu}{s/\sqrt{n}}$ 服从的是 t 分布而非标准正态分布。
 
-The t distribution is similar to the standard normal distribution and has mean $0$ but its spread is larger than the normal distribution
-especially when the sample size is small, and has one parameter $v$ for
-the degrees of freedom, which is $n-1$ in this case. Degrees of freedom
-is simply the number of data points minus the number of parameters estimated.\index{degrees of freedom}Here we are estimating the mean from the data, therefore the degrees of freedom is $n-1$. The resulting distributions are shown in Figure \@ref(fig:tdistChp3).
-```{r tdistChp3,echo=FALSE,warning=FALSE,message=FALSE,out.width='60%',fig.cap="Normal distribution and t distribution with different degrees of freedom. With increasing degrees of freedom, the t distribution approximates the normal distribution better."}
+t 分布与标准正态分布相似，均值同为 $0$，但其散布比正态分布更大，尤其当样本量较小时；它有一个参数 $v$ 表示自由度，此处自由度为 $n-1$。自由度就是数据点个数减去被估计参数的个数。\index{degrees of freedom}这里我们从数据中估计均值，因此自由度为 $n-1$。得到的分布见图\@ref(fig:tdistChp3)。
+```{r tdistChp3,echo=FALSE,warning=FALSE,message=FALSE,out.width='60%',fig.cap="正态分布与不同自由度的 t 分布。自由度越大，t 分布对正态分布的近似越好。"}
 plot(function(x) dnorm(x,0,1), -4,4,
      main = "",col="red",lwd=2,ylab="P(x)")
 curve(dt(x,1),add=TRUE,col="orange",lwd=2)
@@ -497,54 +321,23 @@ legend("topright",c(expression(paste("N(",mu,"=0, ",sigma,"=1)")),
 
 ```
 
-## How to test for differences between samples
-Oftentimes we would want to compare sets of samples. Such comparisons include
-if wild-type samples have different expression compared to mutants or if healthy
-samples are different from disease samples in some measurable feature (blood count,
-gene expression, methylation of certain loci). Since there is variability in our
-measurements, we need to take that into account when comparing the sets of samples.
-We can simply subtract the means of two samples, but given the variability
-of sampling, at the very least we need to decide a cutoff value for differences
-of means; small differences of means can be explained by random chance due to
-sampling. That means we need to compare the difference we get to a value that
-is typical to get if the difference between two group means were only due to 
-sampling. If you followed the logic above, here we actually introduced two core 
-ideas of something called "hypothesis testing", which is simply using 
-statistics to \index{hypothesis testing}
-determine the probability that a given hypothesis (Ex: if two sample sets
-are from the same population or not) is true. Formally, expanded version of those two core ideas are as follows:
+## 如何检验样本之间的差异 {#how-to-test-for-differences-between-samples}
+很多时候，我们想比较几组样本。这样的比较包括：野生型样本与突变体的表达是否不同，或健康样本与疾病样本在某些可测特征（血细胞计数、基因表达、特定位点的甲基化）上是否不同。由于我们的测量存在变异，在比较样本组时必须把变异考虑进去。我们可以简单地用两组均值相减，但考虑到抽样的变异性，至少需要为均值差异确定一个截断值：小的均值差异可以由抽样带来的随机机会解释。这意味着我们需要把得到的差异，与"如果两组均值差异纯粹由抽样造成时通常会得到的值"进行比较。如果你跟上了上述逻辑，那么我们实际上已经引入了"假设检验"（hypothesis testing）的两个核心思想——所谓假设检验，就是用统计 \index{hypothesis testing}方法来确定一个给定假设（例如：两个样本集是否来自同一总体）为真的概率。正式地，这两个核心思想的扩展版本如下：
 
-1. Decide on a hypothesis to test, often called the "null hypothesis" ($H_0$). In our 
- case, the hypothesis is that there is no difference between sets of samples. An "alternative hypothesis" ($H_1$) is that there is a difference between the
- samples.
-2. Decide on a statistic to test the truth of the null hypothesis.
-3. Calculate the statistic.
-4. Compare it to a reference value to establish significance, the P-value. Based on that, either reject or not reject the null hypothesis, $H_0$.
+1. 确定要检验的假设，通常称为"零假设"（null hypothesis，$H_0$）。在我们的例子中，假设是样本集之间没有差异。"备择假设"（alternative hypothesis，$H_1$）则是样本之间存在差异。
+2. 确定一个用于检验零假设真伪的统计量。
+3. 计算该统计量。
+4. 将其与参考值比较以确立显著性，即 P 值。据此，拒绝或不拒绝零假设 $H_0$。
 
 
-### Randomization-based testing for difference of the means 
-There is one intuitive way to go about this. If we believe there are no 
-differences between samples, that means the sample labels (test vs. control or 
-healthy vs. disease) have no meaning. So, if we randomly assign labels to the 
-samples and calculate the difference of the means, this creates a null 
-distribution for $H_0$ where we can compare the real difference and 
-measure how unlikely it is to get such a value under the expectation of the
-null hypothesis. We can calculate all possible permutations to calculate
-the null distribution. However, sometimes that is not very feasible and the
-equivalent approach would be generating the null distribution by taking a 
-smaller number of random samples with shuffled group membership.
+### 基于随机化的均值差异检验 {#randomization-based-testing-for-difference-of-the-means}
+有一种直观的做法。如果我们相信样本之间没有差异，那就意味着样本标签（实验组 vs 对照组，或健康 vs 疾病）没有意义。于是，如果我们随机地把标签分配给样本并计算均值差异，这就为 $H_0$ 创造了一个零分布（null distribution），我们可以将真实的差异与之比较，衡量在零假设的期望下得到这样一个值有多不可能。我们可以计算所有可能的排列来得到零分布。然而，这有时并不可行，等价的做法是通过较少次数的、打乱组归属的随机抽样来生成零分布。
 
-Below, we are doing this process in R. We are first simulating two samples 
-from two different distributions.
-These would be equivalent to gene expression measurements obtained under 
-different conditions. Then, we calculate the differences in the means
-and do the randomization procedure to get a null distribution when we 
-assume there is no difference between samples, $H_0$. We then calculate how
-often we would get the original difference we calculated under the 
-assumption that $H_0$ is true. The resulting null distribution and the original value is shown in Figure \@ref(fig:randomTestchp3).
+下面我们在 R 中执行这一过程。我们首先从两个不同的分布模拟两个样本。
+它们等价于在不同条件下获得的基因表达测量值。然后，我们计算均值的差异，并执行随机化步骤，得到"假设样本之间没有差异（$H_0$）"时的零分布。接着我们计算：在 $H_0$ 为真的假设下，得到我们最初算出的那个差异的频率。得到的零分布与原始值见图\@ref(fig:randomTestchp3)。
 
 
-```{r randomTestchp3,out.width='60%',fig.cap="The null distribution for differences of means obtained via randomization. The original difference is marked via the blue line. The red line marks the value that corresponds to P-value of 0.05"}
+```{r randomTestchp3,out.width='60%',fig.cap="通过随机化得到的均值差异的零分布。原始差异以蓝线标出；红线标出对应 P 值为 0.05 的数值"}
 set.seed(100)
 gene1=rnorm(30,mean=4,sd=2)
 gene2=rnorm(30,mean=2,sd=2)
@@ -566,140 +359,58 @@ p.val
 
 ```
 
-After doing random permutations and getting a null distribution, it is possible to get a confidence interval for the distribution of difference in means.
-This is simply the $2.5th$ and $97.5th$ percentiles of the null distribution, and 
-directly related to the P-value calculation above.
+做完随机排列并得到零分布之后，还可以为均值差异的分布求一个置信区间。它就是零分布的第 $2.5$ 与 $97.5$ 百分位数，与上面的 P 值计算直接相关。
 
 
-### Using t-test for difference of the means between two samples
-We can also calculate the difference between means using a t-test\index{t-test}. Sometimes we will have too few data points in a sample to do a meaningful
-randomization test, also randomization takes more time than doing a t-test.
-This is a test that depends on the t distribution\index{t distribution}. The line of thought follows
-from the CLT and we can show differences in means are t distributed.
-There are a couple of variants of the t-test for this purpose. If we assume
-the population variances are equal we can use the following version
+### 用 t 检验检验两个样本间的均值差异 {#using-t-test-for-difference-of-the-means-between-two-samples}
+我们也可以用 t 检验\index{t-test}来计算均值之间的差异。有时样本中的数据点太少，无法做有意义的随机化检验；而且随机化比 t 检验更耗时。这是一种依赖 t 分布\index{t distribution}的检验，其思路承接自 CLT，我们可以证明均值之差服从 t 分布。为此目的，t 检验有几个变体。如果我们假设总体方差相等，可以使用下面的版本
 
 $$t = \frac{\bar {X}_1 - \bar{X}_2}{s_{X_1X_2} \cdot \sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}$$
-where 
+其中
 $$s_{X_1X_2} = \sqrt{\frac{(n_1-1)s_{X_1}^2+(n_2-1)s_{X_2}^2}{n_1+n_2-2}}$$
-In the first equation above, the quantity is t distributed with $n_1+n_2-2$ degrees of freedom. We can calculate the quantity and then use software 
-to look for the percentile of that value in that t distribution, which is our P-value. When we cannot assume equal variances, we use "Welch's t-test"
-which is the default t-test in R and also works well when variances and
-the sample sizes are the same. For this test we calculate the following 
-quantity:
+在上面的第一个式子中，该量服从自由度为 $n_1+n_2-2$ 的 t 分布。我们可以计算该量，然后用软件在 t 分布中查找该值对应的分位数，那就是我们的 P 值。当不能假设方差相等时，我们使用"Welch t 检验"（Welch's t-test），它是 R 中默认的 t 检验，而且在方差与样本量相同的情况下也表现良好。对于该检验，我们计算如下量：
 
 $$t = \frac{\overline{X}_1 - \overline{X}_2}{s_{\overline{X}_1 - \overline{X}_2}}$$
-where 
+其中
 $$s_{\overline{X}_1 - \overline{X}_2} = \sqrt{\frac{s_1^2 }{ n_1} + \frac{s_2^2 }{n_2}}$$
 
-and the degrees of freedom equals to
+自由度则等于
 
 $$\mathrm{d.f.} = \frac{(s_1^2/n_1 + s_2^2/n_2)^2}{(s_1^2/n_1)^2/(n_1-1) + (s_2^2/n_2)^2/(n_2-1)}
 $$
 
-Luckily, R does all those calculations for us. Below we will show the use of `t.test()` function in R. We will use it on the samples we simulated 
-above.
+幸运的是，R 替我们完成了所有这些计算。下面我们演示 R 中 `t.test()` 函数的用法。我们将把它用于上面模拟的样本。
 ```{r welchTtest}
-# Welch's t-test
+# Welch t 检验
 stats::t.test(gene1,gene2)
 
-# t-test with equal variance assumption
+# 方差相等假设下的 t 检验
 stats::t.test(gene1,gene2,var.equal=TRUE)
 ```
 
-A final word on t-tests: they generally assume a population where samples coming 
-from them have a normal
-distribution, however it is been shown t-test can tolerate deviations from
-normality, especially, when two distributions are moderately skewed in the 
-same direction. This is due to the central limit theorem, which says that the means of 
-samples will be distributed normally no matter the population distribution 
-if sample sizes are large.
+关于 t 检验的最后一点说明：它们一般假设样本所来自的总体服从正态分布；不过已有研究表明 t 检验能够容忍对正态性的偏离，尤其是当两个分布朝同一方向适度偏斜时。这得益于中心极限定理：只要样本量足够大，无论总体分布如何，样本均值都将服从正态分布。
 
-### Multiple testing correction
+### 多重检验校正 {#multiple-testing-correction}
 
-We should think of hypothesis testing as a non-error-free method of making \index{multiple testing correction}
-decisions. There will be times when we declare something significant and accept 
-$H_1$ but we will be wrong. 
-These decisions are also called "false positives" or "false discoveries", and are also known as "type I errors". Similarly, we can fail to reject a hypothesis 
-when we actually should. These cases are known as "false negatives", also known
-as "type II errors". 
+我们应当把假设检验看作一种并非毫无差错的决策方法。\index{multiple testing correction}有时我们会宣布某个结果显著并接受 $H_1$，但我们可能是错的。这类决策也被称为"假阳性"（false positives）或"假发现"（false discoveries），亦称"第 I 类错误"（type I errors）。同样，我们也可能在本应拒绝假设时未能拒绝。这类情形被称为"假阴性"（false negatives），亦称"第 II 类错误"（type II errors）。
 
-The ratio of true negatives to the sum of 
-true negatives and false positives ($\frac{TN}{FP+TN}$) is known as specificity.
-And we usually want to decrease the FP and get higher specificity. 
-The ratio of true positives to the sum of 
-true positives and false negatives ($\frac{TP}{TP+FN}$) is known as sensitivity.
-And, again, we usually want to decrease the FN and get higher sensitivity. 
-Sensitivity is also known as the "power of a test" in the context of hypothesis 
-testing. More powerful tests will be highly sensitive and will have fewer type
-II errors. For the t-test, the power is positively associated with sample size
-and the effect size. The larger the sample size, the smaller the standard error, and 
-looking for the larger effect sizes will similarly increase the power.
+真阴性占真阴性与假阳性之和的比例（$\frac{TN}{FP+TN}$）被称为特异度（specificity）。我们通常希望降低 FP、获得更高的特异度。真阳性占真阳性与假阴性之和的比例（$\frac{TP}{TP+FN}$）被称为灵敏度（sensitivity）。同样，我们通常希望降低 FN、获得更高的灵敏度。在假设检验的语境下，灵敏度也被称为"检验的效能"（power of a test）。效能更高的检验高度灵敏，第 II 类错误更少。对 t 检验而言，效能与样本量和效应量（effect size）正相关。样本量越大，标准误越小；寻找更大的效应量同样会提高效能。
 
-The general summary of these different decision combinations are
-included in the table below. 
+这些不同决策组合的一般性总结见下表。
 
--------------------------------------------------------------
-                 $H_0$ is            $H_1$ is   
-                 TRUE,                 TRUE,
-                [Gene is NOT          [Gene is
-                 differentially      differentially 
-                expressed]           expressed]
---------------- -------------------- -------------------- -------------------------
-  Accept $H_0$  True Negatives (TN)  False Negatives (FN)  $m_0$: number of truly
-  (claim that                          ,type II error       null hypotheses
-the gene is not 
-differentially
-expressed)                                   
-
-  reject $H_0$  False Positives (FP) True Positives (TP)  $m-m_0$: number of 
-  (claim that      ,type I error                           truly alternative
-the gene is                                                hypotheses
-differentially
-expressed)
--------------------------------------------------------------
+| 判定 | $H_0$ 为真（基因没有差异表达） | $H_1$ 为真（基因有差异表达） | 边际计数 |
+|:---|:---|:---|:---|
+| 接受 $H_0$（声称该基因没有差异表达） | 真阴性（TN） | 假阴性（FN），第 II 类错误 | $m_0$：真零假设的个数 |
+| 拒绝 $H_0$（声称该基因有差异表达） | 假阳性（FP），第 I 类错误 | 真阳性（TP） | $m-m_0$：真备择假设的个数 |
 
 
-We expect to make more type I errors as the number of tests increase, which
-means we will reject the null hypothesis by mistake. For example, if we 
-perform a test at the 5% significance level, there is a 5% chance of 
-incorrectly rejecting the null hypothesis if the null hypothesis is true. 
-However, if we make 1000 tests where all null hypotheses are true for 
-each of them, the average number of incorrect rejections is 50. And if we 
-apply the rules of probability, there is almost a 100% chance that
-we will have at least one incorrect rejection.
-There are multiple statistical techniques to prevent this from happening. 
-These techniques generally push the P-values obtained from multiple
-tests to higher values; if the individual P-value is low enough it survives
-this process. The simplest method is just to multiply the individual
-P-value ($p_i$) by the number of tests ($m$), $m \cdot p_i$. This is 
-called "Bonferroni correction". However, this is too harsh if you have thousands
-of tests. Other methods are developed to remedy this. Those methods 
-rely on ranking the P-values and dividing  $m \cdot p_i$ by the 
-rank, $i$, :$\frac{m \cdot p_i }{i}$, which is derived from the Benjamini–Hochberg \index{P-value}
-procedure. This procedure is developed to control for "False Discovery Rate (FDR)"
-, which is the proportion of false positives among all significant tests. And in
-practical terms, we get the "FDR-adjusted P-value" from the procedure described
-above. This gives us an estimate of the proportion of false discoveries for a given
-test. To elaborate, p-value of 0.05 implies that 5% of all tests will be false positives. An FDR-adjusted p-value of 0.05 implies that 5% of significant tests will be false positives. The FDR-adjusted P-values will result in a lower number of false positives.
+随着检验次数的增加，我们预期会犯更多第 I 类错误，也就是错误地拒绝零假设。例如，如果我们在 5% 的显著性水平上进行一次检验，当零假设为真时，错误拒绝零假设的概率是 5%。然而，如果我们做 1000 次检验、其中每个零假设都为真，那么错误拒绝的平均次数是 50。而且根据概率法则，几乎有 100% 的把握会出现至少一次错误拒绝。有多种统计技术可以防止这种情况发生。这些技术通常会把来自多次检验的 P 值向更高的值推移；只有足够低的单个 P 值才能在这一过程中"存活"下来。最简单的方法是把单个 P 值（$p_i$）乘以检验次数（$m$），即 $m \cdot p_i$。这被称为"Bonferroni 校正"。然而，如果你有数千次检验，这未免过于严苛。为弥补这一点，人们发展了其他方法。这些方法依赖于对 P 值排序，并用秩 $i$ 去除 $m \cdot p_i$：$\frac{m \cdot p_i }{i}$，它源自 Benjamini–Hochberg \index{P-value}程序。该程序旨在控制"错误发现率（False Discovery Rate，FDR）"——即所有显著检验中假阳性的比例。在实际操作中，我们从上述程序得到"FDR 校正 P 值"。它给出的是某个给定检验中假发现的比例估计。具体来说，P 值 0.05 意味着所有检验中有 5% 会是假阳性；而 FDR 校正 P 值 0.05 意味着显著检验中有 5% 会是假阳性。FDR 校正 P 值会带来更少的假阳性。
 
-One final method that is also popular is called the "q-value" 
-method and related to the method above. This procedure relies on estimating the proportion of true null 
-hypotheses from the distribution of raw p-values and using that quantity
-to come up with what is called a "q-value", which is also an FDR-adjusted P-value [@Storey2003-nv]. That can be practically defined
-as "the proportion of significant features that turn out to be false
-leads." A q-value 0.01 would mean 1% of the tests called significant at this \index{q-value}
-level will be truly null on average. Within the genomics community
-q-value and FDR adjusted P-value are synonymous although they can be 
-calculated differently.
+最后一个也很流行的方法叫"q 值"（q-value）方法，它与上面的方法相关。该程序依赖于从原始 P 值的分布中估计真零假设的比例，并利用该量得到所谓的"q 值"，它也是一种 FDR 校正 P 值 [@Storey2003-nv]。在实践中可以把它定义为"被判定显著的发现中，最终被证明是假线索的比例"。q 值 0.01 意味着在该 \index{q-value}水平上被判显著的检验中，平均有 1% 是真零假设。在基因组学界，q 值与 FDR 校正 P 值是同义词，尽管它们的计算方式可以不同。
 
-In R, the base function `p.adjust()` implements most of the p-value correction 
-methods described above. For the q-value, we can use the `qvalue` package from 
-Bioconductor. Below we demonstrate how to use them on a set of simulated 
-p-values. The plot in Figure \@ref(fig:multtest) shows that Bonferroni correction does a terrible job. FDR(BH) and q-value
-approach are better but, the q-value approach is more permissive than FDR(BH).
+在 R 中，基础函数 `p.adjust()` 实现了上述大多数 P 值校正方法。对于 q 值，我们可以使用 Bioconductor 的 `qvalue` 包。下面我们在一组模拟 P 值上演示它们的用法。图\@ref(fig:multtest)中的图显示 Bonferroni 校正表现很糟；FDR(BH) 和 q 值方法更好一些，而 q 值方法比 FDR(BH) 更宽容。
 
-```{r multtest,out.width='60%',fig.cap="Adjusted P-values via different methods and their relationship to raw P-values"}
+```{r multtest,out.width='60%',fig.cap="不同方法的校正后 P 值及其与原始 P 值的关系"}
 library(qvalue)
 data(hedenfalk)
 
@@ -715,69 +426,48 @@ legend("bottomright",legend=c("q-value","FDR (BH)","Bonferroni"),
        fill=c("black","blue","red"))
 ```
 
-### Moderated t-tests: Using information from multiple comparisons
-In genomics, we usually do not do one test but many, as described above. That means we\index{moderated t-test}
-may be able to use the information from the parameters obtained from all 
-comparisons to influence the individual parameters. For example, if you have many variances
-calculated for thousands of genes across samples, you can force individual 
-variance estimates to shrink toward the mean or the median of the distribution
-of variances. This usually creates better performance in individual variance
-estimates and therefore better performance in significance testing, which
-depends on variance estimates. How much the values are shrunk toward a common
-value depends on the exact method used. These tests in general are called moderated
-t-tests or shrinkage t-tests. One approach popularized by Limma software is
-to use so-called "Empirical Bayes methods"\index{empirical Bayes methods}. The main formulation in these
-methods is $\hat{V_g} = aV_0 + bV_g$, where $V_0$ is the background variability and $V_g$ is the individual variability. Then, these methods estimate $a$ and $b$ in various ways to come up with a "shrunk" version of the variability, $\hat{V_g}$. Bayesian inference can make use of prior knowledge to make inference about properties of the data. In a Bayesian viewpoint,
-the prior knowledge, in this case variability of other genes, can be used to calculate the variability of an individual gene. In our
-case, $V_0$ would be the prior knowledge we have on the variability of 
-the genes and we
-use that knowledge to influence our estimate for the individual genes.
+### 收缩 t 检验：利用多重比较的信息 {#moderated-t-tests-using-information-from-multiple-comparisons}
+在基因组学中，我们通常不是做一次检验，而是如上所述做很多次。这意味着我们\index{moderated t-test}也许可以利用从所有比较中获得的参数信息来影响单个参数。例如，如果你为数千个基因跨样本计算了许多方差，你可以迫使单个方差估计向方差分布的均值或中位数收缩。这通常会使单个方差估计的表现更好，从而使依赖方差估计的显著性检验表现更好。取值向共同值收缩的程度取决于所用方法的细节。这类检验一般被称为收缩 t 检验（moderated t-tests 或 shrinkage t-tests）。由 Limma 软件推广的一种方法是使用所谓的"经验贝叶斯方法"\index{empirical Bayes methods}。这些方法的主要表述是 $\hat{V_g} = aV_0 + bV_g$，其中 $V_0$ 是背景变异，$V_g$ 是个体变异。然后，这些方法以各种方式估计 $a$ 和 $b$，得到变异的"收缩"版本 $\hat{V_g}$。贝叶斯推断可以利用先验知识来对数据的性质做出推断。在贝叶斯视角下，先验知识——此处是其他基因的变异——可以用来计算单个基因的变异。在我们的例子中，$V_0$ 就是我们掌握的关于基因变异的先验知识，我们用它来影响对单个基因的估计。
 
-Below we are simulating a gene expression matrix with 1000 genes, and 3 test 
-and 3 control groups. Each row is a gene, and in normal circumstances we would
-like to find differentially expressed genes. In this case, we are simulating
-them from the same distribution, so in reality we do not expect any differences.
-We then use the adjusted standard error estimates in empirical Bayesian spirit but, in a very crude way. We just shrink the gene-wise standard error estimates towards the median with equal $a$ and $b$ weights. That is to say, we add the individual estimate to the 
-median of the standard error distribution from all genes and divide that quantity by 2. So if we plug that into the above formula, what we do is:
+下面我们模拟一个有 1000 个基因、3 个实验组与 3 个对照组的基因表达矩阵。每一行是一个基因；在正常情况下，我们想找出差异表达的基因。这里我们从同一个分布模拟它们，因此实际上不预期任何差异。然后我们以经验贝叶斯的精神使用调整后的标准误估计——但方式非常粗糙：我们只是把逐基因的标准误估计以相等的 $a$、$b$ 权重向中位数收缩。也就是说，我们把单个估计加上来自所有基因的标准误分布的中位数，再把该量除以 2。代入上面的公式，我们做的就是：
 
 $$ \hat{V_g} = (V_0 + V_g)/2 $$
 
-In the code below, we are avoiding for loops or apply family functions
-by using vectorized operations. The code below samples gene expression values from a hypothetical distribution. Since all the values come from the same distribution, we do not expect differences between groups. We then calculate moderated and unmoderated t-test statistics and plot the P-value distributions for tests. The results are shown in Figure \@ref(fig:modTtestChp3).
-```{r modTtestChp3, out.width='60%',fig.width=8,fig.cap="The distributions of P-values obtained by t-tests and moderated t-tests"}
+在下面的代码中，我们通过向量化运算避免了 for 循环或 apply 家族函数。代码从假想的分布中抽取基因表达值。由于所有取值都来自同一分布，我们不预期组间差异。然后我们计算收缩与未收缩的 t 检验统计量，并绘制检验的 P 值分布。结果见图\@ref(fig:modTtestChp3)。
+```{r modTtestChp3, out.width='60%',fig.width=8,fig.cap="t 检验与收缩 t 检验得到的 P 值分布"}
 set.seed(100)
 
-#sample data matrix from normal distribution
+# 从正态分布抽样数据矩阵
 
 gset=rnorm(3000,mean=200,sd=70)
 data=matrix(gset,ncol=6)
 
-# set groups
+# 设置分组
 group1=1:3
 group2=4:6
 n1=3
 n2=3
 dx=rowMeans(data[,group1])-rowMeans(data[,group2])
-  
+
 require(matrixStats)
 
-# get the estimate of pooled variance 
-stderr = sqrt( (rowVars(data[,group1])*(n1-1) + 
+# 求合并方差的估计
+stderr = sqrt( (rowVars(data[,group1])*(n1-1) +
        rowVars(data[,group2])*(n2-1)) / (n1+n2-2) * ( 1/n1 + 1/n2 ))
 
-# do the shrinking towards median
-mod.stderr = (stderr + median(stderr)) / 2 # moderation in variation
+# 向中位数收缩
+mod.stderr = (stderr + median(stderr)) / 2 # 变异的收缩（moderation）
 
-# estimate t statistic with moderated variance
+# 用收缩后的方差估计 t 统计量
 t.mod <- dx / mod.stderr
 
-# calculate P-value of rejecting null 
+# 计算拒绝零假设的 P 值
 p.mod = 2*pt( -abs(t.mod), n1+n2-2 )
 
-# estimate t statistic without moderated variance
+# 不用收缩方差估计 t 统计量
 t = dx / stderr
 
-# calculate P-value of rejecting null 
+# 计算拒绝零假设的 P 值
 p = 2*pt( -abs(t), n1+n2-2 )
 
 par(mfrow=c(1,2))
@@ -792,56 +482,42 @@ mtext(paste("signifcant tests:",sum(p.mod<0.05))  )
 
 ```{block2, note-text3, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- Basic statistical concepts  
-    - "Cartoon guide to statistics" by Gonick & Smith [@gonick2005cartoon]. Provides central concepts depicted as cartoons in a funny but clear and accurate manner.
-    - "OpenIntro Statistics" [@diez2015openintro] (Free e-book http://openintro.org). This book provides fundamental statistical concepts in a clear and easy way. It includes R code.
-- Hands-on statistics recipes with R
-    - "The R book" [@crawley2012r]. This is the main R book for anyone interested in statistical concepts and their application in R. It requires some background in statistics since the main focus is applications in R.
-- Moderated tests
-    - Comparison of moderated tests for differential expression [@de2010benchmark] http://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-11-17
-    - Limma method developed for testing differential expression between genes using a moderated test [@smyth2004linear] http://www.statsci.org/smyth/pubs/ebayes.pdf
+- 基础统计概念
+    - Gonick & Smith 的《Cartoon guide to statistics》[@gonick2005cartoon]。以漫画形式有趣而清晰、准确地呈现核心概念。
+    - 《OpenIntro Statistics》[@diez2015openintro]（免费电子书 http://openintro.org ）。这本书以清晰易懂的方式提供基础统计概念，并附有 R 代码。
+- 用 R 动手做统计
+    - 《The R book》[@crawley2012r]。对任何对统计概念及其在 R 中的应用感兴趣的人来说，这是主要的 R 书籍。它要求一定的统计学背景，因为其重点是 R 中的应用。
+- 收缩检验
+    - 差异表达收缩检验的比较 [@de2010benchmark] http://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-11-17
+    - 使用收缩检验检验基因间差异表达的 Limma 方法 [@smyth2004linear] http://www.statsci.org/smyth/pubs/ebayes.pdf
 
 ```
 
 
 
-## Relationship between variables: Linear models and correlation
-In genomics, we would often need to measure or model the relationship between 
-variables. We might want to know about expression of a particular gene in liver 
-in relation to the dosage of a drug that patient receives. Or, we may want to know 
-DNA methylation of a certain locus in the genome in relation to the age of the sample donor. Or, we might be interested in the relationship between histone
-modifications and gene expression\index{histone modification}. Is there a linear relationship, the more \index{gene expression}
-histone modification the more the gene is expressed ? 
+## 变量之间的关系：线性模型与相关 {#relationship-between-variables-linear-models-and-correlation}
+在基因组学中，我们经常需要测量或建模变量之间的关系。我们可能想知道患者肝脏中某个特定基因的表达与其接受的药物剂量之间的关系；或者想知道基因组中某一位点的 DNA 甲基化与样本供体年龄之间的关系；又或者，我们可能对组蛋白修饰
+与基因表达 \index{histone modification}之间的关系感兴趣\index{gene expression}。是否存在线性关系——组蛋白修饰越多，基因表达越高？
 
-In these
-situations and many more, linear regression or linear models can be used to \index{linear regression}
-model the relationship with a "dependent" or "response" variable (expression or 
-methylation
-in the above examples) and one or more "independent" or "explanatory" variables (age, drug dosage or histone modification in the above examples). Our simple linear model has the 
-following components. 
+在这些
+以及许多其他情况下，线性回归或线性模型可以用来 \index{linear regression}对"因变量"或"响应变量"（上面例子中的表达或甲基化
+）与一个或多个"自变量"或"解释变量"（上面例子中的年龄、药物剂量或组蛋白修饰）之间的关系建模。我们的简单线性模型由以下部分组成。
 
-$$  Y= \beta_0+\beta_1X + \epsilon $$ 
+$$  Y= \beta_0+\beta_1X + \epsilon $$
 
 
- In the equation above, $Y$ is the response variable and $X$ is the explanatory 
- variable. $\epsilon$ is the mean-zero error term. Since the line fit will not 
- be able to precisely predict the $Y$ values, there will be some error associated
- with each prediction when we compare it to the original $Y$ values. This error
- is captured in the $\epsilon$ term. We can alternatively write the model as 
- follows to emphasize that the model approximates $Y$, in this case notice that we removed the $\epsilon$ term: $Y \sim \beta_0+\beta_1X$.
- 
- 
- The plot below in Figure \@ref(fig:histoneLmChp3) shows the relationship between
- histone modification (trimethylated forms of histone H3 at lysine 4, aka H3K4me3)
- and gene expression for 100 genes. The blue line is our model with estimated
- coefficients ($\hat{y}=\hat{\beta}_0 + \hat{\beta}_1X$, where $\hat{\beta}_0$
- and $\hat{\beta}_1$ are the estimated values of  $\beta_0$ and
- $\beta_1$, and $\hat{y}$ indicates the prediction). The red lines indicate the individual
- errors per data point, indicated as $\epsilon$ in the formula above. 
- 
-```{r histoneLmChp3,echo=FALSE,warning=FALSE,message=FALSE,error=FALSE,results='hide',out.width='60%',fig.cap="Relationship between histone modification score and gene expression. Increasing histone modification, H3K4me3, seems to be associated with increasing gene expression. Each dot is a gene"}
+ 在上面的方程中，$Y$ 是响应变量，$X$ 是解释变量
+。$\epsilon$ 是均值为零的误差项。由于拟合的直线不可能精确预测 $Y$ 值，当我们把预测值与原始 $Y$ 值比较时，每次预测都会带有一定的误差。这个误差由 $\epsilon$ 项刻画。我们也可以换一种写法来强调模型是对 $Y$ 的近似；此时注意我们删去了 $\epsilon$ 项：$Y \sim \beta_0+\beta_1X$。
+
+
+ 图\@ref(fig:histoneLmChp3)展示了组蛋白修饰（组蛋白 H3 第 4 位赖氨酸的三甲基化形式，即 H3K4me3）与 100 个基因的基因表达之间的关系。蓝线是我们的模型，带有估计的
+系数（$\hat{y}=\hat{\beta}_0 + \hat{\beta}_1X$，其中 $\hat{\beta}_0$
+与 $\hat{\beta}_1$ 是 $\beta_0$ 与
+$\beta_1$ 的估计值，$\hat{y}$ 表示预测值）。红线表示每个数据点的个体误差，即上式中的 $\epsilon$。
+
+```{r histoneLmChp3,echo=FALSE,warning=FALSE,message=FALSE,error=FALSE,results='hide',out.width='60%',fig.cap="组蛋白修饰分值与基因表达的关系。组蛋白修饰 H3K4me3 的增加似乎与基因表达的增加相关。每个点是一个基因"}
 set.seed(31)
 x1 <- runif(100,10,200)
 
@@ -859,28 +535,23 @@ plot(x1,y,ylim=c(0,160),xlim=c(0,220),pch=20,
 mod1=lm(y~x1)
 abline(mod1,col="blue")
 
-# calculate residuals and predicted values
+# 计算残差与预测值
 res <- signif(residuals(mod1), 5)
-pre <- predict(mod1) # plot distances between points and the regression line
+pre <- predict(mod1) # 绘制数据点与回归线之间的距离线段
 segments(x1, y, x1, pre, col="red")
 
 
 
 ```
- 
-There could be more than one explanatory variable. We then simply add more $X$ 
-and $\beta$ to our model. If there are two explanatory variables our model
-will look like this:
- 
- $$  Y= \beta_0+\beta_1X_1 +\beta_2X_2 + \epsilon $$ 
- 
-In this case, we will be fitting a plane rather than a line. However, the fitting
-process which we will describe in the later sections will not change for our 
-gene expression problem. We can introduce one more histone modification, H3K27me3. We will then have a linear model with 2 explanatory variables and the 
-fitted plane will look like the one in Figure \@ref(fig:histoneLm2chp3). The gene expression values are shown
-as dots below and above the fitted plane. Linear regression and its extensions which make use of other distributions (generalized linear models) \index{generalized linear model} are central in computational genomics for statistical tests. We will see more of how regression is used in statistical hypothesis testing for computational genomics in Chapters \@ref(rnaseqanalysis) and  \@ref(bsseq).
 
-```{r histoneLm2chp3,echo=FALSE,out.width='65%',warning=FALSE,message=FALSE,fig.cap="Association of gene expression with H3K4me3 and H3K27me3 histone modifications."}
+解释变量可能不止一个。此时我们只需在模型中加入更多的 $X$
+与 $\beta$。如果有两个解释变量，我们的模型如下：
+
+ $$  Y= \beta_0+\beta_1X_1 +\beta_2X_2 + \epsilon $$
+
+这种情况下，我们拟合的是一个平面而非直线。不过，我们将在后面小节中描述的拟合过程对我们的基因表达问题并无不同。我们可以再引入一种组蛋白修饰 H3K27me3。于是我们得到一个有 2 个解释变量的线性模型，拟合出的平面见图\@ref(fig:histoneLm2chp3)。基因表达值以拟合平面上方与下方的点表示。线性回归及其利用其他分布的扩展（广义线性模型）\index{generalized linear model}是计算基因组学统计检验的核心。我们将在第\@ref(rnaseqanalysis)章和第\@ref(bsseq)章看到更多关于回归如何用于计算基因组学统计假设检验的内容。
+
+```{r histoneLm2chp3,echo=FALSE,out.width='65%',warning=FALSE,message=FALSE,fig.cap="基因表达与 H3K4me3、H3K27me3 组蛋白修饰的关联。"}
 set.seed(32)
 x2 <- runif(100,10,200)
 
@@ -896,46 +567,41 @@ library(plot3D)
 
 mod1=lm(y2~x1+x2)
 
-# predict on x-y grid, for surface
+# 在 x-y 网格上做预测，用于绘制曲面
 x1.pred <- seq(min(x1), max(x1), length.out = 30)
 x2.pred <- seq(min(x2), max(x2), length.out = 30)
-xy <- expand.grid(x1 = x1.pred, 
+xy <- expand.grid(x1 = x1.pred,
                   x2= x2.pred)
- 
-y.pred <- matrix (nrow = 30, ncol = 30, 
+
+y.pred <- matrix (nrow = 30, ncol = 30,
   data = predict(mod1, newdata = data.frame(xy), interval = "prediction"))
- 
-# predicted z-values, fitted points for droplines to surface
-fitpoints <- predict(mod1) 
- 
+
+# 预测的 z 值，用于绘制到曲面的垂线的拟合点
+fitpoints <- predict(mod1)
+
 scatter3D(z = y2, x = x1, y = x2, pch = 19, cex = 0.4,colvar=sign(residuals(mod1)),
-          col = c("magenta","red"), 
+          col = c("magenta","red"),
       theta = 20, phi = 40, ticktype = "simple", bty= "g",
-      xlab = "H3K4me3", ylab = "H3K27me3", 
+      xlab = "H3K4me3", ylab = "H3K27me3",
       zlab ="Gene exp." ,r=sqrt(5),
-      surf = list(x = x1.pred, y = x2.pred, z = y.pred, 
+      surf = list(x = x1.pred, y = x2.pred, z = y.pred,
                   facets = NA, fit = fitpoints,col="blue"),
       colkey = FALSE)
 
 
 ```
- 
 
- 
 
-#### Matrix notation for linear models
-We can naturally have more explanatory variables than just two. The formula 
-below has $n$ explanatory variables.
- 
+
+
+#### 线性模型的矩阵记法 {#matrix-notation-for-linear-models}
+我们自然会拥有多于两个的解释变量。下面的公式有 $n$ 个解释变量。
+
  $$Y= \beta_0+\beta_1X_1+\beta_2X_2 +  \beta_3X_3 + .. + \beta_nX_n +\epsilon$$
 
-If there are many variables, it would be easier
-to write the model in matrix notation. The matrix form of linear model with
-two explanatory variables will look like the one 
-below. The first matrix would be our data matrix. This contains our explanatory 
-variables and a column of 1s. The second term is a column vector of $\beta$ 
-values. We also add a vector of error terms, $\epsilon$s, to the matrix multiplication.
- 
+如果变量很多，用矩阵记法书写模型会更容易。含两个解释变量的线性模型的矩阵形式如下。第一个矩阵就是我们的数据矩阵，它包含我们的解释变量和一列 1。第二项是由 $\beta$
+值构成的列向量。我们还要在矩阵乘法中加入由误差项 $\epsilon$ 构成的向量。
+
 $$
  \mathbf{Y} = \left[\begin{array}{rrr}
 1 & X_{1,1} & X_{1,2} \\
@@ -947,85 +613,68 @@ $$
 \left[\begin{array}{rrr}
 \beta_0 \\
 \beta_1 \\
-\beta_2 
+\beta_2
 \end{array}\right]
-% 
+%
 +
 \left[\begin{array}{rrr}
 \epsilon_1 \\
-\epsilon_2 \\ 
-\epsilon_3 \\ 
+\epsilon_2 \\
+\epsilon_3 \\
 \epsilon_4
 \end{array}\right]
 $$
- 
-The multiplication of the data matrix and $\beta$ vector and addition of the
-error terms simply results in the following set of equations per data point:
+
+数据矩阵与 $\beta$ 向量的乘积再加上误差项，就得到每个数据点对应的一组方程：
 
 $$
 \begin{aligned}
 Y_1= \beta_0+\beta_1X_{1,1}+\beta_2X_{1,2} +\epsilon_1 \\
 Y_2= \beta_0+\beta_1X_{2,1}+\beta_2X_{2,2} +\epsilon_2 \\
 Y_3= \beta_0+\beta_1X_{3,1}+\beta_2X_{3,2} +\epsilon_3 \\
-Y_4= \beta_0+\beta_1X_{4,1}+\beta_2X_{4,2} +\epsilon_4 
+Y_4= \beta_0+\beta_1X_{4,1}+\beta_2X_{4,2} +\epsilon_4
 \end{aligned}
 $$
 
 
-This expression involving the multiplication of the data matrix, the
-$\beta$ vector and vector of error terms ($\epsilon$) 
-could be simply written as follows.
+这个涉及数据矩阵、$\beta$ 向量与误差项向量（$\epsilon$）乘法的表达式，可以简单地写成如下形式。
 
 $$Y=X\beta + \epsilon$$
 
-In the equation, above $Y$ is the vector of response variables, $X$ is the
-data matrix, and $\beta$ is the vector of coefficients.
-This notation is more concise and often used in scientific papers. However, this
-also means you need some understanding of linear algebra to follow the math 
-laid out in such resources. 
- 
- 
-### How to fit a line
-At this point a major question is left unanswered: How did we fit this line?
-We basically need to define $\beta$ values in a structured way.
-There are multiple ways of understanding how
-to do this, all of which converge to the same 
-end point. We will describe them one by one.
+在上面的方程中，$Y$ 是响应变量构成的向量，$X$ 是
+数据矩阵，$\beta$ 是系数构成的向量。
+这种记法更简洁，在科学论文中经常使用。不过，这也意味着你需要一些线性代数知识，才能读懂这类资料中的数学推导。
 
-#### The cost or loss function approach
-This is the first approach and in my opinion is easiest to understand. \index{cost function}
-We try to optimize a function, often called the "cost function" or "loss function". \index{loss function}
-The cost function
-is the sum of squared differences between the predicted $\hat{Y}$ values from our model
-and the original $Y$ values. The optimization procedure tries to find $\beta$ values \index{optimization}
-that minimize this difference between the reality and predicted values.
- 
+
+### 如何拟合一条直线 {#how-to-fit-a-line}
+至此还有一个重大问题没有回答：我们是如何拟合这条直线的？
+我们基本上需要以某种结构化的方式定义 $\beta$ 值。
+理解如何做到这一点有多种途径，它们殊途同归。我们将逐一介绍。
+
+#### 代价函数（损失函数）方法 {#the-cost-or-loss-function-approach}
+这是第一种方法，在我看来也是最容易理解的。\index{cost function}
+我们尝试优化一个函数，它通常被称为"代价函数"（cost function）或"损失函数"（loss function）。\index{loss function}
+代价函数
+是模型预测的 $\hat{Y}$ 值与原始 $Y$ 值之间差的平方和。优化过程试图找到能使现实与预测值之间这一差异 \index{optimization}最小的 $\beta$ 值。
+
  $$min \sum{(y_i-(\beta_0+\beta_1x_i))^2}$$
 
-Note that this is related to the error term, $\epsilon$, we already mentioned
-above. We are trying to minimize the squared sum of $\epsilon_i$ for each data
-point. We can do this minimization by a bit of calculus. 
-The rough algorithm is as follows:
+注意，这与我们上面已经提到的误差项 $\epsilon$ 有关。我们要做的就是最小化每个数据点的 $\epsilon_i$ 平方和。我们可以用一点微积分来完成这个最小化。
+粗略的算法如下：
 
-1. Pick a random starting point, random $\beta$ values.
-2. Take the partial derivatives of the cost function to see which direction is
-  the way to go in the cost function.
-3. Take a step toward the direction that minimizes the cost function.
-    - Step size is a parameter to choose, there are many variants.
-4. Repeat step 2,3 until convergence.
+1. 选择一个随机起点，即随机的 $\beta$ 值。
+2. 对代价函数求偏导数，看朝哪个方向走才能降低代价函数。
+3. 向使代价函数最小的方向迈出一步。
+    - 步长是一个需要选择的参数，有多种变体。
+4. 重复步骤 2、3，直至收敛。
 
-This is the basis of the "gradient descent" algorithm.\index{gradient descent} With the help of partial 
-derivatives we define a "gradient" on the cost function and follow that through
-multiple iterations until convergence, meaning until the results do not 
-improve defined by a margin. The algorithm usually converges to optimum $\beta$
-values. In Figure \@ref(fig:3dcostfunc), we show the cost function over various $\beta_0$ and $\beta_1$
-values for the histone modification and gene expression data set. The algorithm
-will pick a point on this graph and traverse it incrementally based on the 
-derivatives and converge to the bottom of the cost function "well". Such optimization methods are the core of machine learning methods we will cover later in Chapters \@ref(unsupervisedLearning) and
-\@ref(supervisedLearning).
+这就是"梯度下降"（gradient descent）算法的基础。\index{gradient descent}借助偏导数，我们在代价函数上定义出一个"梯度"，并沿它迭代多次，直到收敛——即直到结果在给定的容差内不再改善。该算法通常收敛到最优的 $\beta$
+值。在图\@ref(fig:3dcostfunc)中，我们展示了组蛋白修饰与基因表达数据集在不同的 $\beta_0$ 与 $\beta_1$
+取值上的代价函数。算法会在这个图上选一个点，并基于导数逐步移动，收敛到代价函数"谷底"。这类优化方法是我们将在第\@ref(unsupervisedLearning)章和第
+\@ref(supervisedLearning)章介绍的机器学习方法的核心。
 
 
-```{r 3dcostfunc,fig.height=4,echo=FALSE,warning=FALSE,message=FALSE,fig.cap="Cost function landscape for linear regression with changing beta values. The optimization process tries to find the lowest point in this landscape by implementing a strategy for updating beta values toward the lowest point in the landscape."}
+```{r 3dcostfunc,fig.height=4,echo=FALSE,warning=FALSE,message=FALSE,fig.cap="线性回归在 beta 值变化下的代价函数地形。优化过程通过实施向地形最低点更新 beta 值的策略，试图找到地形中的最低点。"}
 
 require(plot3D)
 
@@ -1036,14 +685,14 @@ costfun<-function(b0,b1,x,y){
 b0=seq(15,35,l=200)
 b1=seq(0.1,0.8,l=200)
 M=mesh(b0,b1)
-e=mapply(costfun,b0=M$x,b1=M$y, 
+e=mapply(costfun,b0=M$x,b1=M$y,
          MoreArgs=list(x=x1,y=y))
 
-e2=mapply(costfun,b0=b0, 
-         MoreArgs=list(b1=0.45,x=x1,y=y))     
+e2=mapply(costfun,b0=b0,
+         MoreArgs=list(b1=0.45,x=x1,y=y))
 
-e3=mapply(costfun,b1=b1, 
-         MoreArgs=list(b0=23,x=x1,y=y)) 
+e3=mapply(costfun,b1=b1,
+         MoreArgs=list(b0=23,x=x1,y=y))
 
 #scatter3Drgl(z = e, x = M$x, y = M$y, pch = 19, cex = 0.4,
 #      theta = 50, phi = 20, ticktype = "detailed", bty= "g",
@@ -1066,52 +715,33 @@ par(mfrow=c(1,1))
 
 
 
-#### Not cost function but maximum likelihood function
-We can also think of this problem from a more statistical point of view. In \index{maximum likelihood estimation}
-essence, we are looking for best statistical parameters, in this 
-case $\beta$ values, for our model that are most likely to produce such a 
-scatter of data points given the explanatory variables. This is called the
-"maximum likelihood" approach. The approach assumes that a given response variable $y_i$ follows a normal distribution with mean $\beta_0+\beta_1x_i$ and \index{variance} variance $s^2$. Therefore the probability of observing any given $y_i$ value is dependent on the $\beta_0$ and  $\beta_1$ values. Since $x_i$, the explanatory variable, is fixed within our data set, we can maximize the probability of observing any given $y_i$ by varying  $\beta_0$ and  $\beta_1$ values. The trick is to find $\beta_0$ and  $\beta_1$ values that maximizes the probability of observing all the response variables in the dataset given the explanatory variables. The probability of observing a response variable $y_i$ with assumptions we described above is shown below. Note that this assumes variance is constant and $s^2=\frac{\sum{\epsilon_i}}{n-2}$ is an unbiased estimation for population variance, $\sigma^2$.\index{variance}
+#### 不是代价函数，而是极大似然函数 {#not-cost-function-but-maximum-likelihood-function}
+我们也可以从更统计的角度思考这个问题。\index{maximum likelihood estimation}本质上，我们寻找的是对模型而言最有可能产生（在给定解释变量的情况下）这样的数据点散布的最佳统计参数——本例中即 $\beta$ 值。这被称为
+"极大似然"（maximum likelihood）方法。该方法假设给定的响应变量 $y_i$ 服从均值为 $\beta_0+\beta_1x_i$、\index{variance}方差为 $s^2$ 的正态分布。因此，观察到任一给定 $y_i$ 值的概率依赖于 $\beta_0$ 与 $\beta_1$ 的取值。由于 $x_i$（解释变量）在数据集内是固定的，我们可以通过变动 $\beta_0$ 与 $\beta_1$ 的值来最大化观察到任一给定 $y_i$ 的概率。诀窍在于找到这样的 $\beta_0$ 与 $\beta_1$：它们能在给定解释变量的条件下，最大化观察到数据集中所有响应变量的概率。在上述假设下，观察到响应变量 $y_i$ 的概率如下所示。注意，这里假设方差恒定，且 $s^2=\frac{\sum{\epsilon_i}}{n-2}$ 是总体方差 $\sigma^2$ 的无偏估计。\index{variance}
 
  $$P(y_{i})=\frac{1}{s\sqrt{2\pi} }e^{-\frac{1}{2}\left(\frac{y_i-(\beta_0 + \beta_1x_i)}{s}\right)^2}$$
- 
-Following from the probability equation above, the likelihood function (shown as $L$ below) for 
-linear regression is \index{linear regression} multiplication of $P(y_{i})$ for all data points.
+
+顺着上面的概率式，线性回归的似然函数（下面记作 $L$）\index{linear regression}是所有数据点的 $P(y_{i})$ 的乘积。
 
 $$L=P(y_1)P(y_2)P(y_3)..P(y_n)=\prod\limits_{i=1}^n{P_i}$$
 
-This can be simplified to the following equation by some algebra, assumption of normal distribution, and taking logs (since it is 
-easier to add than multiply).
+通过一些代数变形、正态分布假设以及取对数（因为加法比乘法容易），它可以简化为下面的方程。
 
 $$ln(L) = -nln(s\sqrt{2\pi}) - \frac{1}{2s^2} \sum\limits_{i=1}^n{(y_i-(\beta_0 + \beta_1x_i))^2} $$
 
-As you can see, the right part of the function is the negative of the cost function
-defined above. If we wanted to optimize this function we would need to take the derivative of
-the function with respect to the $\beta$ parameters. That means we can ignore the 
-first part since there are no $\beta$ terms there. This simply reduces to the 
-negative of the cost function. Hence, this approach produces exactly the same 
-result as the cost function approach. The difference is that we defined our 
-problem
-within the domain of statistics. This particular function has still to be optimized. This can be done with some calculus without the need for an 
-iterative approach. 
+如你所见，函数的右半部分正是上面定义的代价函数的负数。如果我们想优化这个函数，就需要对它关于 $\beta$ 参数求导。这意味着我们可以忽略第一部分，因为那里没有 $\beta$ 项。于是它就简单地化归为代价函数的负数。因此，这一方法与代价函数方法得到的结果完全相同。区别在于我们把问题
+定义在了统计学的领域之内。这个特定函数仍然需要被优化；这可以通过一些微积分完成，无需迭代方法。
 
-The maximum likelihood approach also opens up other possibilities for regression. For the case above, we assumed that the points around the mean are distributed by normal distribution. However, there are other cases where this assumption may not hold. For example, for the count data the mean and variance relationship is not constant; the higher the mean counts, the higher the variance. In these cases, the regression framework with maximum likelihood estimation can still be used. We simply change the underlying assumptions about the distribution and calculate the likelihood with a new distribution in mind,
-and maximize the parameters for that likelihood. This gives way to "generalized linear model"\index{generalized linear model} approach where errors for the response variables can have other distributions than normal distribution. We will see examples of these generalized linear models in Chapter \@ref(rnaseqanalysis) and \@ref(bsseq).
+极大似然方法还为回归打开了其他可能性。在上面的情形中，我们假设均值周围的点服从正态分布。然而，在其他一些情况中这一假设可能不成立。例如，对计数数据而言，均值与方差的关系不是恒定的：均值计数越高，方差越大。在这些情况下，带极大似然估计的回归框架仍然可用。我们只需改变关于分布的底层假设，用新的分布计算似然，并为该似然最大化参数。这就通向"广义线性模型"\index{generalized linear model}方法：响应变量的误差可以服从正态分布以外的其他分布。我们将在第\@ref(rnaseqanalysis)章和第\@ref(bsseq)章看到这些广义线性模型的例子。
 
 
 
 
-#### Linear algebra and closed-form solution to linear regression
-The last approach we will describe is the minimization process using linear \index{linear regression}
-algebra. If you find this concept challenging, feel free to skip it, but scientific publications and other books frequently use matrix notation and linear algebra to define and solve regression problems. In this case, we do not use an iterative approach. Instead, we will
-minimize the cost function by explicitly taking its derivatives with respect to 
-$\beta$'s and setting them to zero. This is doable by employing linear algebra 
-and matrix calculus. This approach is also called "ordinary least squares". We \index{ordinary least squares regression}
-will not 
-show the whole derivation here, but the following expression
-is what we are trying to minimize in matrix notation, which is basically a
-different notation of the same minimization problem defined above. Remember
-$\epsilon_i=Y_i-(\beta_0+\beta_1x_i)$
+#### 线性代数与线性回归的闭式解 {#linear-algebra-and-closed-form-solution-to-linear-regression}
+我们要介绍的最后一个方法是使用线性 \index{linear regression}代数的最小化过程。如果你觉得这个概念有难度，尽管跳过它；但科学出版物和其他书籍经常使用矩阵记法和线性代数来定义并求解回归问题。这种情况下，我们不使用迭代方法，而是通过对代价函数关于
+$\beta$ 求显式导数并令其为零来最小化代价函数。这可以借助线性代数
+与矩阵微积分完成。该方法也被称为"普通最小二乘"（ordinary least squares）。我们 \index{ordinary least squares regression}不会
+在这里展示全部推导，但下面的表达式就是我们在矩阵记法下试图最小化的目标，它基本上就是上面定义的同一最小化问题的另一种记法。记住 $\epsilon_i=Y_i-(\beta_0+\beta_1x_i)$
 
 $$
 \begin{aligned}
@@ -1119,82 +749,65 @@ $$
 =Y^T{Y}-2{\beta}^T{Y}+{\beta}^TX^TX{\beta}
 \end{aligned}
 $$
-After rearranging the terms, we take the derivative of $\epsilon^T\epsilon$ 
-with respect to $\beta$, and equalize that to zero. We then arrive at 
-the following for estimated $\beta$ values, $\hat{\beta}$:
+重新整理各项后，我们对 $\epsilon^T\epsilon$ 关于 $\beta$ 求导，并令其为零。于是我们得到估计的 $\beta$ 值 $\hat{\beta}$：
 
 $$\hat{\beta}=(X^TX)^{-1}X^TY$$
 
 
-This requires you to calculate the inverse of the $X^TX$ term, which could 
-be slow for large matrices. Using an iterative approach over the cost function 
-derivatives will be faster for larger problems.
-The linear algebra notation is something you will see in the papers 
-or other resources often. If you input the data matrix X and solve the $(X^TX)^{-1}$
-, 
-you get the following values for $\beta_0$ and $\beta_1$ for simple regression \index{linear regression}. However, we should note that this simple linear regression case can easily 
-be solved algebraically without the need for matrix operations. This can be done
-by taking the derivative of $\sum{(y_i-(\beta_0+\beta_1x_i))^2}$ with respect to
-$\beta_1$, rearranging the terms and equalizing the derivative to zero.
+这要求你计算 $X^TX$ 项的逆，对大矩阵来说可能很慢。对更大的问题，沿代价函数导数的迭代方法会更快。
+线性代数记法是你在论文或其他资料中经常能看到的东西。如果你输入数据矩阵 X 并求解 $(X^TX)^{-1}$
+，就会得到简单回归中 $\beta_0$ 与 $\beta_1$ 的如下取值 \index{linear regression}。不过我们应当注意，这个简单线性回归的情形完全可以不用矩阵运算、只用代数方法求解：只需对 $\sum{(y_i-(\beta_0+\beta_1x_i))^2}$ 关于
+$\beta_1$ 求导，重新整理各项并令导数为零即可。
 
-$$\hat{\beta_1}=\frac{\sum{(x_i-\overline{X})(y_i-\overline{Y})}}{ \sum{(x_i-\overline{X})^2} }$$ 
+$$\hat{\beta_1}=\frac{\sum{(x_i-\overline{X})(y_i-\overline{Y})}}{ \sum{(x_i-\overline{X})^2} }$$
 $$\hat{\beta_0}=\overline{Y}-\hat{\beta_1}\overline{X}$$
 
 
-#### Fitting lines in R
-After all this theory, you will be surprised how easy it is to fit lines in R.
-This is achieved just by the `lm()` function, which stands for linear models. Let's do this
-for a simulated data set and plot the fit. The first step is to simulate the 
-data. We will decide on $\beta_0$ and $\beta_1$ values. Then we will decide
-on the variance parameter, $\sigma$, to be used in simulation of error terms,\index{variance}
-$\epsilon$. We will first find $Y$ values, just using the linear equation
-$Y=\beta0+\beta_1X$, for 
-a set of $X$ values. Then, we will add the error terms to get our simulated values.
+#### 在 R 中拟合直线 {#fitting-lines-in-r}
+讲了这么多理论之后，你会惊讶于在 R 中拟合直线是多么容易。只需 `lm()` 函数即可实现，lm 代表线性模型（linear models）。让我们对一个模拟数据集这样做并绘制拟合结果。第一步是模拟
+数据。我们先确定 $\beta_0$ 与 $\beta_1$ 的值。然后确定用于模拟误差项 \index{variance}$\epsilon$
+ 的方差参数 $\sigma$。我们先只用线性方程
+$Y=\beta0+\beta_1X$ 求出一组 $X$ 取值对应的 $Y$ 值。然后加上误差项，得到模拟值。
 ```{r getFittinLineData}
-# set random number seed, so that the random numbers from the text
-# is the same when you run the code.
+# 设置随机数种子，这样你运行代码时得到的随机数
+# 与正文中的相同。
 set.seed(32)
 
-# get 50 X values between 1 and 100
+# 在 1 到 100 之间取 50 个 X 值
 x = runif(50,1,100)
 
-# set b0,b1 and variance (sigma)
+# 设置 b0、b1 和方差（sigma）
 b0 = 10
 b1 = 2
 sigma = 20
-# simulate error terms from normal distribution
+# 从正态分布模拟误差项
 eps = rnorm(50,0,sigma)
-# get y values from the linear equation and addition of error terms
+# 由线性方程加误差项得到 y 值
 y = b0 + b1*x+ eps
 
 
 ```
-Now let us fit a line using the `lm()` function. The function requires a formula, and
-optionally a data frame. We need to pass the following expression within the
-`lm()` function, `y~x`, where `y` is the simulated $Y$ values and `x` is the explanatory variables $X$. We will then use the `abline()` function to draw the fit. The resulting plot is shown in Figure \@ref(fig:geneExpLinearModel).
-```{r geneExpLinearModel,out.width='60%',fig.cap="Gene expression and histone modification score modeled by linear regression."}
+现在让我们用 `lm()` 函数拟合一条直线。该函数需要一个公式，以及
+可选的数据框。我们需要在
+`lm()` 函数中传入表达式 `y~x`，其中 `y` 是模拟的 $Y$ 值，`x` 是解释变量 $X$。然后我们用 `abline()` 函数画出拟合线。得到的图形见图\@ref(fig:geneExpLinearModel)。
+```{r geneExpLinearModel,out.width='60%',fig.cap="用线性回归建模基因表达与组蛋白修饰分值。"}
 mod1=lm(y~x)
 
-# plot the data points
+# 绘制数据点
 plot(x,y,pch=20,
      ylab="Gene Expression",xlab="Histone modification score")
-# plot the linear fit
+# 绘制线性拟合线
 abline(mod1,col="blue")
 ```
 
 
-### How to estimate the error of the coefficients  
-Since we are using a sample to estimate the coefficients, they are
-not exact; with every random sample they will vary. In Figure \@ref(fig:regCoeffRandomSamples), we
-take multiple samples from the population and fit lines to each 
-sample; with each sample the lines slightly change. We are overlaying the
-points and the lines for each sample on top of the other samples. When we take 200 samples and fit lines for each of them, the line fits are 
-variable. And,
-we get a normal-like distribution of $\beta$ values with a defined mean \index{linear regression}
-and standard deviation, which is called standard error of the
-coefficients.
+### 如何估计系数的误差 {#how-to-estimate-the-error-of-the-coefficients}
+由于我们是在用样本估计系数，系数并不精确；每换一个随机样本它们就会变化。在图\@ref(fig:regCoeffRandomSamples)中，我们从总体中抽取多个样本并对每个
+样本拟合直线；每换一个样本，直线都会略有变化。我们把每个样本的点与线叠画在其他样本之上。当我们取 200 个样本并对每个样本拟合直线时，各条拟合线是变异的。而且，
+我们得到 $\beta$ 值的一个近似正态分布，它有确定的均值 \index{linear regression}
+与标准差——后者被称为系数的标准误（standard error）。
 
-```{r regCoeffRandomSamples,message=FALSE,warning=FALSE,echo=FALSE,fig.cap="Regression coefficients vary with every random sample. The figure illustrates the variability of regression coefficients when regression is done using a sample of data points. Histograms depict this variability for $b_0$ and $b_1$ coefficients."}
+```{r regCoeffRandomSamples,message=FALSE,warning=FALSE,echo=FALSE,fig.cap="回归系数随每个随机样本而变化。该图展示了用数据点样本做回归时回归系数的变异。直方图描绘了 $b_0$ 与 $b_1$ 系数的这种变异。"}
 set.seed(31)
 b0 <- 17
 b1 <- 0.5
@@ -1261,13 +874,8 @@ hist(b1s,breaks=10,xlab=expression(beta[1]),
 
 ```
 
-Normally, we will not have access to the population to do repeated sampling, 
-model fitting, and estimation of the standard error for the coefficients. But
-there is statistical theory that helps us infer the population properties from
-the sample. When we assume that error terms have constant variance and mean zero
-, we can model the uncertainty in the regression coefficients, $\beta$s. 
-The estimates for standard errors of $\beta$s for simple regression are as \index{linear regression}
-follows and shown without derivation.
+通常，我们接触不到总体，也就无法做重复抽样、模型拟合和系数标准误的估计。但有统计理论帮助我们从样本推断总体的性质。当我们假设误差项方差恒定且均值为零
+时，我们就可以对回归系数 $\beta$ 的不确定性建模。简单回归中 $\beta$ 的标准误估计 \index{linear regression}如下，不做推导地给出。
 
 $$
 \begin{aligned}
@@ -1277,145 +885,105 @@ SE(\hat{\beta_0})=s\sqrt{ \frac{1}{n} + \frac{\overline{X}^2}{\sum{(x_i-\overlin
 \end{aligned}
 $$
 
-Notice that that $SE(\beta_1)$ depends on the estimate of variance of
-residuals shown as $s$ or __Residual Standard Error (RSE)__.\index{variance} \index{residuals}
-Notice also the standard error depends on the spread of $X$. If $X$ values have more \index{Residual Standard Error (RSE)}
-variation, the standard error will be lower. This intuitively makes sense since if the 
-spread of $X$ is low, the regression line will be able to wiggle more 
-compared to a regression line that is fit to the same number of points but
-covers a greater range on the X-axis.
+注意 $SE(\beta_1)$ 依赖于以 $s$ 或 __残差标准误（Residual Standard Error，RSE）__表示的残差方差估计。\index{variance} \index{residuals}
+还要注意，标准误依赖于 $X$ 的散布。\index{Residual Standard Error (RSE)}如果 $X$ 取值的变异更大，标准误将更低。这直观上说得通：如果 $X$ 的散布很小，回归线就有更多"扭动"的空间；而拟合到同样数量的点、但覆盖 X 轴更大范围的回归线则没有这种余地。
 
 
-The standard error estimates can also be used to calculate confidence intervals and test
-hypotheses, since the following quantity, called t-score, approximately follows a
-t-distribution with $n-p$ degrees of freedom, where $n$ is the number
-of data points and $p$ is the number of coefficients estimated.
+标准误估计还可以用来计算置信区间和检验
+假设，因为下面这个被称为 t 分数（t-score）的量近似服从
+自由度为 $n-p$ 的 t 分布，其中 $n$ 是
+数据点个数，$p$ 是被估计系数的个数。
 
 $$ \frac{\hat{\beta_i}-\beta_test}{SE(\hat{\beta_i})}$$
 
-Often, we would like to test the null hypothesis if a coefficient is equal to
-zero or not. For simple regression, this could mean if there is a relationship
-between the explanatory variable and the response variable. We would calculate the 
-t-score as follows $\frac{\hat{\beta_i}-0}{SE(\hat{\beta_i})}$, and compare it
-to the t-distribution with $d.f.=n-p$ to get the p-value.
+我们经常想检验的零假设是某个系数是否等于
+零。对简单回归而言，这意味着检验解释变量与响应变量之间是否存在关系。我们如下计算 t 分数 $\frac{\hat{\beta_i}-0}{SE(\hat{\beta_i})}$，并将其
+与自由度为 $d.f.=n-p$ 的 t 分布比较以得到 p 值。
 
 
-We can also 
-calculate the uncertainty of the regression coefficients using confidence 
-intervals, the range of values that are likely to contain $\beta_i$. The 95% 
-confidence interval for $\hat{\beta_i}$  is 
-$\hat{\beta_i}$ ± $t_{0.975}SE(\hat{\beta_i})$.
-$t_{0.975}$ is the 97.5% percentile of 
-the t-distribution with $d.f. = n – p$.
+我们还可以用置信区间——可能包含 $\beta_i$ 的取值范围——来计算回归系数的不确定性。$\hat{\beta_i}$ 的 95%
+置信区间是
+$\hat{\beta_i}$ ± $t_{0.975}SE(\hat{\beta_i})$。
+$t_{0.975}$ 是自由度为 $d.f. = n – p$ 的
+t 分布的 97.5% 分位数。
 
 
-In R, the `summary()` function will test all the coefficients for the null hypothesis
-$\beta_i=0$. The function takes the model output obtained from the `lm()` 
-function. To demonstrate this, let us first get some data. The procedure below
-simulates data to be used in a regression setting and it is useful to examine \index{linear regression}
-what the linear model expects to model the data.
+在 R 中，`summary()` 函数会对所有系数检验零假设
+$\beta_i=0$。该函数接受由 `lm()`
+函数得到的模型输出。为了演示，我们先获取一些数据。下面的过程
+模拟用于回归设定的数据，考察线性模型期望建模的数据是什么样的会很有帮助。\index{linear regression}
 ```{r extraLinarModelDataGeneration,echo=FALSE,warning=FALSE,message=FALSE}
-# set random number seed, so that the random numbers from the text
-# is the same when you run the code.
+# 设置随机数种子，这样你运行代码时得到的随机数
+# 与正文中的相同。
 set.seed(32)
 
-# get 100 X values between 1 and 100
+# 取 100 个介于 1 和 100 之间的 X 值
 x = runif(100,10,200)
-# set b0,b1 and variance (sigma)
+# 设置 b0、b1 和方差（sigma）
 b0 = 17
 b1 = 0.5
 sigma = 30
-# simulate error terms from normal distribution
+# 从正态分布模拟误差项
 eps = rnorm(100,0,sigma)
-# get y values from the linear equation and addition of error terms
+# 由线性方程加误差项得到 y 值
 y = b0 + b1*x+ eps
 
 
 ```
 
-Since we have the data, we can build our model and call the `summary` function.
-We will then use the `confint()` function to get the confidence intervals on the 
-coefficients and the `coef()` function to pull out the estimated coefficients from
-the model.
+有了数据之后，我们就可以建立模型并调用 `summary` 函数。
+然后我们用 `confint()` 函数获取系数的置信区间，用 `coef()` 函数从
+模型中提取估计的系数。
 ```{r confintLM}
 mod1=lm(y~x)
 summary(mod1)
 
-# get confidence intervals 
+# 获取置信区间
 confint(mod1)
 
-# pull out coefficients from the model
+# 从模型中提取系数
 coef(mod1)
 ```
-The `summary()` function prints out an extensive list of values. 
-The "Coefficients" section has the estimates, their standard error, t score,
-and the p-value from the hypothesis test $H_0:\beta_i=0$. As you can see, the
-estimate we get for the coefficients and their standard errors are close to
-the ones we get from repeatedly sampling and getting a distribution of 
-coefficients. This is statistical inference at work, so we can estimate the 
-population properties within a certain error using just a sample.
+`summary()` 函数会打印出一大串数值。
+"Coefficients" 一节给出了估计值、它们的标准误、t 分数，
+以及假设检验 $H_0:\beta_i=0$ 的 p 值。可以看到，我们得到的系数估计及其标准误
+与通过反复抽样、得到系数分布的结果很接近。这就是统计推断在起作用：仅凭一个样本，我们就能在一定误差范围内估计
+总体的性质。
 
 
 
 
 
-### Accuracy of the model
-If you have observed the table output of the `summary()` function, you must have noticed there are some other outputs, such as "Residual standard error",
-"Multiple R-squared" and "F-statistic". These are metrics that are useful 
-for assessing the accuracy of the model. We will explain them one by one. 
 
-__RSE__ is simply the square-root of\index{Residual Standard Error (RSE)}
-the sum of squared error terms, divided by degrees of freedom, $n-p$. For the simple 
-linear regression case, degrees of freedom is $n-2$. Sum of the squares of the error terms is also
-called the __"Residual sum of squares"__, RSS. \index{Residual sum of squares (RSS)}So the RSE is 
-calculated as follows:
+
+### 模型的准确性 {#accuracy-of-the-model}
+如果你观察过 `summary()` 函数的表格输出，一定注意到还有一些其他输出，比如 "Residual standard error"、"Multiple R-squared" 和 "F-statistic"。这些都是评估模型准确性的有用指标。我们将逐一解释。
+
+__RSE__ 就是误差项平方和除以自由度 \index{Residual Standard Error (RSE)}$n-p$ 后的平方根。对简单
+线性回归而言，自由度为 $n-2$。误差项的平方和也被称为 __残差平方和（Residual sum of squares，RSS）__。\index{Residual sum of squares (RSS)}因此 RSE 的计算方式如下：
 
 $$ s=RSE=\sqrt{\frac{\sum{(y_i-\hat{Y_i})^2 }}{n-p}}=\sqrt{\frac{RSS}{n-p}}$$
 
-The RSE is a way of assessing the model fit. The larger the RSE the worse the 
-model is. However, this is an absolute measure in the units of $Y$ and we have nothing to 
-compare against. One idea is that we divide it by the RSS of a simpler model
-for comparative purposes. That simpler model is in this case is the model
-with the intercept, $\beta_0$. A very bad model will have close to zero 
-coefficients for explanatory variables, and the RSS of that model
-will be close to the RSS of the model with only the intercept. In such
-a model the intercept will be equal to $\overline{Y}$. As it turns out, the RSS of the model with 
-just the intercept is called the _"Total Sum of Squares" or TSS_. A good model will have a low $RSS/TSS$. The metric $R^2$ uses these quantities to calculate a score between 0 and 1, and the closer to 1, the better the model. Here is how 
-it is calculated:
+RSE 是评估模型拟合的一种方式。RSE 越大，模型越差。然而，这是一个以 $Y$ 为单位的绝对度量，我们没有可与之比较的参照。一个想法是，为了比较的目的，把它除以某个更简单模型的 RSS。这里的更简单模型是只含截距 $\beta_0$ 的模型。一个非常糟糕的模型对解释变量的系数接近于零，其 RSS 将接近只含截距模型的 RSS。在这样的
+模型中，截距将等于 $\overline{Y}$。事实证明，只含截距的模型的 RSS 被称为 _总平方和（Total Sum of Squares，TSS）_。好的模型会有较低的 $RSS/TSS$。指标 $R^2$ 利用这些量计算 0 到 1 之间的分值，越接近 1，模型越好。其计算方式如下：
 
 $$R^2=1-\frac{RSS}{TSS}=\frac{TSS-RSS}{TSS}=1-\frac{RSS}{TSS}$$
 
-The $TSS-RSS$ part of the formula is often referred to as "explained variability" in 
-the model. The bottom part is for "total variability". With this interpretation, the higher 
-the "explained variability", the better the model. For simple linear regression
-with one explanatory variable, the square root of $R^2$ is a quantity known
-as the absolute value of the correlation coefficient, which can be calculated for any pair of variables, not only 
-the
-response and the explanatory variables. _Correlation_ is the general measure of \index{correlation}
-linear
-relationship between two variables. One 
-of the most popular flavors of correlation is the Pearson correlation coefficient. Formally, it is the 
-_covariance_ of X and Y divided by multiplication of standard deviations of \index{covariance}
-X and Y. In R, it can be calculated with the `cor()` function.
+公式中的 $TSS-RSS$ 部分常被称为模型中的"已解释变异"。分母部分则是"总变异"。按这种解释，"已解释变异"越高，模型越好。对只有一个解释变量的简单线性回归而言，$R^2$ 的平方根是一个被称为相关系数绝对值的量；相关系数可以对任意一对变量计算，而不仅限于
+响应变量与解释变量。_相关（correlation）_是两个变量之间线性 \index{correlation}关系的一般性度量。相关最流行的形式之一是 Pearson 相关系数。形式上，它是 X 与 Y 的 _协方差（covariance）_除以 \index{covariance}X 与 Y 标准差的乘积。在 R 中，可以用 `cor()` 函数计算。
 
-$$ 
+$$
 r_{xy}=\frac{cov(X,Y)}{\sigma_x\sigma_y}
       =\frac{\sum\limits_{i=1}^n (x_i-\bar{x})(y_i-\bar{y})}
             {\sqrt{\sum\limits_{i=1}^n (x_i-\bar{x})^2 \sum\limits_{i=1}^n (y_i-\bar{y})^2}}
 $$
-In the equation above, $cov$ is the covariance; this is again a measure of 
-how much two variables change together, like correlation. If two variables \index{covariance}
-show similar behavior, they will usually have a positive covariance value. If they have opposite behavior, the covariance will have a negative value.
-However, these values are boundless. A normalized way of looking at
-covariance is to divide covariance by the multiplication of standard
-errors of X and Y. This bounds the values to -1 and 1, and as mentioned
-above, is called Pearson correlation coefficient. The values that change in a similar manner will have a positive coefficient, the values that change in \index{correlation}
-an opposite manner will have a negative coefficient, and pairs that do not have
-a linear relationship will have $0$ or near $0$ correlation. In 
-Figure \@ref(fig:CorCovar), we are showing $R^2$, the correlation 
-coefficient, and covariance for different scatter plots.
+在上面的方程中，$cov$ 是协方差；它同样是衡量两个变量共同变化程度的量，与相关类似。如果两个变量 \index{covariance}表现相似，它们通常有正的协方差值；如果它们的表现相反，协方差将为负值。
+不过，这些取值是无界的。考察协方差的一种标准化方式是把协方差除以
+X 与 Y 标准差的乘积。这把取值限定在 -1 与 1 之间；如上所述，它被称为 Pearson 相关系数。以相似方式变化的取值将有正的系数，以相反方式变化的 \index{correlation}取值将有负的系数，而不存在线性关系的变量对将有 $0$ 或接近 $0$ 的相关。在
+图\@ref(fig:CorCovar)中，我们展示了不同散点图的 $R^2$、相关
+系数和协方差。
 
-```{r CorCovar,fig.width=17,fig.height=5,out.width = "100%",echo=FALSE,warning=FALSE,message=FALSE, fig.cap="Correlation and covariance for different scatter plots."}
+```{r CorCovar,fig.width=17,fig.height=5,out.width = "100%",echo=FALSE,warning=FALSE,message=FALSE, fig.cap="不同散点图的相关与协方差。"}
 set.seed(31)
 x=runif(50,min=5,max=75)
 eps=rnorm(50,sd=50)
@@ -1449,67 +1017,45 @@ plot(x,y3,xlab="",xaxt="n",yaxt="n",col="cornflowerblue",pch=19,cex.main=1.5,
 bquote(R^2 == .(round(cor(x,y3)^2,2)) ~~ r == .(round(cor(x,y3),2)) ~~ Cov== .(cov(x,y3)) ) )
 ```
 
-For simple linear regression, correlation can be used to assess the model. However, this becomes useless as a measure of general accuracy
-if there is more than one explanatory variable as in multiple linear regression. In that case, $R^2$ is a measure 
-of accuracy for the model. Interestingly, the square of the 
-correlation of predicted values
-and original response variables ($(cor(Y,\hat{Y}))^2$ ) equals $R^2$ for \index{$R^2$}
-multiple linear regression.\index{linear regression}
+对简单线性回归而言，相关可以用来评估模型。但如果像多元线性回归那样有不止一个解释变量，它作为一般准确性度量的作用就失效了。此时，$R^2$ 是模型
+准确性的度量。有趣的是，预测值与原始响应变量的
+相关的平方（$(cor(Y,\hat{Y}))^2$ ）等于多元线性回归的 \index{$R^2$}$R^2$。\index{linear regression}
 
 
-The last accuracy measure, or the model fit in general we are going to explain is _F-statistic_. This is a quantity that depends on the RSS and TSS again. It can also answer one important question that other metrics cannot easily answer. That question is whether or not any of the explanatory
-variables have predictive value or in other words if all the explanatory variables are zero. We can write the null hypothesis as follows:
+我们要讲的最后一个准确性度量（或一般的模型拟合度量）是 _F 统计量（F-statistic）_。它同样是依赖于 RSS 与 TSS 的量。它还能回答一个其他指标不易回答的重要问题：解释变量中是否至少有一个具有预测价值——换句话说，是否所有解释变量都为零。我们可以把零假设写作：
 
-$$H_0: \beta_1=\beta_2=\beta_3=...=\beta_p=0 $$ 
+$$H_0: \beta_1=\beta_2=\beta_3=...=\beta_p=0 $$
 
-where the alternative is:
+备择假设为：
 
-$$H_1: \text{at least one } \beta_i \neq 0 $$ 
+$$H_1: \text{至少一个 } \beta_i \neq 0 $$
 
-Remember that $TSS-RSS$ is analogous to "explained variability" and the RSS is
-analogous to "unexplained variability". For the F-statistic, we divide explained variance by
-unexplained variance. Explained variance is just the $TSS-RSS$ divided 
-by degrees of freedom, and unexplained variance is the RSE.
-The ratio will follow the F-distribution
-with two parameters, the degrees of freedom for the explained variance and
-the degrees of freedom for the unexplained variance. The F-statistic for a linear model is calculated as follows.
+记住 $TSS-RSS$ 类比于"已解释变异"，RSS 类比于"未解释变异"。对 F 统计量，我们用已解释方差除以
+未解释方差。已解释方差就是 $TSS-RSS$ 除以
+自由度，未解释方差就是 RSE。
+该比值将服从有两个参数的 F 分布：已解释方差的自由度与
+未解释方差的自由度。线性模型的 F 统计量计算如下。
 
 $$F=\frac{(TSS-RSS)/(p-1)}{RSS/(n-p)}=\frac{(TSS-RSS)/(p-1)}{RSE} \sim F(p-1,n-p)$$
 
-If the variances are the same, the ratio will be 1, and when $H_0$ is true, then
-it can be shown that expected value of $(TSS-RSS)/(p-1)$ will be $\sigma^2$, which is estimated by the RSE. So, if  the variances are significantly different, 
-the ratio will need to be significantly bigger than 1.
-If the ratio is large enough we can reject the null hypothesis. To assess that,
-we need to use software or look up the tables for F statistics with calculated
-parameters. In R, function `qf()` can be used to calculate critical value of the
-ratio. Benefit of the F-test over
-looking at significance of coefficients one by one is that we circumvent
-multiple testing problem. If there are lots of explanatory variables
-at least 5% of the time (assuming we use 0.05 as P-value significance 
-cutoff), p-values from coefficient t-tests will be wrong\index{t-test}. In summary, F-test is a better choice for testing if there is any association
-between the explanatory variables and the response variable.
+如果方差相同，比值将是 1；而当 $H_0$ 为真时，
+可以证明 $(TSS-RSS)/(p-1)$ 的期望值是 $\sigma^2$，它由 RSE 估计。因此，如果方差显著不同，
+比值就会显著大于 1。
+如果比值足够大，我们就可以拒绝零假设。要评估这一点，
+我们需要用软件，或用计算好的参数去查 F 统计量的表。在 R 中，函数 `qf()` 可用于计算比值的临界值。与逐一考察系数的显著性相比，F 检验的好处是避开了多重检验问题。如果有很多解释变量，
+那么至少有 5% 的时间（假设我们用 0.05 作为 P 值显著性
+截断），来自系数 t 检验的 p 值会是错的\index{t-test}。总之，要检验解释变量与响应变量之间是否存在任何关联，F 检验是更好的选择。
 
 
 
 
-### Regression with categorical variables
-An important feature of linear regression is that categorical variables can
-be used as explanatory variables, this feature is very useful in genomics
-where explanatory variables can often be categorical. To put it in 
-context, in our histone modification \index{histone modification} example we can also include if 
-promoters have CpG islands or not as a variable. In addition, in 
-differential gene expression, we usually test the difference between
-different conditions, which can be encoded as categorical variables in
-a linear regression.\index{linear regression} We can sure use the t-test for that as well if there are only 2 conditions, but if there are more conditions and other variables
-to control for, such as age or sex of the samples, we need to take those 
-into account for our statistics, and the t-test alone cannot handle such 
-complexity. In addition, when we have categorical variables we can also
-have numeric variables in the model and we certainly do not have to include
-only one type of variable in a model. 
+### 含分类变量的回归 {#regression-with-categorical-variables}
+线性回归的一个重要特性是分类变量可以用作解释变量；这一特性在基因组学中非常有用，因为解释变量常常是分类的。放到具体情境中，在我们的组蛋白修饰 \index{histone modification}例子里，我们还可以把"启动子是否有 CpG 岛"作为变量纳入。此外，在
+差异基因表达中，我们通常检验不同条件之间的差异，这些条件可以在
+线性回归中编码为分类变量。\index{linear regression}当然，如果只有 2 个条件，我们也可以用 t 检验；但如果条件更多、并且还有需要控制的其他变量（比如样本的年龄或性别），我们就需要把这些纳入统计考量，而仅靠 t 检验无法处理这样的复杂度。此外，模型中既有分类变量时也可以有数值变量，我们完全不必在模型中只纳入一种类型的变量。
 
-The simplest model with categorical variables includes two levels that
-can be encoded in 0 and 1. Below, we show linear regression with categorical variables. We then plot the fitted line. This plot is shown in Figure \@ref(fig:LMcategorical).
-```{r LMcategorical,out.width='50%',fig.cap="Linear model with a categorical variable coded as 0 and 1."}
+含分类变量的最简单的模型包含两个水平，可以编码为 0 和 1。下面，我们展示带分类变量的线性回归，然后绘制拟合线。图\@ref(fig:LMcategorical)展示了这张图。
+```{r LMcategorical,out.width='50%',fig.cap="以 0 和 1 编码分类变量的线性模型。"}
 set.seed(100)
 gene1=rnorm(30,mean=4,sd=2)
 gene2=rnorm(30,mean=2,sd=2)
@@ -1522,12 +1068,11 @@ require(mosaic)
 plotModel(mod2)
 ```
 
-We can even compare more levels, and we do not even have to encode them
-ourselves. We can pass categorical variables to the `lm()` function.
+我们甚至可以比较更多的水平，而且我们甚至不必自己编码。我们可以把分类变量传给 `lm()` 函数。
 ```{r LMcatcompare}
 
 gene.df=data.frame(exp=c(gene1,gene2,gene2),
-                  group=c( rep("A",30),rep("B",30),rep("C",30) ) 
+                  group=c( rep("A",30),rep("B",30),rep("C",30) )
                   )
 
 mod3=lm(exp~group,data=gene.df)
@@ -1535,91 +1080,79 @@ summary(mod3)
 ```
 
 
-### Regression pitfalls
-In most cases one should look at the error terms (residuals) vs. the fitted
-values plot. Any structure in this plot indicates problems such as 
-non-linearity, correlation of error terms\index{correlation}, non-constant variance or
-unusual values driving the fit. Below we briefly explain the potential
-issues with the linear regression.
+### 回归的陷阱 {#regression-pitfalls}
+多数情况下，应当查看误差项（残差）对拟合值的图。这张图中出现的任何结构都指示问题，例如
+非线性、误差项之间的相关\index{correlation}、方差不恒定，或驱动拟合的异常取值。下面我们简要说明线性回归的潜在问题。
 
-##### Non-linearity
-If the true relationship is far from linearity, prediction accuracy
-is reduced and all the other conclusions are questionable. In some cases,
-transforming the data with $logX$, $\sqrt{X}$, and $X^2$ could resolve
-the issue.
+##### 非线性 {#non-linearity}
+如果真实关系远离线性，预测精度会下降，其他所有结论都变得可疑。某些情况下，
+用 $logX$、$\sqrt{X}$ 和 $X^2$ 变换数据可以解决问题。
 
-##### Correlation of explanatory variables
-If the explanatory variables are correlated that could lead to something  
-known as multicollinearity. When this happens SE estimates of the coefficients will be too large. This is usually observed in time-course
-data.
+##### 解释变量之间的相关 {#correlation-of-explanatory-variables}
+如果解释变量之间相关，可能导致所谓的多重共线性（multicollinearity）。发生这种情况时，系数的 SE 估计会过大。这通常在时间进程
+数据中观察到。
 
-##### Correlation of error terms
-This assumes that the errors of the response variables are uncorrelated with each other. If they are, the confidence intervals of the coefficients 
-might be too narrow.
+##### 误差项之间的相关 {#correlation-of-error-terms}
+这一假设要求响应变量的误差彼此不相关。如果相关，系数的置信区间
+可能过窄。
 
 
-##### Non-constant variance of error terms 
-This means that different response variables have the same variance in their errors, regardless of the values of the predictor variables. If 
-the errors are not constant (ex: the errors grow as X values increase), this
-will result in unreliable estimates in standard errors as the model
-assumes constant variance. Transformation of data, such as
-$logX$ and $\sqrt{X}$, could help in some cases.
+##### 误差项方差不恒定 {#non-constant-variance-of-error-terms}
+这意味着不同的响应变量在其误差上具有相同的方差，而不论预测变量的取值如何。如果
+误差不恒定（例如：误差随 X 值增大而增大），这会导致标准误估计不可靠，因为模型
+假设方差恒定。变换数据，例如
+$logX$ 和 $\sqrt{X}$，在某些情况下会有帮助。
 
-##### Outliers and high leverage points
-Outliers are extreme values for Y and high leverage points are unusual\index{outliers}
-X values. Both of these extremes have the power to affect the fitted line
-and the standard errors. In some cases (Ex: if there are measurement errors), they can be 
-removed from the data for a better fit.
+##### 离群点与高杠杆点 {#outliers-and-high-leverage-points}
+离群点是 Y 的极端取值，高杠杆点是不寻常的\index{outliers}
+X 取值。这两种极端取值都有能力影响拟合直线
+与标准误。某些情况下（例如存在测量误差时），可以把它们从数据中移除以获得更好的拟合。
 
 ```{block2, statsLinMod, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- Linear models and derivations of equations including matrix notation
-    - _Applied Linear Statistical Models_ by Kutner, Nachtsheim, et al. [@kutner2003applied]
-    - _Elements of Statistical Learning_ by Hastie & Tibshirani [@friedman2001elements]
-    - _An Introduction to Statistical Learning_ by James, Witten, et al. [@james2013introduction]
+- 线性模型及方程的推导（含矩阵记法）
+    - Kutner、Nachtsheim 等的 _Applied Linear Statistical Models_ [@kutner2003applied]
+    - Hastie 与 Tibshirani 的 _Elements of Statistical Learning_ [@friedman2001elements]
+    - James、Witten 等的 _An Introduction to Statistical Learning_ [@james2013introduction]
 
 ```
 
-## Exercises 
+## 练习题 {#exercises-1}
 
-### How to summarize collection of data points: The idea behind statistical distributions
+### 如何汇总一组数据点：统计分布背后的思想 {#how-to-summarize-collection-of-data-points-the-idea-behind-statistical-distributions-1}
 
-1. Calculate the means and variances 
-of the rows of the following simulated data set, and plot the distributions
-of means and variances using `hist()` and `boxplot()` functions. [Difficulty: **Beginner/Intermediate**]  
+1. 计算下面模拟数据集各行
+的均值与方差，并用 `hist()` 和 `boxplot()` 函数绘制均值与方差的
+分布。[难度：**初级/中级**]
 ```{r getDataChp3Ex,eval=FALSE}
 set.seed(100)
 
-#sample data matrix from normal distribution
+# 从正态分布抽样数据矩阵
 gset=rnorm(600,mean=200,sd=70)
 data=matrix(gset,ncol=6)
 ```
 
 
-2. Using the data generated above, calculate the standard deviation of the
-distribution of the means using the `sd()` function. Compare that to the expected
-standard error obtained from the central limit theorem keeping in mind the
-population parameters were  $\sigma=70$ and $n=6$. How does the estimate from the random samples change if we simulate more data with
-`data=matrix(rnorm(6000,mean=200,sd=70),ncol=6)`? [Difficulty: **Beginner/Intermediate**] 
+2. 用上面生成的数据，用 `sd()` 函数计算均值分布的
+标准差。将它与由中心极限定理得到的预期标准误进行比较，记住总体参数是 $\sigma=70$、$n=6$。如果我们用
+`data=matrix(rnorm(6000,mean=200,sd=70),ncol=6)` 模拟更多数据，随机样本得到的估计会如何变化？[难度：**初级/中级**]
 
-3. Simulate 30 random variables using the `rpois()` function. Do this 1000 times and calculate the mean of each sample. Plot the sampling distributions of the means
-using a histogram. Get the 2.5th and 97.5th percentiles of the
-distribution. [Difficulty: **Beginner/Intermediate**] 
-4. Use the `t.test()` function to calculate confidence intervals
-of the mean on the first random sample `pois1` simulated from the `rpois()` function below. [Difficulty: **Intermediate**] 
+3. 用 `rpois()` 函数模拟 30 个随机变量。做 1000 次，并计算每个样本的均值。用直方图绘制均值的抽样分布。求
+该分布的第 2.5 与 97.5 百分位数。[难度：**初级/中级**]
+4. 用 `t.test()` 函数计算下面从 `rpois()` 函数模拟出的第一个随机样本 `pois1` 上均值的置信区间。[难度：**中级**]
 ```{r exRpoisChp3,eval=FALSE}
-#HINT
+# 提示
 set.seed(100)
 
-#sample 30 values from poisson dist with lamda paramater =30
+# 从 lambda 参数 =30 的泊松分布抽取 30 个值
 pois1=rpois(30,lambda=5)
 
 ```
-5. Use the bootstrap confidence interval for the mean on `pois1`. [Difficulty: **Intermediate/Advanced**] 
-6. Compare the theoretical confidence interval of the mean from the `t.test` and the bootstrap confidence interval. Are they similar? [Difficulty: **Intermediate/Advanced**]  
-7. Try to re-create the following figure, which demonstrates the CLT concept.[Difficulty: **Advanced**] 
+5. 在 `pois1` 上对均值使用 bootstrap 置信区间。[难度：**中级/高级**]
+6. 比较 `t.test` 得到的均值理论置信区间与 bootstrap 置信区间。它们相似吗？[难度：**中级/高级**]
+7. 尝试重现下面这张展示 CLT 概念的图。[难度：**高级**]
 ```{r,echo=FALSE,message=FALSE,warning=FALSE}
 set.seed(101)
 require(mosaic)
@@ -1685,10 +1218,10 @@ hist(unif100,xlim=c(0,1),main="",xlab="",ylab="",breaks=20,col="gray",
      border="gray")
 ```
 
-### How to test for differences in samples
-1. Test the difference of means of the following simulated genes
-using the randomization, `t-test()`, and `wilcox.test()` functions.
-Plot the distributions using histograms and boxplots. [Difficulty: **Intermediate/Advanced**] 
+### 如何检验样本间的差异 {#how-to-test-for-differences-in-samples}
+1. 用随机化、`t-test()` 和 `wilcox.test()` 函数检验下面模拟基因的
+均值差异。
+用直方图和箱线图绘制分布。[难度：**中级/高级**]
 ```{r exRnorm1chp3,eval=FALSE}
 set.seed(101)
 gene1=rnorm(30,mean=4,sd=3)
@@ -1696,9 +1229,9 @@ gene2=rnorm(30,mean=3,sd=3)
 
 ```
 
-2. Test the difference of the means of the following simulated genes
-using the randomization, `t-test()` and `wilcox.test()` functions.
-Plot the distributions using histograms and boxplots. [Difficulty: **Intermediate/Advanced**] 
+2. 用随机化、`t-test()` 和 `wilcox.test()` 函数检验下面模拟基因的
+均值差异。
+用直方图和箱线图绘制分布。[难度：**中级/高级**]
 ```{r exRnorm2chp3,eval=FALSE}
 set.seed(100)
 gene1=rnorm(30,mean=4,sd=2)
@@ -1706,66 +1239,59 @@ gene2=rnorm(30,mean=2,sd=2)
 
 ```
 
-3. We need an extra data set for this exercise. Read the gene expression data set as follows:
-`gexpFile=system.file("extdata","geneExpMat.rds",package="compGenomRData") data=readRDS(gexpFile)`. The data has 100 differentially expressed genes. The first 3 columns are the test samples, and the last 3 are the control samples. Do 
-a t-test for each gene (each row is a gene), and record the p-values.
-Then, do a moderated t-test, as shown in section "Moderated t-tests" in this chapter, and record 
-the p-values. Make a p-value histogram and compare two approaches in terms of the number of significant tests with the $0.05$ threshold.
-On the p-values use FDR (BH), Bonferroni and q-value adjustment methods.
-Calculate how many adjusted p-values are below 0.05 for each approach.
-[Difficulty: **Intermediate/Advanced**] 
+3. 本练习需要一个额外的数据集。按如下方式读取基因表达数据集：
+`gexpFile=system.file("extdata","geneExpMat.rds",package="compGenomRData") data=readRDS(gexpFile)`。数据中有 100 个差异表达基因。前 3 列是实验样本，后 3 列是对照样本。对每个基因做一次 t 检验（每行是一个基因），并记录 p 值。
+然后按照本章"收缩 t 检验"一节所示做收缩 t 检验，并记录
+p 值。绘制 p 值直方图，并以 $0.05$ 阈值下显著检验的个数比较两种方法。
+对这些 p 值使用 FDR（BH）、Bonferroni 和 q 值校正方法。
+计算每种方法有多少校正后的 p 值低于 0.05。
+[难度：**中级/高级**]
 
-### Relationship between variables: Linear models and correlation
+### 变量之间的关系：线性模型与相关 {#relationship-between-variables-linear-models-and-correlation-1}
 
-Below we are going to simulate X and Y values that are needed for the 
-rest of the exercise.
+下面我们将模拟其余练习所需的 X 与 Y 值。
 ```{r exLM1chp3,eval=FALSE}
-# set random number seed, so that the random numbers from the text
-# is the same when you run the code.
+# 设置随机数种子，这样你运行代码时得到的随机数
+# 与正文中的相同。
 set.seed(32)
 
-# get 50 X values between 1 and 100
+# 在 1 到 100 之间取 50 个 X 值
 x = runif(50,1,100)
 
-# set b0,b1 and variance (sigma)
+# 设置 b0、b1 和方差（sigma）
 b0 = 10
 b1 = 2
 sigma = 20
-# simulate error terms from normal distribution
+# 从正态分布模拟误差项
 eps = rnorm(50,0,sigma)
-# get y values from the linear equation and addition of error terms
+# 由线性方程加误差项得到 y 值
 y = b0 + b1*x+ eps
 ```
 
 
-1. Run the code then fit a line to predict Y based on X. [Difficulty:**Intermediate**] 
-2. Plot the scatter plot and the fitted line. [Difficulty:**Intermediate**] 
-3. Calculate correlation and R^2. [Difficulty:**Intermediate**] 
-4. Run the `summary()` function and 
-try to extract P-values for the model from the object
-returned by `summary`. See `?summary.lm`. [Difficulty:**Intermediate/Advanced**] 
-5. Plot the residuals vs. the fitted values plot, by calling the `plot()` 
-function with `which=1` as the second argument. First argument
-is the model returned by `lm()`. [Difficulty:**Advanced**] 
+1. 运行代码，然后拟合一条以 X 预测 Y 的直线。[难度：**中级**]
+2. 绘制散点图与拟合线。[难度：**中级**]
+3. 计算相关与 R^2。[难度：**中级**]
+4. 运行 `summary()` 函数，
+并尝试从 `summary` 返回的对象中提取模型的 P 值。参见 `?summary.lm`。[难度：**中级/高级**]
+5. 通过以 `which=1` 作为第二个参数调用 `plot()`
+函数，绘制残差对拟合值的图。第一个参数
+是 `lm()` 返回的模型。[难度：**高级**]
 
 
-6. For the next exercises, read the data set histone modification data set. Use the following to get the path to the file:
+6. 接下来的练习需要读取组蛋白修饰数据集。使用下面的代码获取文件路径：
 ```
 hmodFile=system.file("extdata",
                     "HistoneModeVSgeneExp.rds",
                      package="compGenomRData")`
 ```
-There are 3 columns in the dataset. These are measured levels of H3K4me3,
-H3K27me3 and gene expression per gene. Once you read in the data, plot the scatter plot for H3K4me3 vs. expression. [Difficulty:**Beginner**] 
+数据集中有 3 列，分别是每个基因测得的 H3K4me3、
+H3K27me3 与基因表达水平。读入数据后，绘制 H3K4me3 对表达的散点图。[难度：**初级**]
 
-7. Plot the scatter plot for H3K27me3 vs. expression. [Difficulty:**Beginner**] 
+7. 绘制 H3K27me3 对表达的散点图。[难度：**初级**]
 
-8. Fit the model for prediction of expression data using: 1) Only H3K4me3 as explanatory variable, 2) Only H3K27me3 as explanatory variable, and 3) Using both H3K4me3 and H3K27me3 as explanatory variables. Inspect the `summary()` function output in each case, which terms are significant. [Difficulty:**Beginner/Intermediate**] 
+8. 拟合表达数据的预测模型，分别使用：1）仅以 H3K4me3 为解释变量；2）仅以 H3K27me3 为解释变量；3）同时使用 H3K4me3 与 H3K27me3 作为解释变量。检查每种情况下 `summary()` 函数的输出，哪些项是显著的。[难度：**初级/中级**]
 
-10. Is using H3K4me3 and H3K27me3 better than the model with only H3K4me3? [Difficulty:**Intermediate**] 
+10. 同时使用 H3K4me3 与 H3K27me3 的模型比仅用 H3K4me3 的模型更好吗？[难度：**中级**]
 
-11. Plot H3k4me3 vs. H3k27me3. Inspect the points that do not
-follow a linear trend. Are they clustered at certain segments 
-of the plot? Bonus: Is there any biological or technical interpretation
-for those points? [Difficulty:**Intermediate/Advanced**] 
-
+11. 绘制 H3k4me3 对 H3k27me3 的图。检查不遵循线性趋势的点。它们是否聚集在图的某些区段？加分题：这些点是否存在生物学或技术层面的解释？[难度：**中级/高级**]

@@ -1,8 +1,8 @@
-# Quality Check, Processing and Alignment of High-throughput Sequencing Reads {#processingReads}
+# 高通量测序读段的质控、处理与比对 {#processingReads}
 
 ```{r,setupProcessingReads,echo=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       cache     = TRUE,
                       out.width = "55%",
@@ -11,134 +11,134 @@ knitr::opts_chunk$set(echo      = TRUE,
 
 ```
 
-Advances in sequencing technology are helping researchers sequence the genome deeper than ever. These sequencing experiments typically yield millions of reads. These reads have to be further processed, quality checked and aligned before we can quantify the genomic signal of interest and apply statistics and/or machine learning methods. For example, you may want to count how many reads overlap with your promoter set of interest or you may want to quantify RNA-seq reads that overlap with exons. Post-alignment operations are usually, but not always, similar to operations on genomic intervals. Dealing with mapped reads is described previously in Chapter \@ref(genomicIntervals). In addition, we have introduced high-throughput sequencing and its applications in general in Chapter \@ref(intro). In this chapter we will introduce the fundamentals of read processing and quality check, and we will show how to do those tasks in R. The read quality check and processing is a fundamental step in all high-throughput sequencing analyses. For example, RNA-seq, ChIP-seq and BS-seq analyses shown in Chapters \@ref(rnaseqanalysis), \@ref(chipseq) and \@ref(bsseq) require these quality check and processing steps prior to further analysis.  For a long time, quality check and mapping tasks were outside the R domain. However, nowadays certain packages in R/Bioconductor can accomplish those tasks. 
+测序技术的进步使研究人员能够比以往更深入地对基因组进行测序。这类测序实验通常会产生数百万条读段（read）。在这些读段得到进一步处理、质量检查和比对（mapping/alignment）之前，我们无法对感兴趣的基因组信号进行定量，也无法应用统计学和/或机器学习方法。例如，你可能想统计有多少读段与你感兴趣的启动子集合重叠，或者想定量与外显子重叠的 RNA-seq 读段。比对后的操作通常（但并不总是）与基因组区间上的操作类似。处理已比对读段的方法已在第 \@ref(genomicIntervals) 章中介绍过。此外，我们已在第 \@ref(intro) 章中总体介绍了高通量测序（high-throughput sequencing）及其应用。本章将介绍读段处理与质控（quality check）的基本原理，并展示如何在 R 中完成这些任务。读段质控与处理是所有高通量测序分析的基础步骤。例如，第 \@ref(rnaseqanalysis)、\@ref(chipseq) 和 \@ref(bsseq) 章中展示的 RNA-seq、ChIP-seq 和 BS-seq 分析在进行后续分析之前都需要这些质控和处理步骤。长期以来，质控与比对任务一直处于 R 的领域之外。不过如今，R/Bioconductor 中的某些软件包已经可以完成这些任务。
 
-## FASTA and FASTQ formats
-High-throughput sequencing reads are usually output from sequencing facilities as text files in a format called "FASTQ" or "fastq". This format depends on an earlier format called FASTA. The FASTA format was developed as a text-based format to represent nucleotide or protein sequences (see Figure \@ref(fig:fasta) for an example).
+## FASTA 与 FASTQ 格式 {#fasta-and-fastq-formats}
+高通量测序读段通常由测序机构以名为"FASTQ"或"fastq"的文本文件格式输出。该格式基于一种更早出现的、名为 FASTA 的格式。FASTA 格式被开发为一种以文本形式表示核苷酸或蛋白质序列的格式（示例见图 \@ref(fig:fasta)）。
 
-```{r,fasta,fig.cap="An example fasta file showing the first part of the PAX6 gene.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,fasta,fig.cap="一个示例 FASTA 文件，展示了 PAX6 基因的前一部分。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/fastaPic.png" )
 ```
 
-The first line in a FASTA file usually starts with  a ">" (greater-than) symbol. This first line is called the "description line", and can contain descriptive information about the sequence in the subsequent lines. The description can be the ID or name of the sequence such as gene names. However, very infrequently you may see lines starting with a ";" (semicolon). These lines will be taken as a comment, and can hold additional descriptive information about the sequence in subsequent lines. 
+FASTA 文件的第一行通常以">"（大于号）符号开头。这一行被称为"描述行"（description line），可以包含关于后续各行中序列的描述信息。该描述可以是序列的 ID 或名称，例如基因名。不过，偶尔你也可能看到以";"（分号）开头的行。这些行会被视为注释，可以存放关于后续各行中序列的其他描述信息。
 
-An extension of the FASTA format is FASTQ format. This format is designed to handle base quality metrics output from sequencing machines. In this format, both the sequence and quality scores are represented as single ASCII characters. The format uses four lines for each sequence, and these four lines are stacked on top of each other in text files output by sequencing workflows. Each of the 4 lines will represent a read. Figure \@ref(fig:fastq) shows those four lines with brief explanations for each line.
+FASTQ 格式是 FASTA 格式的扩展。该格式被设计用来处理测序仪输出的碱基质量指标。在这种格式中，序列和质量分数（quality score）都用单个 ASCII 字符表示。该格式为每条序列使用四行，在测序流程输出的文本文件中，这四行上下堆叠在一起。这 4 行共同表示一条读段。图 \@ref(fig:fastq) 展示了这四行以及对每一行的简要说明。
 
-```{r,fastq,fig.cap="FASTQ format and a brief explanation of each line in the format.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,fastq,fig.cap="FASTQ 格式及对该格式中每一行的简要说明。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/fastqPic.png" )
 ```
 
-__Line 1__ begins with the '@' character and is followed by a sequence identifier and an optional description. This line is utilized by the sequencing technology, and usually contains specific information for the technology. It can contain flow cell IDs, lane numbers, and information on read pairs. __Line 2__ is the sequence letters. __Line 3__ begins with a '+' character; it marks the end of the sequence and is optionally followed by the same sequence identifier again in line 1. __Line 4__ encodes the quality values for the sequence in Line 2, and must contain the same number of symbols as letters in the sequence. Each letter corresponds to a quality score. Although there might be different definitions of the quality scores, a *de facto* standard in the field is to use "Phred quality scores". These scores represent the likelihood of the base being called wrong. Formally, ${\displaystyle Q_{\text{phred}}=-10\log _{\text{10}}e}$, where $e$ is the probability that the base is called wrong. Since the score is in minus log scale, the higher the score, the more unlikely that the base is called wrong. 
+__第 1 行__以 '@' 字符开头，随后是序列标识符和可选的描述信息。这一行由测序技术所使用，通常包含该技术特有的信息，可以包括 flow cell（流通池）编号、lane（泳道）编号以及读段对（read pair）的信息。__第 2 行__是序列字母。__第 3 行__以 '+' 字符开头，标记序列的结束，其后可选地再次出现第 1 行中的同一序列标识符。__第 4 行__对第 2 行中序列的质量值进行编码，其符号数量必须与序列中的字母数量相同，每个字母对应一个质量分数。尽管质量分数存在不同的定义，但该领域的一个 *de facto*（事实上的）标准是使用"Phred 质量值"（Phred quality scores）。这些分数表示碱基识别（base call）出错的可能性。形式化地，${\displaystyle Q_{\text{phred}}=-10\log _{\text{10}}e}$，其中 $e$ 是碱基识别出错的概率。由于分数处于负对数尺度，分数越高，碱基识别出错的可能性就越小。
 
-## Quality check on sequencing reads 
-The sequencing technologies usually produce basecalls with varying quality. In addition, there could be sample-specific issues in your sequencing run, such as adapter contamination. It is standard procedure to check the quality of the reads and identify problems before doing further analysis. Checking the quality and making some decisions for the downstream analysis can influence the outcome of your project.
+## 测序读段的质控 {#quality-check-on-sequencing-reads}
+测序技术产生的碱基识别结果通常质量参差不齐。此外，你的测序运行中还可能存在样本特异性问题，例如接头污染（adapter contamination）。在进行进一步分析之前检查读段质量并发现问题，是标准流程。检查质量并为下游分析做出一些决策，会影响你项目的最终结果。
 
-Below, we will walk you through the quality check steps using the [`Rqc`](https://bioconductor.org/packages/release/bioc/html/Rqc.html) package\index{R Packages!\texttt{Rqc}}. First, we need to feed fastq files to the `rqc()` function and obtain an object with sequence quality-related results. We are using example fastq files from the `ShortRead` package\index{R Packages!\texttt{ShortRead}}.
+下面，我们将使用 [`Rqc`](https://bioconductor.org/packages/release/bioc/html/Rqc.html) 软件包\index{R Packages!\texttt{Rqc}}带你逐步完成质控。首先，我们需要把 fastq 文件输入 `rqc()` 函数，得到一个包含序列质量相关结果的对象。我们使用的是来自 `ShortRead` 软件包\index{R Packages!\texttt{ShortRead}}的示例 fastq 文件。
 ```{r,rqcStart,echo=TRUE, warning=FALSE}
 library(Rqc)
 folder = system.file(package="ShortRead", "extdata/E-MTAB-1147")
 
-# feeds fastq.qz files in "folder" to quality check function
+# 将 "folder" 中的 fastq.qz 文件送入质控函数
 qcRes=rqc(path = folder, pattern = ".fastq.gz", openBrowser=FALSE)
 
 
 ```
 
 
-### Sequence quality per base/cycle
-Now that we have the `qcRes` object, we can plot various sequence quality metrics for our fastq files. We will first plot "sequence quality per base/cycle". This plot, shown in Figure \@ref(fig:CycleQualityBoxPlot),  depicts the quality scores across all bases at each position in the reads.
+### 逐碱基/逐循环的序列质量 {#sequence-quality-per-basecycle}
+现在我们有了 `qcRes` 对象，可以为 fastq 文件绘制各种序列质量指标图。我们首先绘制"逐碱基/逐循环的序列质量"（sequence quality per base/cycle）图。如图 \@ref(fig:CycleQualityBoxPlot) 所示，该图描绘了读段中每个位置上所有碱基的质量分数。
 
-```{r,CycleQualityBoxPlot,fig.cap="Per base sequence quality boxplot.",fig.align = 'center',out.width='80%',echo=TRUE, warning=FALSE,fig.height=3,fig.width=5}
+```{r,CycleQualityBoxPlot,fig.cap="逐碱基质量箱线图。",fig.align = 'center',out.width='80%',echo=TRUE, warning=FALSE,fig.height=3,fig.width=5}
 rqcCycleQualityBoxPlot(qcRes)
 
 ```
 
-In our case, the x-axis in the plot is labeled as "cycle". This is because in each sequencing "cycle" a fluorescently labeled nucleotide is added to complement the template sequence, and the sequencing machine identifies which nucleotide is added. Therefore, cycles correspond to bases/nucleotides along the read, and the number of cycles is equivalent to the read length. 
+在我们的例子中，图的 x 轴被标记为"循环"（cycle）。这是因为在每个测序"循环"中，一个荧光标记的核苷酸被添加到模板序列的互补位置上，测序仪会识别出添加的是哪种核苷酸。因此，循环对应于读段上的碱基/核苷酸，循环数等同于读段长度。
 
-Long sequences can have degraded quality towards the ends of the reads. Looking at quality distribution over base positions can help us decide to do trimming towards the end of the reads or not. A good sample will have median quality scores per base above 28. If scores are below 20 towards the ends, you can think about trimming the reads.
+较长的序列在读段末端可能出现质量下降。观察质量在碱基位置上的分布，可以帮助我们决定是否要在读段末端进行修剪（trimming）。一个好的样本，其逐碱基质量分数的中位数应高于 28。如果靠近末端的分数低于 20，你可以考虑对读段进行修剪。
 
 
-### Sequence content per base/cycle 
-Per-base sequence content shows nucleotide proportions for each position. In a random sequencing library there should be no nucleotide bias and the lines should be almost parallel with each other. The code below shows how to get this plot. The resulting plot is shown in Figure \@ref(fig:baseCallFreq).
+### 逐碱基/逐循环的序列组成 {#sequence-content-per-basecycle}
+逐碱基序列组成显示每个位置上各核苷酸的比例。在一个随机测序文库中，不应存在核苷酸偏好，各条线之间应几乎相互平行。下面的代码展示了如何得到该图。所得图形见图 \@ref(fig:baseCallFreq)。
 
-```{r,baseCallFreq,fig.cap="Percentage of nucleotide bases per position across different FASTQ files.",fig.align = 'center',out.width='80%',echo=TRUE, warning=FALSE,fig.height=3,fig.width=5}
+```{r,baseCallFreq,fig.cap="不同 FASTQ 文件中每个位置上核苷酸碱基的百分比。",fig.align = 'center',out.width='80%',echo=TRUE, warning=FALSE,fig.height=3,fig.width=5}
 rqcCycleBaseCallsLinePlot(qcRes)
 
 ```
 
 
-However, some types of sequencing libraries can produce a biased sequence composition. For example, in RNA-Seq, it is common to have bias at the beginning of the reads. This happens because of random primers annealing to the start of reads during RNA-Seq library preparation. These primers are not truly random, which leads to a variation at the beginning of the reads. Although RNA-seq experiments will usually have these biases, this will not affect the ability of measuring gene expression. 
+不过，某些类型的测序文库会产生有偏的序列组成。例如在 RNA-seq 中，读段开头出现偏好十分常见。这是因为在 RNA-seq 文库构建过程中，随机引物会退火结合到读段的起始处。这些引物并非真正随机，从而导致读段开头出现变异。尽管 RNA-seq 实验通常都会存在这些偏好，但这并不影响基因表达定量的能力。
 
-In addition, some libraries are inherently biased in their sequence composition. For example, in bisulfite sequencing experiments, most of the cytosines will be converted to thymines. This will create a difference in C and T base compositions over the read, however this type of difference is normal for bisulfite sequencing experiments.
+此外，一些文库的序列组成本身就存在偏好。例如，在亚硫酸氢盐测序（bisulfite sequencing）实验中，大部分胞嘧啶（C）都会被转化为胸腺嘧啶（T）。这会在整条读段上造成 C 和 T 碱基组成的差异，不过这种差异对亚硫酸氢盐测序实验来说属于正常现象。
 
 
 
-### Read frequency plot
-This plot shows the degree of duplication for every read in the library. We show how to get this plot in the code snippet below and the resulting plot is in Figure \@ref(fig:ReadFrequencyPlot). A high level of duplication, non-unique reads, is  likely to indicate an enrichment bias. Technical duplicates arising from PCR artifacts could cause this. PCR is a common step in library preparation which creates many copies of the sequence fragment. In RNA-seq \index{RNA-seq}data, the non-unique read proportion can reach more than 20%. However, these duplications may stem from genes simply being expressed at high levels. This means that there will be many copies of transcripts and many copies of the same fragment. Since we cannot be sure these duplicated reads are due to PCR bias or an effect of high transcription, we should not remove duplicated reads in RNA-seq analysis. However, in ChIP-seq experiments duplicated reads are more likely to be due to PCR bias.
+### 读段频数图 {#read-frequency-plot}
+该图展示文库中每条读段的重复程度。我们在下面的代码片段中展示如何得到该图，所得图形见图 \@ref(fig:ReadFrequencyPlot)。高度的重复（即非唯一读段，non-unique reads）很可能提示存在富集偏好。由 PCR 伪影产生的技术性重复可能导致这种情况。PCR 是文库构建中的常见步骤，会产生序列片段的许多拷贝。在 RNA-seq \index{RNA-seq}数据中，非唯一读段的比例可超过 20%。然而，这些重复可能只是源于某些基因的高水平表达——这意味着转录物会有许多拷贝，同一片段也会有许多拷贝。由于我们无法确定这些重复读段是由 PCR 偏好还是高转录水平所致，因此在 RNA-seq 分析中不应去除重复读段。而在 ChIP-seq 实验中，重复读段更有可能是由 PCR 偏好引起的。
 
-```{r,ReadFrequencyPlot,fig.height=3,fig.width=5,fig.cap="The percent of different duplication levels in FASTQ files. Most of the reads in all libraries have only one copy in this case. ",fig.align = 'center',out.width='60%',echo=TRUE, warning=FALSE}
+```{r,ReadFrequencyPlot,fig.height=3,fig.width=5,fig.cap="FASTQ 文件中不同重复水平的百分比。在本例中，所有文库中的大多数读段只有一个拷贝。 ",fig.align = 'center',out.width='60%',echo=TRUE, warning=FALSE}
 rqcReadFrequencyPlot(qcRes)
 
 ```
 
-### Other quality metrics and QC tools
-Over-represented k-mers along the reads can be an additional check. If there are such sequences it may point to adapter contamination and should be trimmed. Adapters are known sequences that are added to the ends of the reads. This kind of contamination could also be visible at "sequence content per base" plots. In addition, if you know the adapter sequences, you can match it to the end of the reads and trim them. The most popular tool for sequencing quality control is the fastQC tool [@noauthor_babraham_nodate], which is written in Java. It produces the plots that we described above in addition to k-mer overrepresentation and adapter overrepresentation plots. The R package [fastqcr](https://cran.r-project.org/web/packages/fastqcr/index.html) can run this Java tool\index{R Packages!\texttt{fastqcr}} and produce R-based plots and reports. This package simply calls the Java tool and parses its results. Below, we show how to do that.
+### 其他质量指标与质控工具 {#other-quality-metrics-and-qc-tools}
+还可以额外检查读段上过度富集的 k-mer。如果存在这样的序列，可能提示接头污染，应当将其修剪掉。接头（adapter）是加到读段末端的已知序列。这类污染也可以在"逐碱基序列组成"图中观察到。此外，如果你知道接头序列，就可以将其与读段末端进行匹配并修剪掉。最流行的测序质量控制工具是用 Java 编写的 fastQC 工具 [@noauthor_babraham_nodate]。除了我们上面描述的图之外，它还能生成 k-mer 过度富集图和接头过度富集图。R 软件包 [fastqcr](https://cran.r-project.org/web/packages/fastqcr/index.html) 可以运行这个 Java 工具\index{R Packages!\texttt{fastqcr}}，并生成基于 R 的图形和报告。该软件包只是简单地调用这个 Java 工具并解析其结果。下面我们展示具体做法。
 
 ```{r,fastqcr,eval=FALSE}
 library(fastqcr)
 
-# install the FASTQC java tool
+# 安装 FASTQC java 工具
 fastqc_install()
 
-# call FASTQC and record the resulting statistics
-# in fastqc_results folder
+# 调用 FASTQC，并将得到的统计结果
+# 记录在 fastqc_results 文件夹中
 fastqc(fq.dir = folder,qc.dir = "fastqc_results")
 ```
 
-Now that we have run FastQC on our fastq files, we can read the results to R and construct plots or reports. The `qc_report()` function can create an Rmarkdown-based report from FastQC output.
+现在我们已经对 fastq 文件运行了 FastQC，可以把结果读入 R 并构建图形或报告。`qc_report()` 函数可以根据 FastQC 输出创建基于 Rmarkdown 的报告。
 ```{r, fastqcr2,eval=FALSE}
-# view the report rendered by R functions
-qc_report(qc.path="fastqc_results", 
+# 查看 R 函数渲染出的报告
+qc_report(qc.path="fastqc_results",
           result.file="reportFile", preview = TRUE)
 ```
 
-Alternatively, we can read the results with `qc_read()` and make specific plots we are interested in with `qc_plot()`.
+另外，我们也可以用 `qc_read()` 读取结果，并用 `qc_plot()` 绘制我们感兴趣的特定图形。
 ```{r,fastqcr3,eval=FALSE}
-# read QC results to R for one fastq file
+# 将一个 fastq 文件的质控结果读入 R
 qc <- qc_read("fastqc_results/ERR127302_1_subset_fastqc.zip")
 
-# make plots, example "Per base sequence quality plot"
+# 绘制图形，例如 "Per base sequence quality" 图
 qc_plot(qc, "Per base sequence quality")
 ```
 
 
-Apart from this, the Bioconductor packages Rqc [@Rqc] (see `Rqc::rqcReport` function), QuasR [@gaidatzis_quasr:_2015] (see `QuasR::qQCReport` function), systemPipeR [@backman_systempiper:_2016] (see `systemPipeR::seeFastq` function), and ShortRead [@morgan_shortread:_2009] (see `ShortRead::report` function) can all generate quality reports in a similar fashion to FastQC with some differences in plot content and number.
+除此之外，Bioconductor 软件包 Rqc [@Rqc]（参见 `Rqc::rqcReport` 函数）、QuasR [@gaidatzis_quasr:_2015]（参见 `QuasR::qQCReport` 函数）、systemPipeR [@backman_systempiper:_2016]（参见 `systemPipeR::seeFastq` 函数）以及 ShortRead [@morgan_shortread:_2009]（参见 `ShortRead::report` 函数）都能以与 FastQC 类似的方式生成质量报告，只是在图形的内容和数量上略有差异。
 
-## Filtering and trimming reads
-Based on the results of the quality check, you may want to trim or filter the reads. The quality check might have shown the number of reads that have low quality scores. These reads will probably not align very well because of the potential mistakes in base calling, or they may align to wrong places in the genome. Therefore, you may want to remove these reads from your fastq file. Another potential scenario is that parts of your reads need to be trimmed in order to align the reads. In some cases, adapters will be present in either side of the read; in other cases technical errors will lead to decreasing base quality towards the ends of the reads. Both in these cases, the portion of the read should be trimmed so the read can align or better align the genome. We will show how to use the `QuasR` package to trim the reads. Other packages such as `ShortRead` also have capabilities to trim and filter reads. However, the `QuasR::preprocessReads()` function provides a single interface to multiple preprocessing possibilities. With this function, we match adapter sequences and remove them. We can remove  low-complexity reads (reads containing repetitive sequences). We can trim the start or ends of the reads by a pre-defined length. 
+## 读段的过滤与修剪 {#filtering-and-trimming-reads}
+根据质控结果，你可能希望对读段进行修剪或过滤。质控可能已经显示出低质量分数读段的数量。由于碱基识别中潜在的错误，这些读段可能无法很好地比对，或者可能比对到基因组中错误的位置。因此，你可能希望从 fastq 文件中去除这些读段。另一种可能的情况是，需要对读段的部分区域进行修剪才能完成比对。有时接头会出现在读段的任意一端；有时技术误差会导致读段末端的碱基质量不断下降。在这两种情况下，都应修剪读段的相应部分，使读段能够比对或更好地比对到基因组上。我们将展示如何使用 `QuasR` 软件包修剪读段。其他软件包（如 `ShortRead`）也具备修剪和过滤读段的能力。不过，`QuasR::preprocessReads()` 函数为多种预处理可能提供了统一接口。利用该函数，我们可以匹配接头序列并将其去除，可以去除低复杂度读段（包含重复序列的读段），还可以按预先设定的长度修剪读段的起始或末端。
 
-Below we will first set up the file paths to fastq files and filter them based on their length and whether or not they contain the "N" character, which stands for unidentified base. With the same function we will also trim 3 bases from the end of the reads and also trim segments from the start of the reads if they match the "ACCCGGGA" sequence.
+下面我们先设置 fastq 文件的路径，并根据读段长度以及读段中是否包含代表未识别碱基的"N"字符对其进行过滤。我们还用同一个函数从读段末端修剪 3 个碱基，并且当读段起始处匹配"ACCCGGGA"序列时，将这段序列修剪掉。
 
 ```{r,preprocRead,eval=FALSE}
 library(QuasR)
 
-# obtain a list of fastq file paths
+# 获取 fastq 文件路径列表
 fastqFiles <- system.file(package="ShortRead",
                           "extdata/E-MTAB-1147",
                           c("ERR127302_1_subset.fastq.gz",
                             "ERR127302_2_subset.fastq.gz")
 )
 
-# defined processed fastq file names
+# 定义处理后的 fastq 文件名
 outfiles <- paste(tempfile(pattern=c("processed_1_",
                               "processed_2_")),".fastq",sep="")
 
-# process fastq files
-# remove reads that have more than 1 N, (nBases)
-# trim 3 bases from the end of the reads (truncateEndBases)
-# Remove ACCCGGGA patern if it occurs at the start (Lpattern)
-# remove reads shorter than 40 base-pairs (minLength)
-preprocessReads(fastqFiles, outfiles, 
+# 处理 fastq 文件
+# 去除含有超过 1 个 N 的读段 (nBases)
+# 从读段末端修剪 3 个碱基 (truncateEndBases)
+# 若起始处出现 ACCCGGGA 模式则将其去除 (Lpattern)
+# 去除短于 40 个碱基对的读段 (minLength)
+preprocessReads(fastqFiles, outfiles,
                 nBases=1,
                 truncateEndBases=3,
                 Lpattern="ACCCGGGA",
@@ -146,77 +146,77 @@ preprocessReads(fastqFiles, outfiles,
 
 ```
 
-As we have mentioned, the `ShortRead` package has low-level functions, which `QuasR::preprocessReads()` also depends on. We can use these low-level functions to filter reads in ways that are not possible using the `QuasR::preprocessReads()` function. Below we are going to read in a fastq file and filter the reads where every quality score is below 20.
+如前所述，`ShortRead` 软件包包含一些底层函数，`QuasR::preprocessReads()` 也依赖于这些函数。我们可以利用这些底层函数，以 `QuasR::preprocessReads()` 函数无法实现的方式过滤读段。下面我们将读入一个 fastq 文件，并过滤每个质量分数都低于 20 的读段。
 
 ```{r,shortreadQual}
 library(ShortRead)
 
-# obtain a list of fastq file paths
+# 获取 fastq 文件路径列表
 fastqFile <- system.file(package="ShortRead",
                           "extdata/E-MTAB-1147",
                           "ERR127302_1_subset.fastq.gz")
 
-# read fastq file
+# 读取 fastq 文件
 fq = readFastq(fastqFile)
 
-# get quality scores per base as a matrix
+# 以矩阵形式获取每个碱基的质量分数
 qPerBase = as(quality(fq), "matrix")
 
-# get number of bases per read that have quality score below 20
-# we use this
-qcount = rowSums( qPerBase <= 20) 
+# 获取每条读段中质量分数低于 20 的碱基个数
+# 我们将使用它
+qcount = rowSums( qPerBase <= 20)
 
-# Number of reads where all Phred scores >= 20
+# 所有 Phred 分数均 >= 20 的读段数量
 fq[qcount == 0]
 
 ```
-We can finally write out the filtered fastq file with the `ShortRead::writeFastq()` function.
+最后，我们可以用 `ShortRead::writeFastq()` 函数将过滤后的 fastq 文件写出。
 ```{r,eval=FALSE}
-# write out fastq file with only reads where all 
-# quality scores per base are above 20
-writeFastq(fq[qcount == 0], 
+# 写出 fastq 文件，仅保留每个碱基的质量分数
+# 都高于 20 的读段
+writeFastq(fq[qcount == 0],
            paste(fastqFile, "Qfiltered", sep="_"))
 ```
 
-As fastq files can be quite large, it may not be feasible to read a 30-Gigabyte file into memory. A more memory-efficient way would be to read the file piece by piece. We can do our filtering operations for each piece, write the filtered part out, and read a new piece. Fortunately, this is possible using the `ShortRead::FastqStreamer()` function. This function enables "streaming" the fastq file in pieces, which are blocks of the fastq file with a pre-defined number of reads. We can access the successive blocks with the `yield()` function. Each time we call the `yield()` function after opening the fastq file with `FastqStreamer()`, a new part of the file will be read to the memory.
+由于 fastq 文件可能非常大，把一个 30 GB 的文件读入内存可能并不可行。更节省内存的方式是分块读取文件。我们可以对每一块执行过滤操作，把过滤后的部分写出，再读取新的一块。幸运的是，使用 `ShortRead::FastqStreamer()` 函数就可以做到这一点。该函数可以对 fastq 文件进行"流式"分块读取，这些块是 fastq 文件中具有预定义读段数量的区块。我们可以用 `yield()` 函数依次访问这些连续的块。在用 `FastqStreamer()` 打开 fastq 文件之后，每次调用 `yield()` 函数都会把文件的一个新部分读入内存。
 
 ```{r,fastqStreamer, eval=FALSE}
 
-# set up streaming with block size 1000
-# every time we call the yield() function 1000 read portion
-# of the file will be read successively. 
-f <- FastqStreamer(fastqFile,readerBlockSize=1000) 
+# 设置流式读取，块大小为 1000
+# 每次调用 yield() 函数，都会依次读取文件中
+# 1000 条读段的部分
+f <- FastqStreamer(fastqFile,readerBlockSize=1000)
 
-# we set up a while loop to call yield() function to
-# go through the file
+# 我们建立 while 循环来调用 yield() 函数，
+# 从而遍历整个文件
 while(length(fq <- yield(f))) {
-  
-    # remove reads where all quality scores are < 20 
-    # get quality scores per base as a matrix
+
+    # 去除所有质量分数均 < 20 的读段
+    # 以矩阵形式获取每个碱基的质量分数
     qPerBase = as(quality(fq), "matrix")
 
-    # get number of bases per read that have Q score < 20
-    qcount = rowSums( qPerBase <= 20) 
- 
-    # write fastq file with mode="a", so every new block
-    # is written out to the same file
-    writeFastq(fq[qcount == 0], 
-               paste(fastqFile, "Qfiltered", sep="_"), 
+    # 获取每条读段中 Q 分数 < 20 的碱基个数
+    qcount = rowSums( qPerBase <= 20)
+
+    # 写 fastq 文件时使用 mode="a"，这样每个新块
+    # 都会被写出至同一个文件
+    writeFastq(fq[qcount == 0],
+               paste(fastqFile, "Qfiltered", sep="_"),
                mode="a")
 }
 ```
 
 
 
-## Mapping/aligning reads to the genome
-After the quality check and potential pre-processing, the reads are ready to be mapped or aligned to the reference genome. This process simply finds the most probable origin of each read in the genome. Since there might be errors in sequencing and mutations in the genomes, we may not find exact matches of reads in the genomes. An important feature of the alignment algorithms is to tolerate potential mismatches between reads and the reference genome. In addition, efficient algorithms and data structures are needed for the alignment to be completed in a reasonable amount of time. Alignment methods usually create data structures to store and efficiently search the genome for matching reads. These data structures are called genome indices and creating these indices is the first step for the read alignment. Based on how indices are created, there are two major types of methods. One class of methods relies on "hash tables", to store and search the genomes. Hash tables are simple lookup tables in which all possible k-mers point to locations in the genome. The general idea is that overlapping k-mers constructed from a read go through this lookup table. Each k-mer points to potential locations in the genome. Then, the final location for the read is obtained by optimizing the k-mer chain by their distances in the genome and in the read. This optimization process removes k-mer locations that are distant from other k-mers that map nearby each other. 
+## 将读段比对到基因组 {#mappingaligning-reads-to-the-genome}
+在完成质控和可能的预处理之后，读段就可以被比对到参考基因组上了。这一过程实际上就是找出每条读段在基因组中最可能的来源。由于测序可能存在错误、基因组也可能存在突变，我们可能无法在基因组中找到读段的精确匹配。比对算法的一个重要特性是能够容忍读段与参考基因组之间潜在的错配（mismatch）。此外，要使比对能在合理的时间内完成，还需要高效的算法和数据结构。比对方法通常会创建数据结构来存储基因组并高效地搜索与其匹配的读段。这些数据结构被称为基因组索引，构建索引是读段比对的第一步。根据索引构建方式的不同，主要有两大类方法。一类方法依赖"哈希表"（hash table）来存储和搜索基因组。哈希表是简单的查找表，其中所有可能的 k-mer 都指向基因组中的位置。总体思路是：由一条读段构造出的相互重叠的 k-mer 会在该查找表中查询，每个 k-mer 都指向基因组中的潜在位置。然后，依据 k-mer 在基因组中以及在读段内的距离对 k-mer 链进行优化，从而得到读段的最终位置。这一优化过程会去除与其他彼此邻近比对上的 k-mer 相距较远的 k-mer 位置。
 
-Another class of algorithms builds genome indices by creating a Burrows-Wheeler transformation of the genome. This in essence creates a compact and searchable data structure for all reads. Although details are out of the scope of this section, these alignment tools provide faster alignment and use less memory. BWA[@li2009fast], Bowtie1/2[@langmead2012fast] and SOAP[@li2009soap2] are examples of such algorithms.
+另一类算法通过构造基因组的 Burrows-Wheeler 变换来构建基因组索引。这实质上为所有读段创建了一个紧凑且可搜索的数据结构。虽然细节超出了本节的范围，但这类比对工具能提供更快的比对速度并使用更少的内存。BWA[@li2009fast]、Bowtie1/2[@langmead2012fast] 和 SOAP[@li2009soap2] 就是这类算法的例子。
 
 
-The read mapping in R can be done with the `gmapR` [@gmapR], `QuasR` [@gaidatzis_quasr:_2015], `Rsubread` [@liao_subread_2013], and `systemPipeR` [@backman_systempiper:_2016] packages. We will demonstrate read mapping with QuasR which uses the `Rbowtie` package, which wraps the Bowtie aligner. Below, we show how to map reads from a ChIP-seq experiment using QuasR/bowtie. 
+在 R 中进行读段比对可以使用 `gmapR` [@gmapR]、`QuasR` [@gaidatzis_quasr:_2015]、`Rsubread` [@liao_subread_2013] 和 `systemPipeR` [@backman_systempiper:_2016] 等软件包。我们将用 QuasR 演示读段比对，它使用封装了 Bowtie 比对软件（aligner）的 `Rbowtie` 软件包。下面我们展示如何使用 QuasR/bowtie 对来自 ChIP-seq 实验的读段进行比对。
 
-We will use the `qAlign()` function which requires two mandatory arguments: 1) a genome file in either fasta format or as a `BSgenome` package and 2) a sample file which is a text file and contains file paths to fastq files and sample names. In the case below, sample file looks like this:
+我们将使用 `qAlign()` 函数，它需要两个必填参数：1）以 fasta 格式给出的基因组文件，或者以 `BSgenome` 软件包形式给出的基因组；2）样本文件，它是一个文本文件，包含 fastq 文件的路径和样本名称。在下面的例子中，样本文件如下所示：
 
 ```
 FileName	SampleName
@@ -227,56 +227,56 @@ chip_2_1.fq.bz2	Sample2
 ```{r,eval=FALSE}
 library(QuasR)
 
-# copy example data to current working directory
+# 将示例数据复制到当前工作目录
 file.copy(system.file(package="QuasR", "extdata"), ".", recursive=TRUE)
 
-# genome file in fasta format
+# fasta 格式的基因组文件
 genomeFile <- "extdata/hg19sub.fa"
 
-# text file containing sample names and fastq file paths
+# 包含样本名称和 fastq 文件路径的文本文件
 sampleFile <- "extdata/samples_chip_single.txt"
 
-# create alignments 
+# 创建比对
 proj <- qAlign(sampleFile, genomeFile)
 ```
 
-It is good to explain what is going on here as the `qAlign()` function makes things look simple. This function is designed to be easy. For example, it creates a genome index automatically if it does not exist, and will look for existing indices before it creates one. We provided only two arguments, a text file containing sample names and fastq file paths and a reference genome file. In fact, this function also has many knobs and you can change its behavior by supplying different arguments in order to affect the behavior of Bowtie. For example, you can supply parameters to Bowtie using the `alignmentParameter` argument. However the `qAlign()` function is optimized for different types of alignment problems and selects alignment parameters automatically. It is designed to work with alignment and quantification tasks for RNA-seq\index{RNA-seq}, ChIP-seq\index{ChIP-seq}, small-RNA sequencing, Bisulfite sequencing (DNA methylation)\index{Bisulfite sequencing} and allele-specific analysis. If you want to change the default bowtie parameters, only do it for simple alignment problems such as ChIP-seq and RNA-seq.
+由于 `qAlign()` 函数让一切显得很简单，这里最好解释一下背后发生了什么。该函数的设计目标就是易用。例如，如果基因组索引不存在，它会自动创建索引，并且在创建之前会先查找已有的索引。我们只提供了两个参数：一个包含样本名称和 fastq 文件路径的文本文件，以及一个参考基因组文件。实际上，这个函数还有许多可调参数，你可以通过提供不同的参数来改变其行为，从而影响 Bowtie 的行为。例如，你可以通过 `alignmentParameter` 参数向 Bowtie 传递参数。不过，`qAlign()` 函数已针对不同类型的比对问题做了优化，会自动选择比对参数。它被设计用于 RNA-seq\index{RNA-seq}、ChIP-seq\index{ChIP-seq}、小 RNA 测序、亚硫酸氢盐测序（DNA 甲基化）\index{Bisulfite sequencing}以及等位基因特异性分析的比对和定量任务。如果你想修改默认的 bowtie 参数，请只在 ChIP-seq 和 RNA-seq 这类简单比对问题上这样做。
 
 ```{block2, mappingKnowledge, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- More on hash tables and Burrows-Wheeler-based aligners
+- 更多关于哈希表和基于 Burrows-Wheeler 的比对软件的内容
     - A survey of sequence alignment algorithms for next-generation sequencin: (https://academic.oup.com/bib/article/11/5/473/264166) H Li, N Homer - Briefings in bioinformatics, 2010
-- More on QuasR and all the alignment and post-processing capabilities: (https://bioconductor.org/packages/release/bioc/vignettes/QuasR/inst/doc/QuasR.html) 
+- 更多关于 QuasR 及其全部比对与后处理功能的内容：(https://bioconductor.org/packages/release/bioc/vignettes/QuasR/inst/doc/QuasR.html)
 
 ```
 
 
-## Further processing of aligned reads
-After alignment, some further processing might be necessary. However, these steps are usually sequencing protocol specific. For example, for methylation obtained via bisulfite sequencing, C->T mismatches should be counted\index{Bisulfite sequencing}. For gene expression measurements, reads that overlap with transcripts should be counted. These further processing tasks are either done by a specialized alignment-related software or can be done in R in some cases. We will explain these further processing steps when they become relevant in the context of the following chapters.
+## 比对后读段的进一步处理 {#further-processing-of-aligned-reads}
+比对之后可能还需要一些进一步的处理。不过，这些步骤通常因测序方案而异。例如，对于通过亚硫酸氢盐测序获得的甲基化数据，应当统计 C->T 错配\index{Bisulfite sequencing}。对于基因表达定量，则应统计与转录本重叠的读段。这些进一步的处理任务要么由专门的比对相关软件完成，要么在某些情况下可以在 R 中完成。我们会在后续章节中涉及这些内容时，再解释这些进一步的处理步骤。
 
 
-## Exercises 
-For this set of exercises, we will use the `chip_1_1.fq.bz2` and `chip_2_1.fq.bz2` files from the `QuasR` package. You can reach the folder that contains the files as follows:
+## 练习题 {#exercises-5}
+在这一组练习中，我们将使用来自 `QuasR` 软件包的 `chip_1_1.fq.bz2` 和 `chip_2_1.fq.bz2` 文件。你可以按如下方式访问包含这些文件的文件夹：
 ```{r seqProcessEx,eval=FALSE}
 folder=(system.file(package="QuasR", "extdata"))
-dir(folder) # will show the contents of the folder
+dir(folder) # 将显示该文件夹的内容
 ```
-1. Plot the base quality distributions of the ChIP-seq samples `Rqc` package.
-**HINT**: You need to provide a regular expression pattern for extracting the right files from the folder. `"^chip"` matches the files beginning with "chip". [Difficulty: **Beginner/Intermediate**]
+1. 使用 `Rqc` 软件包绘制 ChIP-seq 样本的碱基质量分布。
+**提示**：你需要提供一个正则表达式模式，以便从文件夹中提取正确的文件。`"^chip"` 匹配以 "chip" 开头的文件。[难度：**初级/中级**]
 
 ```{r seqProcessEx2,eval=FALSE,echo=FALSE}
 folder=(system.file(package="QuasR", "extdata"))
 library(Rqc)
 folder = system.file(package="ShortRead", "extdata/E-MTAB-1147")
 
-# feeds fastq.qz files in "folder" to quality check function
+# 将 "folder" 中的 fastq.qz 文件送入质控函数
 qcRes=rqc(path = folder, pattern = "^chip", openBrowser=FALSE)
 rqcCycleQualityBoxPlot(qcRes)
 
 ```
 
-2. Now we will trim the reads based on the quality scores. Let's trim 2-4 bases on the 3' end depending on the quality scores. You can use the `QuasR::preprocessReads()` function for this purpose. [Difficulty: **Beginner/Intermediate**]
+2. 现在我们将根据质量分数对读段进行修剪。根据质量分数的情况，在 3' 端修剪 2-4 个碱基。你可以为此使用 `QuasR::preprocessReads()` 函数。[难度：**初级/中级**]
 
-3. Align the trimmed and untrimmed reads using `QuasR` and plot alignment statistics, did the trimming improve alignments? [Difficulty: **Intermediate/Advanced**]
+3. 使用 `QuasR` 分别比对修剪后和未修剪的读段，并绘制比对统计量，修剪是否改善了比对结果？[难度：**中级/高级**]

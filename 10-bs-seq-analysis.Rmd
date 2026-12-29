@@ -1,4 +1,5 @@
-# DNA methylation analysis using bisulfite sequencing data {#bsseq}
+
+# 利用亚硫酸氢盐测序数据分析 DNA 甲基化 {#bsseq}
 
 
 
@@ -13,48 +14,55 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.align = 'center')
 ```
 
-The epigenome consists of chemical modifications of DNA and histones. These modifications are shown to be associated with gene regulation in various settings (see Chapter \@ref(intro) for an intro). These modifications in turn have specific importance for cell type identification. There are many different ways of measuring such modifications. We have shown how histone modifications can be measured in a genome-wide manner in Chapter \@ref(chipseq) using ChIP-seq. In this chapter we will focus on the analysis of DNA methylation data using data from a technique called bisulfite sequencing (BS-seq). We will introduce how to process data and data quality checks, as well as statistical analysis relevant for BS-seq data.
 
-## What is DNA methylation?
-Cytosine methylation (5-methylcytosine, 5mC) is one of the main covalent base modifications in eukaryotic genomes, generally observed on CpG dinucleotides. Methylation can also rarely occur in a non-CpG context, but this was mainly observed in human embryonic stem and neuronal cells [@Lister2009-sd; @Lister2013-vs]. DNA methylation is a part of the epigenetic regulation mechanism of gene expression. It is cell-type-specific DNA modification. \index{DNA methylation}It is reversible but mostly remains stable through cell division.  There are roughly 28 million CpGs in the human genome, 60–80% are generally methylated. Less than 10% of CpGs occur in CG-dense regions that are termed CpG islands in the human genome [@Smith2013-jh]. It has been demonstrated that DNA methylation is also not uniformly distributed over the genome, but rather is associated with CpG density. In vertebrate genomes, cytosine bases are usually unmethylated in CpG-rich regions such as CpG islands and tend to be methylated in CpG-deficient regions. Vertebrate genomes are largely CpG deficient except at CpG islands. Conversely, invertebrates such as _Drosophila melanogaster_ and _Caenorhabditis elegans_ do not exhibit cytosine methylation and consequently do not have CpG rich and poor regions but rather a steady CpG frequency over their genomes [@Deaton2011-pm]. 
+表观基因组由 DNA 和组蛋白的化学修饰构成。在多种情境下，这些修饰都被证明与基因调控相关（入门介绍见第 \@ref(intro) 章）。这些修饰进而对细胞类型鉴定具有特殊的重要性。测量此类修饰有多种不同的方法。我们在第 \@ref(chipseq) 章中已经展示了如何用 ChIP-seq 以全基因组的方式测量组蛋白修饰。在本章中，我们将聚焦于 DNA 甲基化数据的分析，使用一种称为亚硫酸氢盐测序（bisulfite sequencing, BS-seq）的技术所产生的数据。我们将介绍数据处理与数据质量检查的方法，以及与 BS-seq 数据相关的统计分析。
 
-### How is DNA methylation set ?
-DNA methylation is established by DNA methyltransferases DNMT3A and DNMT3B in combination with DNMT3L and maintained through cell division by the methyltransferase DNMT1 and associated proteins. DNMT3a and DNMT3b are in charge of the de novo methylation during early development. Loss of 5mC can be achieved passively by dilution during replication or exclusion of DNMT1 from the nucleus. Recent discoveries of the ten-eleven translocation (TET) family of proteins and their ability to convert 5-methylcytosine (5mC) into 5-hydroxymethylcytosine (5hmC) in vertebrates provide a path for catalyzed active DNA demethylation [@Tahiliani2009-ar]. Iterative oxidations of 5hmC catalyzed by TET result in 5-formylcytosine (5fC) and 5-carboxylcytosine (5caC). 5caC mark is excised from DNA by G/T mismatch-specific thymine-DNA glycosylase (TDG), which as a result reverts cytosine residue to its unmodified state [@He2011-pw]. Apart from these, mainly bacteria, but possibly higher eukaryotes, contain base modifications on bases other than cytosine, such as methylated adenine or guanine [@Clark2011-sc].
 
-### How to measure DNA methylation with bisulfite sequencing
-One of the most reliable and popular ways to measure DNA methylation is high-throughput bisulfite sequencing. This method, and the related ones, allow measurement of DNA methylation at the single nucleotide resolution. The bisulfite conversion turns unmethylated Cs to Ts and methylated Cs remain intact. Then, the only thing to do is to align the reads with those C->T conversions and count C->T mutations to calculate fraction of methylated bases. In the end, we can get quantitative genome-wide measurements for DNA methylation. 
+## 什么是 DNA 甲基化？
+胞嘧啶甲基化（5-甲基胞嘧啶，5mC）是真核基因组中主要的共价碱基修饰之一，一般出现在 CpG 二核苷酸上。甲基化偶尔也会出现在非 CpG 情境中，但这主要是在人类胚胎干细胞和神经元细胞中观察到的 [@Lister2009-sd; @Lister2013-vs]。DNA 甲基化是基因表达表观遗传调控机制的一部分，是一种细胞类型特异的 DNA 修饰。\index{DNA methylation}它是可逆的，但在细胞分裂过程中大多保持稳定。人类基因组中大约有 2800 万个 CpG，其中 60–80% 通常处于甲基化状态。在人类基因组中，只有不到 10% 的 CpG 位于 CG 富集的区域，这些区域被称为 CpG 岛（CpG islands）[@Smith2013-jh]。已有研究表明，DNA 甲基化在基因组上的分布并不均匀，而是与 CpG 密度相关。在脊椎动物基因组中，胞嘧啶碱基在 CpG 富集区域（如 CpG 岛）通常不发生甲基化，而在 CpG 缺失区域则倾向于甲基化。脊椎动物基因组除了 CpG 岛之外大部分都缺乏 CpG。相反，诸如黑腹果蝇（_Drosophila melanogaster_）和秀丽隐杆线虫（_Caenorhabditis elegans_）之类的无脊椎动物不表现出胞嘧啶甲基化，因此它们的基因组中既没有 CpG 富集区也没有 CpG 缺失区，而是保持着稳定的 CpG 频率 [@Deaton2011-pm]。 
 
-## Analyzing DNA methylation data
-For the remainder of this chapter, we will explain how to do DNA methylation analysis using R. The analysis process is somewhat similar to the analysis patterns observed in other sequencing data analyses. The process can be chunked to four main parts with further sub-chunks:\index{DNA methylation}
 
-1. Processing raw data
-  - Quality check
-  - Alignment and post-alignment processing
-  - Methylation calling
-  - Filtering bases
-2. Exploratory analysis
-  - Clustering
+### DNA 甲基化是如何建立的？
+DNA 甲基化由 DNA 甲基转移酶 DNMT3A 和 DNMT3B 在 DNMT3L 的协同下建立，并通过甲基转移酶 DNMT1 及其相关蛋白在细胞分裂中得以维持。DNMT3a 和 DNMT3b 负责发育早期的从头甲基化（de novo methylation）。5mC 的丢失既可以被动地通过复制过程中的稀释或 DNMT1 被排除出细胞核来实现。十-十一易位（TET）蛋白家族及其在脊椎动物中将 5-甲基胞嘧啶（5mC）转化为 5-羟甲基胞嘧啶（5hmC）的能力的近期发现，为催化式的主动 DNA 去甲基化提供了一条途径 [@Tahiliani2009-ar]。TET 催化的 5hmC 反复氧化会生成 5-甲酰基胞嘧啶（5fC）和 5-羧基胞嘧啶（5caC）。5caC 标记会被特异识别 G/T 错配的胸腺嘧啶-DNA 糖基化酶（TDG）从 DNA 上切除，从而使胞嘧啶残基恢复到未修饰状态 [@He2011-pw]。除这些之外，主要是细菌、但也可能包括高等真核生物，在胞嘧啶以外的碱基（如甲基化腺嘌呤或鸟嘌呤）上也存在碱基修饰 [@Clark2011-sc]。
+
+
+### 如何用亚硫酸氢盐测序测量 DNA 甲基化
+测量 DNA 甲基化最可靠、最流行的方法之一是高通量亚硫酸氢盐测序。该方法及相关方法能够在单核苷酸分辨率上测量 DNA 甲基化。亚硫酸氢盐转化会把未甲基化的 C 转变成 T，而甲基化的 C 保持不变。接下来要做的只是把带有这些 C->T 转换的读段进行比对，并统计 C->T 突变，以计算甲基化碱基的比例。最终，我们就能得到 DNA 甲基化的全基因组定量测量。 
+
+
+## 分析 DNA 甲基化数据
+在本章剩余部分，我们将讲解如何使用 R 进行 DNA 甲基化分析。该分析过程与其他测序数据分析中的模式多少有些相似。整个过程可以划分为四个主要部分，每部分又包含若干子步骤：\index{DNA methylation}
+
+1. 原始数据处理
+  - 质量检查
+  - 比对与比对后处理
+  - 甲基化判定
+  - 过滤碱基
+2. 探索性分析
+  - 聚类
   - PCA \index{principal component analysis (PCA)}
-3. Finding interesting regions
-  - Differential methylation
-  - Methylation segmentation 
-4. Annotating interesting regions
-  - Nearest genes
-  - Annotation with other genomic features
-  - Integration with other quantitative genomics data
+3. 寻找感兴趣的区域
+  - 差异甲基化
+  - 甲基化分割
+4. 注释感兴趣的区域
+  - 最近的基因
+  - 与其他基因组特征的注释
+  - 与其他定量基因组学数据的整合
 
-## Processing raw data and getting data into R
-The rawest form of data that most users get is probably in the form of fastq files obtained from the sequencing experiments. We will describe the necessary steps and the tools that can be used for raw data processing and if they exist, we will mention their R equivalents. However, the data processing is usually done outside of the R framework, and for the following sections we will assume that the data processing is done and our analysis is starting from methylation call files.
 
-The typical data processing step starts with a data quality check. The fastq files are first run through quality check software that shows the quality of the sequencing run. We would typically use [fastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) for this. However, there are several Bioconductor packages that could be of use, such as [`Rqc`](https://bioconductor.org/packages/release/bioc/html/Rqc.html) and [`QuasR`](https://bioconductor.org/packages/release/bioc/html/QuasR.html). We have introduced how to use some of these tools for sequencing quality check in Chapter \@ref(processingReads). Following the quality check, provided everything is OK, the reads can be aligned to the genome. Before the alignment, adapters or low-quality ends of the reads can be trimmed to increase number of alignments. Low-quality ends mostly likely have poor basecalls, which will lead to many mismatches. Reads with non-trimmed adapters will also not align to the genome. We would use adapter trimming tools such as [cutadapt](https://cutadapt.readthedocs.io/en/stable/) or [flexbar](https://github.com/seqan/flexbar) for this purpose, although there are a bunch of them to choose from. Following this, reads are aligned to the genome with a bisulfite-treatment-aware aligner. For our own purposes, we use Bismark [@Krueger2011-vv], however there are other equally accurate aligners, and some are reviewed [here](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3378906/). In addition, the Bioconductor package [`QuasR`](https://bioconductor.org/packages/release/bioc/html/QuasR.html) can align BS-seq reads within the R framework.
+## 处理原始数据并将数据读入 R
+大多数用户拿到的最原始形式的数据，可能就是测序实验产生的 fastq 文件。我们将描述原始数据处理所需的步骤和可用工具，如果存在对应的 R 实现，我们也会提及。然而，数据处理通常在 R 框架之外完成，因此在接下来的小节中，我们假定数据处理已经完成，分析从甲基化判定（methylation call）文件开始。
 
-After alignment, we need to call C->T conversions and calculate the fraction/percentage of methylation. Most of the time, aligners come with auxiliary tools that calculate per-base methylation values. Normally, they output a tabular format containing the location of the Cs and methylation value and strand. Within R, `QuasR`\index{R Packages!\texttt{QuasR}} and `methylKit` \index{R Packages!\texttt{methylKit}}can call methylation values from BAM files albeit with some limitations. In essence, these methylation call files can be easily read into R and downstream analysis within R starts from that point. An important quality measure at this stage is to look at the conversion rate. This simply means how many unmethylated Cs are converted to Ts. Since we expect non-CpG methylation to be rare, we can simply count the number of C->T conversions in the non-CpG context and calculate conversion rate. The best way to do this would be via spike-in sequences where we expect no methylation at all. Since non-CpG methylation is tissue specific, calculating the conversion rate using non-CpG Cs might be misleading in some cases.
+典型的数据处理从数据质量检查开始。fastq 文件首先通过质量检查软件运行，以查看本次测序运行的质量。我们通常使用 [fastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) 来完成这项工作。不过，也有几个 Bioconductor 包可用，例如 [`Rqc`](https://bioconductor.org/packages/release/bioc/html/Rqc.html) 和 [`QuasR`](https://bioconductor.org/packages/release/bioc/html/QuasR.html)。我们在第 \@ref(processingReads) 章中已经介绍了如何使用其中一些工具进行测序质量检查。质量检查之后，如果一切正常，读段就可以比对到基因组上。比对之前，可以修剪读段的接头或低质量末端，以增加可比对的读段数量。低质量末端很可能碱基判定（basecall）质量差，从而导致大量错配；带有未修剪接头的读段也无法比对到基因组上。为此我们可以使用 [cutadapt](https://cutadapt.readthedocs.io/en/stable/) 或 [flexbar](https://github.com/seqan/flexbar) 等接头修剪工具，尽管可选择的工具还有很多。随后，使用能够感知亚硫酸氢盐处理的比对工具把读段比对到基因组上。就我们自己的工作而言，我们使用 Bismark [@Krueger2011-vv]，不过还有其他同样准确的比对工具，[这里](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3378906/)对其中一些做了综述。此外，Bioconductor 包 [`QuasR`](https://bioconductor.org/packages/release/bioc/html/QuasR.html) 可以在 R 框架内完成 BS-seq 读段的比对。
 
-## Data filtering and exploratory analysis
-We assume that we start the analysis in R with the methylation call files. We will read those files in and carry out exploratory analysis, and we will show how to filter bases or regions from the data and in what circumstances we might need to do so. We will use the [methylKit](https://bioconductor.org/packages/release/bioc/html/methylKit.html) [@Akalin2012-af] package for the bulk of the analysis. \index{R Packages!\texttt{methylKit}}
+比对之后，我们需要判定 C->T 转换并计算甲基化的比例/百分比。多数情况下，比对工具会附带计算逐碱基甲基化值的辅助工具。它们通常输出一个表格格式，包含 C 的位置、甲基化值和链信息。在 R 中，`QuasR`\index{R Packages!\texttt{QuasR}} 和 `methylKit`\index{R Packages!\texttt{methylKit}} 可以从 BAM 文件中判定甲基化值，尽管存在一些限制。从本质上说，这些甲基化判定文件可以方便地读入 R，R 中的下游分析就从此处开始。这一阶段的一个重要质量指标是转化率（conversion rate），即有多少未甲基化的 C 被转化为 T。由于我们预期非 CpG 甲基化很少见，我们可以简单地统计非 CpG 情境中 C->T 转换的数量并计算转化率。最好的做法是利用 spike-in 序列——我们预期这些序列完全不发生甲基化。由于非 CpG 甲基化具有组织特异性，在某些情况下用非 CpG 的 C 来计算转化率可能会产生误导。
 
-### Reading methylation call files
-A typical methylation call file looks like this:
+
+## 数据过滤与探索性分析
+我们假定分析从 R 中的甲基化判定文件开始。我们将读入这些文件并进行探索性分析，同时展示如何从数据中过滤碱基或区域，以及在哪些情况下需要这样做。我们将使用 [methylKit](https://bioconductor.org/packages/release/bioc/html/methylKit.html) [@Akalin2012-af] 包完成大部分分析。\index{R Packages!\texttt{methylKit}}
+
+### 读入甲基化判定文件
+一个典型的甲基化判定文件如下所示：
 
 ```{r showMethTable, eval=TRUE, echo=FALSE}
 tab <- read.table( system.file("extdata", "test1.myCpG.txt", package = "methylKit"),header=TRUE,nrows=5)
@@ -63,7 +71,8 @@ tab
 ```
 
 
-Most of the time bisulfite sequencing experiments have test and control  samples. The test samples can be from a disease tissue while the control  samples can be from a healthy tissue. You can read a set of methylation call files that have test/control conditions giving a `treatment` vector option. The treatment vector defines the sample groups and it is very important for the differential methylation analysis. For the sake of subsequent analysis, file.list, sample.id and treatment option should have the same order. In the following example, the first two files have the sample IDs "test1" and "test2" and as determined by the treatment vector they belong to the same group. The third and fourth files have sample IDs "ctrl1" and "ctrl2" and they belong to the same group as indicated by the treatment vector. We will first get a list of file paths and have a look at the content.
+
+亚硫酸氢盐测序实验通常包含实验（test）样本和对照（control）样本。实验样本可以来自疾病组织，而对照样本可以来自健康组织。读入一组具有实验/对照条件的甲基化判定文件时，需要给出 `treatment` 向量选项。treatment 向量定义了样本分组，它对差异甲基化分析非常重要。为了后续分析的顺利进行，file.list、sample.id 和 treatment 选项应当保持相同的顺序。在下面的例子中，前两个文件的样本 ID 是 "test1" 和 "test2"，根据 treatment 向量，它们属于同一组；第三和第四个文件的样本 ID 是 "ctrl1" 和 "ctrl2"，同样按照 treatment 向量的指示属于同一组。我们首先获取文件路径列表并查看其内容。
 
 
 ```{r readMethFiles,message=FALSE,echo=FALSE}
@@ -80,9 +89,10 @@ file.list=list( system.file("extdata",
 
 ```
 
-If you look what is inside the `file.list` variable, you will see that it is a simple list of file paths. Each file contains methylation calls for a given sample. Now, we can read the files with the `methRead()` function.
+
+查看 `file.list` 变量的内容你会发现，它只是一个简单的文件路径列表。每个文件包含给定样本的甲基化判定结果。现在，我们可以用 `methRead()` 函数读入这些文件。
 ```{r readfiles_Chp10}
-# read the files to a methylRawList object: myobj
+# 把文件读入一个 methylRawList 对象：myobj
 myobj=methRead(file.list,
            sample.id=list("test1","test2","ctrl1","ctrl2"),
            assembly="hg18",
@@ -91,36 +101,34 @@ myobj=methRead(file.list,
            )
 ```
 
-Tab-separated bedgraph like formats from Bismark methylation caller can also be read in by methylKit. In those cases, we have to provide either `pipeline="bismarkCoverage"`  or `pipeline="bismarkCytosineReport"` to the `methRead()` function. In addition to the options we mentioned above,
-any tab-separated text file with a generic format can be read in using methylKit, 
-such as methylation ratio files from [BSMAP](http://code.google.com/p/bsmap/).
-See [here](http://zvfak.blogspot.com/2012/10/how-to-read-bsmap-methylation-ratio.html) for an example.
 
-Before we move on, let us have a look at what kind of information is stored in `myobj`. This is technically a `methylRawList` object, which is essentially a list of `methylRaw` objects. These objects hold
-the information for the genomic location of Cs, and methylated Cs and unmethylated Cs.
+Bismark 甲基化分析软件输出的制表符分隔的 bedgraph 类格式也可以被 methylKit 读入。在这种情况下，我们需要向 `methRead()` 函数提供 `pipeline="bismarkCoverage"` 或 `pipeline="bismarkCytosineReport"`。除了上面提到的选项之外，任何通用格式的制表符分隔文本文件都可以用 methylKit 读入，例如来自 [BSMAP](http://code.google.com/p/bsmap/) 的甲基化比值文件。示例参见[这里](http://zvfak.blogspot.com/2012/10/how-to-read-bsmap-methylation-ratio.html)。
+
+
+在继续之前，我们先看看 `myobj` 中存储了哪类信息。严格来说，它是一个 `methylRawList` 对象，本质上是一个由 `methylRaw` 对象组成的列表。这些对象保存了 C 的基因组位置以及甲基化 C 和未甲基化 C 的信息。
 ```{r showMethObj}
-## inside the methylRawList object
+## 查看 methylRawList 对象的内部
 length(myobj)
 head(myobj[[1]])
 ```
 
-### Further quality check
-It is always a good idea to check how the data looks before proceeding further. For example, the methylation values should have bimodal distribution generally. This can be checked via the
-`getMethylationStats()` function. Normally, we should see bimodal
-distributions. Strong deviations from the bimodality may be due to poor experimental quality, such as problems with bisulfite treatment. Below we show how to get these plots using the `getMethylationStats()` function. The result is shown in Figure \@ref(fig:methStats). As expected, it has a bimodal distribution where most CpGs have either high methylation or low methylation.
-```{r methStats,fig.cap="Histogram for methylation values for all CpGs in the dataset."}
+
+### 进一步的质量检查
+在进一步推进之前先查看数据的样子总是个好主意。例如，甲基化值一般应当呈现双峰分布。这可以通过 `getMethylationStats()` 函数检查。通常，我们应该看到双峰分布。对双峰性的显著偏离可能是实验质量不佳所致，例如亚硫酸氢盐处理出现问题。下面我们展示如何用 `getMethylationStats()` 函数获得这些图。结果如图 \@ref(fig:methStats) 所示。不出所料，它呈现双峰分布：大多数 CpG 要么甲基化程度高，要么甲基化程度低。
+```{r methStats, fig.cap="数据集中所有 CpG 甲基化值的直方图。"}
 getMethylationStats(myobj[[2]],plot=TRUE,both.strands=FALSE)
 ```
 
-In addition, we might want to see coverage values. By default, methylKit handles bases with at least 10X coverage but that can be changed. The bases with unusually high coverage are usually alarming. It might indicate a PCR bias issue in the experimental procedure. The general coverage statistics can be checked with the
-`getCoverageStats()` function shown below. The resulting plot is shown in Figure \@ref(fig:coverageStats). 
 
-```{r coverageStats,fig.cap="Histogram for log10 read counts per CpG."}
+此外，我们可能还想查看覆盖度值。默认情况下，methylKit 只处理覆盖度至少为 10X 的碱基，但这一设置可以更改。覆盖度异常高的碱基通常值得警惕，它可能提示实验流程中存在 PCR 偏倚问题。总体覆盖度统计可以用下面展示的 `getCoverageStats()` 函数检查。所得图形如图 \@ref(fig:coverageStats) 所示。 
+
+```{r coverageStats, fig.cap="每个 CpG 的 log10 读段计数直方图。"}
 getCoverageStats(myobj[[2]],plot=TRUE,both.strands=FALSE)
 
 ```
 
-It might be useful to filter samples based on coverage. Particularly, if our samples are suffering from PCR bias, it would be useful to discard bases with very high read coverage. Furthermore, we would also like to discard bases that have low read coverage; a high enough read coverage will increase the power of the statistical tests. The code below filters a `methylRawList`, discards bases that have coverage below 10X, and also discards the bases that have more than 99.9th percentile of coverage in each sample.
+
+基于覆盖度对样本进行过滤可能很有用。特别是，如果我们的样本受到 PCR 偏倚的影响，丢弃读段覆盖度极高的碱基会很有帮助。此外，我们也希望丢弃读段覆盖度较低的碱基；足够高的读段覆盖度会提高统计检验的效力。下面的代码对一个 `methylRawList` 进行过滤：丢弃覆盖度低于 10X 的碱基，同时丢弃在每个样本中覆盖度超过 99.9 百分位的碱基。
 
 ```{r filterCovMeth}
 filtered.myobj=filterByCoverage(myobj,lo.count=10,lo.perc=NULL,
@@ -128,181 +136,190 @@ filtered.myobj=filterByCoverage(myobj,lo.count=10,lo.perc=NULL,
 ```
 
 
-### Merging samples into a single table
-When we first read the files, each file is stored as its own entity. If we want to compare samples in any way, we need to make a unified data structure that contains CpGs that are covered in most samples. The `unite()` function creates a new object using the CpGs covered in each sample.
+
+### 把样本合并成一张表
+初次读入文件时，每个文件都作为独立的实体存储。如果我们想以任何方式比较样本，就需要构建一个统一的数据结构，其中包含在大多数样本中都有覆盖的 CpG。`unite()` 函数利用每个样本中都有覆盖的 CpG 创建一个新对象。
 ```{r uniteMeth}
-## we use :: notation to make sure unite() function from methylKit is called
+## 我们使用 :: 记法，以确保调用的是 methylKit 的 unite() 函数
 meth=methylKit::unite(myobj, destrand=FALSE)
 ```
 
-Let us take a look at the data content of the `methylBase` object:
+
+我们来看看这个 `methylBase` 对象的数据内容：
 
 ```{r headMeth}
 head(meth)
 ```
 
-By default, the `unite()` function produces bases/regions covered in all samples. That requirement can be relaxed using the `min.per.group` option in the `unite()` function.
+
+默认情况下，`unite()` 函数生成在所有样本中都有覆盖的碱基/区域。这一要求可以通过 `unite()` 函数的 `min.per.group` 选项放宽。
 
 ```{r methUnite,eval=FALSE}
-# creates a methylBase object, 
-# where only CpGs covered with at least 1 sample per group will be returned
+# 创建一个 methylBase 对象，
+# 其中只返回每组至少有 1 个样本覆盖的 CpG
 
-# there were two groups defined by the treatment vector, 
-# given during the creation of myobj: treatment=c(1,1,0,0)
+# 在创建 myobj 时由 treatment 向量定义了两个组：
+# treatment=c(1,1,0,0)
 meth.min=unite(myobj,min.per.group=1L)
 ```
 
-### Filtering CpGs
-We might need to filter the CpGs further before exploratory analysis or even before the downstream analysis such as differential methylation. For exploratory analysis, it is of general interest to see how samples relate to each other and we might want to remove CpGs that are not variable before doing that. Or we might remove Cs that are potentially C->T mutations. First, we show how to
-filter based on variation. Below, we extract percent methylation values from CpGs as a matrix. Calculate the standard deviation for each CpG and filter based on standard deviation. We also plot the distribution of per-CpG standard deviations with the `hist()` function. The resulting plot is shown in Figure \@ref(fig:methVar).
-```{r methVar,fig.cap="Histogram of per-CpG standard deviations."}
-pm=percMethylation(meth) # get percent methylation matrix
-mds=matrixStats::rowSds(pm) # calculate standard deviation of CpGs
+
+### 过滤 CpG
+在探索性分析之前，甚至在差异甲基化等下游分析之前，我们可能还需要进一步过滤 CpG。对于探索性分析而言，人们通常关心样本之间如何相互关联，因此在做这一步之前，我们可能想移除没有变异性的 CpG。或者，我们也可能想移除那些可能是 C->T 突变的 C。首先，我们展示如何基于变异性进行过滤。下面，我们把 CpG 的甲基化百分比提取为一个矩阵，计算每个 CpG 的标准差，并基于标准差进行过滤。我们还会用 `hist()` 函数绘制每个 CpG 标准差的分布。所得图形如图 \@ref(fig:methVar) 所示。
+```{r methVar, fig.cap="每个 CpG 标准差的直方图。"}
+
+pm=percMethylation(meth) # 获取甲基化百分比矩阵
+mds=matrixStats::rowSds(pm) # 计算 CpG 的标准差
 head(meth[mds>20,])
 
 hist(mds,col="cornflowerblue",xlab="Std. dev. per CpG")
 ```
 
-Now, let's assume we know the locations of C->T mutations. These locations should be removed from the analysis as they do not represent
-bisulfite-treatment-associated conversions. Mutation locations are 
-stored in a `GRanges` object, and we can use that to remove CpGs 
-overlapping with mutations. In order to do the overlap operation, we will convert the methylKit object to a `GRanges` object and do the filtering with the `%over%` function within `[ ]`. The returned object will still be a methylKit object.
+
+现在，假设我们知道 C->T 突变的位置。这些位置应当从分析中移除，因为它们并不代表亚硫酸氢盐处理相关的转换。突变位置存储在一个 `GRanges` 对象中，我们可以用它来移除与突变重叠的 CpG。为了执行重叠操作，我们会把 methylKit 对象转换为 `GRanges` 对象，并在 `[ ]` 中用 `%over%` 函数完成过滤。返回的对象仍然是一个 methylKit 对象。
 ```{r snps}
 library(GenomicRanges)
-# example SNP
+
+# 示例 SNP
 mut=GRanges(seqnames=c("chr21","chr21"),
             ranges=IRanges(start=c(9853296, 9853326),
                            end=c( 9853296,9853326)))
 
-# select CpGs that do not overlap with mutations
+
+# 选出不与突变重叠的 CpG
 sub.meth=meth[! as(meth,"GRanges") %over% mut,]
 nrow(meth)
 nrow(sub.meth)
 ```
 
-### Clustering samples
-Clustering is used for grouping data points by their similarity. It is a general concept that can be achieved by many different algorithms and we introduced clustering and multiple prominent clustering algorithms in Chapter \@ref(unsupervisedLearning). In the context of DNA methylation, we are trying to find samples that are similar to each other. For example, if we sequenced 3 heart samples and 4 liver samples, we would expect liver samples will be more similar to each other than heart samples on the DNA methylation space. 
 
-The following function will cluster the samples and draw a dendrogram.
-It will use correlation distance, which is $1-\rho$ , where $\rho$ is the correlation coefficient between two pairs of samples. The cluster tree will be drawn using the "ward" method. \index{clustering!
-hierarchical clustering}This specific variant uses a "bottom up" approach: each data point starts in its own cluster, and pairs of clusters are merged as one moves up the hierarchy. In Ward's method, two clusters are merged if the variance is minimized compared to other possible merge operations. This bottom up approach helps build the dendrogram showing the relationship between clusters. The result of the clustering is shown in Figure \@ref(fig:clusterMethPlot).
-```{r clusterMethPlot, fig.cap="Dendrogram for samples using correlation distance and Ward's method for hierarchical clustering."}
+### 对样本聚类
+聚类用于按相似性对数据点进行分组。它是一个一般性的概念，可以由许多不同的算法实现，我们在第 \@ref(unsupervisedLearning) 章中介绍了聚类以及多种主要的聚类算法。在 DNA 甲基化的语境中，我们要寻找的是彼此相似的样本。例如，如果我们测序了 3 个心脏样本和 4 个肝脏样本，我们预期在 DNA 甲基化空间中，肝脏样本彼此之间会比与心脏样本之间更相似。
+
+下面的函数将对样本进行聚类并绘制树状图（dendrogram）。它使用相关性距离，即 $1-\rho$，其中 $\rho$ 是两对样本之间的相关系数。聚类树将用 "ward" 方法绘制。\index{clustering!
+hierarchical clustering}这一特定变体采用"自底向上"的方式：每个数据点一开始自成一簇，随着层级上升，成对的簇逐渐合并。在 Ward 方法中，与其他可能的合并操作相比，只有使方差最小化的两个簇才会被合并。这种自底向上的方式有助于构建展示簇间关系的树状图。聚类的结果如图 \@ref(fig:clusterMethPlot) 所示。
+```{r clusterMethPlot, fig.cap="使用相关性距离与 Ward 层次聚类法的样本树状图。"}
 clusterSamples(meth, dist="correlation", method="ward", plot=TRUE)
 ```
 
-Setting the `plot=FALSE` will return a dendrogram object which can be manipulated by users or fed in to other user functions that can work with dendrograms.
+
+设置 `plot=FALSE` 会返回一个树状图对象，用户可以对它进行操作，或者把它传入其他能够处理树状图的用户函数。
 
 ```{r clusterMethDendro,message=FALSE}
 hc = clusterSamples(meth, dist="correlation", method="ward", plot=FALSE)
 ```
 
-### Principal component analysis 
-Principal component analysis (PCA) \index{principal component analysis (PCA)}is a mathematical transformation of (possibly) correlated variables into a number of uncorrelated variables called principal components. The resulting components from this transformation are defined in such a way that the first principal component has the highest variance and accounts for most of the variability in the data. We have introduced PCA and other similar methods in Chapter \@ref(unsupervisedLearning). The following function will plot a scree plot for importance of components and the result is shown in Figure \@ref(fig:pcaMethScree).
 
-```{r pcaMethScree, fig.cap="Scree plot for explained variance for principal components."}
+### 主成分分析
+主成分分析（PCA）\index{principal component analysis (PCA)}是把（可能相关的）变量数学变换为若干互不相关的变量（称为主成分）的过程。该变换所得成分的定义方式是：第一主成分具有最高方差，并解释数据中大部分变异。我们在第 \@ref(unsupervisedLearning) 章中介绍了 PCA 及其他类似方法。下面的函数将绘制各成分重要性的碎石图（scree plot），结果如图 \@ref(fig:pcaMethScree) 所示。
+
+```{r pcaMethScree, fig.cap="主成分解释方差的碎石图。"}
 PCASamples(meth, screeplot=TRUE)
 ```
 
-We can also plot the PC1 and PC2 axes and a scatter plot of our samples on those axes which will reveal how they cluster within these new dimensions. Similar to the clustering dendrogram, we would like to see samples that are similar to be close to each other on the scatter plot. If they are not, it might indicate problems with the experiment such as batch effects. The function below plots the samples in such a scatter plot on principal component axes. The resulting plot is shown in Figure \@ref(fig:pcaMethScatter).
 
-```{r pcaMethScatter, fig.cap="Samples plotted on principal components."}
+我们还可以绘制 PC1 和 PC2 轴以及样本在这两条轴上的散点图，这将揭示样本在这些新维度中如何成簇。与聚类树状图类似，我们希望相似的样本在散点图上彼此靠近。如果不是这样，可能提示实验存在问题，例如批次效应。下面的函数把样本绘制在主成分轴的散点图上。所得图形如图 \@ref(fig:pcaMethScatter) 所示。
+
+```{r pcaMethScatter, fig.cap="样本在主成分上的投影。"}
 pc=PCASamples(meth,obj.return = TRUE, adj.lim=c(1,1))
 ```
 
-In this case, we also returned an object from the plotting function. This is the output of the `prcomp()` function, which includes loadings and eigenvectors which might be useful. You can also do your own PCA analysis using `percMethylation()` and `prcomp()`. In the case above, the methylation matrix is transposed. This allows us to compare distances between samples on the PCA scatter plot. 
 
-## Extracting interesting regions: Differential methylation and segmentation
-When analyzing DNA methylation data, we usually look for regions that are different than the rest of the methylome or different from a reference methylome. These regions are so-called "interesting regions". They usually mark important genomic features that are related to gene regulation, which in turn defines the cell type. Therefore, it is a general interest to find such regions and analyze them further to understand our biological sample or to answer specific research questions. Below we will describe two ways of defining "regions of interest".
+在这个例子中，我们还从绘图函数返回了一个对象。它是 `prcomp()` 函数的输出，其中包含可能有用的载荷（loadings）和特征向量。你也可以用 `percMethylation()` 和 `prcomp()` 自行进行 PCA 分析。在上面的例子中，甲基化矩阵被转置了。这使我们能够在 PCA 散点图上比较样本之间的距离。 
 
 
-### Differential methylation
-Once methylation proportions per base are obtained, generally, the differences between methylation profiles are considered next. When there are multiple sample groups where each group defines a separate biological entity or treatment, it is usually of interest to locate bases or regions with different methylation proportions across the sample groups. The bases or regions with different methylation proportions across samples are called differentially methylated CpG sites (DMCs) and differentially methylated regions (DMRs). They have been shown to play a role in many different diseases due to their association with epigenetic control of gene regulation. In addition, DNA methylation profiles can be highly tissue-specific due to their role in gene regulation [@Schubeler2015-ai]. DNA methylation is highly informative when studying normal and diseased cells, because it can also act as a biomarker. For example, the presence of large-scale abnormally methylated genomic regions is a hallmark feature of many types of cancers [@Ehrlich2002-hv]. Because of the aforementioned reasons, investigating differential methylation is usually one of the primary goals of doing bisulfite sequencing.
+## 提取感兴趣的区域：差异甲基化与甲基化分割
+分析 DNA 甲基化数据时，我们通常会寻找与其余甲基化组（methylome）不同、或与某个参考甲基化组不同的区域。这些区域就是所谓的"感兴趣区域"。它们通常标记着与基因调控相关的重要基因组特征，而基因调控又决定了细胞类型。因此，找出这类区域并进一步分析它们，以理解我们的生物学样本或回答具体的研究问题，是普遍的需求。下面我们将介绍定义"感兴趣区域"的两种方式。
 
-#### Fisher's exact test
-Differential DNA methylation is usually calculated by comparing the proportion of methylated Cs in a test sample relative to a control. In simple comparisons between such pairs of samples (i.e. test and control), methods such as Fisher’s exact test can be used. If there are replicates, replicates can be pooled within groups to a single sample per group. This strategy, however, does not take into account biological variability between replicates. We will now show how to compare pairs of samples via the `calculateDiffMeth()` function in `methylKit`. When there is only one sample per group, `calculateDiffMeth()` automatically applies Fisher's exact test. We will now extract one sample from each group and run `calculateDiffMeth()`, which will automatically run Fisher's exact test.
+
+
+### 差异甲基化
+得到每个碱基的甲基化比例之后，通常接下来要考虑的就是甲基化谱之间的差异。当存在多个样本组、每组代表一个独立的生物学实体或处理时，找出在各组之间甲基化比例不同的碱基或区域通常正是我们所关心的。这些在各样本间甲基化比例不同的碱基或区域被称为差异甲基化 CpG 位点（DMCs）和差异甲基化区域（DMRs）。由于它们与基因调控的表观遗传控制相关，已被证明在许多不同疾病中发挥作用。此外，由于 DNA 甲基化在基因调控中的作用，其谱式可能具有高度的组织特异性 [@Schubeler2015-ai]。在研究正常与疾病细胞时，DNA 甲基化信息量很大，因为它还可以作为生物标志物。例如，大范围异常甲基化的基因组区域的存在是许多癌症类型的标志性特征 [@Ehrlich2002-hv]。基于上述原因，研究差异甲基化通常是进行亚硫酸氢盐测序的首要目标之一。
+
+
+#### Fisher 精确检验
+差异 DNA 甲基化通常通过比较实验样本相对于对照的甲基化 C 比例来计算。在这类样本对（即实验与对照）之间的简单比较中，可以使用 Fisher 精确检验等方法。如果有重复样本，可以把重复在组内合并为每组一个样本。然而这种策略没有考虑重复之间的生物学变异。下面我们展示如何使用 `methylKit` 的 `calculateDiffMeth()` 函数比较样本对。当每组只有一个样本时，`calculateDiffMeth()` 会自动应用 Fisher 精确检验。现在我们从每组提取一个样本并运行 `calculateDiffMeth()`，它将自动执行 Fisher 精确检验。
 ```{r fishers,eval=FALSE}
 getSampleID(meth)
 new.meth=reorganize(meth,sample.ids=c("test1","ctrl1"),treatment=c(1,0))
 dmf=calculateDiffMeth(new.meth)
 ```
-As mentioned, we can also pool the samples from the same group by adding up the number of Cs and Ts per group. This way even if we have replicated experiments we treat them as single experiments, and can apply Fisher's exact test. We will now pool the samples and apply the `calculateDiffMeth()` function.
+
+如前所述，我们也可以把同一组的样本合并，即把每组的 C 和 T 数量相加。这样即使实验有重复，我们也把它们当作单次实验处理，从而可以应用 Fisher 精确检验。下面我们合并样本并应用 `calculateDiffMeth()` 函数。
 ```{r pool}
 pooled.meth=pool(meth,sample.ids=c("test","control"))
 dm.pooledf=calculateDiffMeth(pooled.meth)
 
 ```
 
-The `calculateDiffMeth()` function returns the P-values for all bases or regions in the input methylBase object. We need to filter to get differentially methylated CpGs. This can be done via the `getMethylDiff()` function or simple filtering via `[ ]` notation. Below we show how to filter the `methylDiff` object output by the `calculateDiffMeth()` function in order to get differentially methylated CpGs. The function arguments define cutoff values for  the methylation difference between groups and q-value. In these cases, we require a methylation difference of 25% and a q-value of at least $0.01$.
+
+`calculateDiffMeth()` 函数会为输入 methylBase 对象中的所有碱基或区域返回 P 值。我们需要过滤才能得到差异甲基化的 CpG。这可以通过 `getMethylDiff()` 函数完成，也可以用 `[ ]` 记法做简单过滤。下面我们展示如何过滤 `calculateDiffMeth()` 函数输出的 `methylDiff` 对象，以获得差异甲基化的 CpG。函数参数定义了组间甲基化差异和 q 值的阈值。在这些例子中，我们要求甲基化差异为 25%，q 值至少为 $0.01$。
 
 ```{r filter}
-# get differentially methylated bases/regions with specific cutoffs
+
+# 用指定阈值获取差异甲基化的碱基/区域
 all.diff=getMethylDiff(dm.pooledf,difference=25,qvalue=0.01,type="all")
 
-# get hyper-methylated
+
+# 获取高甲基化的
 hyper=getMethylDiff(dm.pooledf,difference=25,qvalue=0.01,type="hyper")
 
-# get hypo-methylated
+
+# 获取低甲基化的
 hypo=getMethylDiff(dm.pooledf,difference=25,qvalue=0.01,type="hypo")
 
-#using [ ] notation
+
+# 使用 [ ] 记法
 hyper2=dm.pooledf[dm.pooledf$qvalue < 0.01 & dm.pooledf$meth.diff > 25,]
 ```
 
-#### Logistic regression based tests
-Regression-based methods are generally used to model methylation levels in relation to the sample groups and variation between replicates. Differences between currently available regression methods stem from the choice of distribution to model the data and the variation associated with it. In the simplest case, linear regression\index{linear regression} can be used to model methylation per given CpG or loci across sample groups. The model fits regression coefficients to model the expected methylation proportion values for each CpG site across sample groups. Hence, the null hypothesis of the model coefficients being zero could be tested using t-statistics. However, linear-regression-based methods might produce fitted methylation levels outside the range $[0,1]$ unless the values are transformed before regression. An alternative is logistic regression\index{logistic regression}, which can deal with data strictly bounded between 0 and 1 and with non-constant variance, such as methylation proportion/fraction values. In the logistic regression, it is assumed that fitted values have variation $np(1-p)$, where $p$ is the fitted methylation proportion for a given sample and $n$ is the read coverage. If the observed variance is larger or smaller than assumed by the model, one speaks of under- or over-dispersion. This over/under-dispersion can be corrected by calculating a scaling factor and using that factor to adjust the variance estimates as in $np(1-p)s$, where $s$ is the scaling factor. MethylKit can apply logistic regression to test the methylation difference with or without the over-dispersion correction. In this case, Chi-square or F-test can be used to compare the difference in the deviances of the null model and the alternative model. The null model assumes there is no relationship between sample groups and methylation, and the alternative model assumes that there is a relationship where sample groups are predictive of methylation values for a given CpG or region for which the model is constructed. Next, we are going to use the logistic-regression-based model with over-dispersion correction and Chi-square test. 
+
+#### 基于逻辑回归的检验
+基于回归的方法通常用于对甲基化水平与样本分组以及重复间变异的关系建模。现有回归方法之间的差异源于建模数据所选择的分布以及与之相关的变异。在最简单的情形下，可以用线性回归\index{linear regression}在样本组之间对给定 CpG 或位点的甲基化建模。该模型通过拟合回归系数来刻画每个 CpG 位点在各样本组中的期望甲基化比例值。因此，可以用 t 统计量检验模型系数为零的原假设。然而，除非在回归前对数值进行变换，基于线性回归的方法可能给出超出 $[0,1]$ 范围的拟合甲基化水平。另一种选择是逻辑回归\index{logistic regression}，它能够处理严格介于 0 和 1 之间且方差非恒定的数据，例如甲基化比例/分数值。在逻辑回归中，假定拟合值的方差为 $np(1-p)$，其中 $p$ 是给定样本的拟合甲基化比例，$n$ 是读段覆盖度。如果观测方差大于或小于模型所假设的方差，就称为欠离散（under-dispersion）或过离散（over-dispersion）。这种过/欠离散可以通过计算一个缩放因子来校正，即用该因子调整方差估计，如 $np(1-p)s$，其中 $s$ 是缩放因子。MethylKit 可以应用逻辑回归检验甲基化差异，可以选择带或不带过离散校正。在这种情况下，可以用卡方检验或 F 检验比较原模型与备择模型的偏差（deviance）差异。原假设模型假定样本分组与甲基化之间没有关系，而备择模型假定存在关系——样本分组能够预测为其构建模型的给定 CpG 或区域的甲基化值。接下来，我们将使用带过离散校正和卡方检验的逻辑回归模型。 
 ```{r logReg}
 dm.lr=calculateDiffMeth(meth,overdispersion = "MN",test ="Chisq")
 ```
 
-#### Betabinomial-distribution-based tests
-More complex regression models use beta binomial distribution and are particularly useful for better modeling the variance. Similar to logistic regression, their observation follows binomial distribution (number of reads), but methylation proportion itself can vary across samples, according to a beta distribution.\index{betabinomial distribution} It can deal with fitting values in  the $[0,1]$ range and performs better when there is greater variance than expected by the simple logistic model. In essence, these models have a different way of calculating a scaling factor when there is over-dispersion in the model. Further enhancements are made to these models by using the empirical Bayes methods that can better estimate hyper parameters of the beta distribution (variance-related parameters) by borrowing information between loci or regions within the genome to aid with inference about each individual loci or region. We are now going to use a beta-binomial based model called DSS [@Feng2014-pd] to calculate differential methylation.
+
+#### 基于贝塔二项分布的检验
+更复杂的回归模型使用贝塔二项分布（beta-binomial distribution），在更好地对方差建模方面特别有用。与逻辑回归类似，其观测值服从二项分布（读段数量），但甲基化比例本身可以依据贝塔分布在样本间变化。\index{betabinomial distribution}它可以处理 $[0,1]$ 范围内的拟合值，并且在方差比简单逻辑模型预期的更大时表现更好。本质上，这些模型在存在过离散时计算缩放因子的方式不同。这些模型还可通过经验贝叶斯方法得到进一步改进：通过在基因组内的位点或区域之间"借用"信息，更好地估计贝塔分布的超参数（与方差相关的参数），从而辅助对每个位点或区域的推断。下面我们使用一个名为 DSS [@Feng2014-pd] 的贝塔二项模型来计算差异甲基化。
 ```{r dss}
 dm.dss=calculateDiffMethDSS(meth)
 ```
 
-#### Differential methylation for regions rather than base-pairs
-Until now, we have worked on differentially methylated cytosines. However,
-working with base-pair resolution data has its problems. Not all the CpGs will be covered in all samples. If covered they may have low coverage, which reduces the power of the tests. Instead of base-pairs, we can choose to work with regions. So, it might be desirable to summarize methylation information over pre-defined regions rather than doing base-pair resolution analysis. `methylKit` provides functionality to do such analysis. We can either tile the whole genome to tiles with predefined length, or we can use pre-defined regions such as promoters or CpG islands. This kind of regional analysis is carried out by adding up C and T counts from each covered cytosine and returning a total C and T count for each region.
+
+#### 针对区域而非碱基对的差异甲基化
+到目前为止，我们研究的都是差异甲基化的胞嘧啶。然而，使用碱基对分辨率的数据有其问题：并非所有 CpG 都会在所有样本中有覆盖；即便有覆盖，覆盖度也可能较低，从而降低检验的效力。我们可以选择处理区域而不是碱基对。因此，比起碱基对分辨率的分析，在预先定义的区域上汇总甲基化信息可能更可取。`methylKit` 提供了进行此类分析的功能。我们既可以把整个基因组平铺成预定义长度的区块（tile），也可以使用预定义的区域（如启动子或 CpG 岛）。这类区域分析通过累加每个有覆盖的胞嘧啶的 C 和 T 计数来进行，并返回每个区域的总 C 和 T 计数。
 
 
-The function below tiles the genome with windows of $1000$ bp length and $1000$ bp step-size and summarizes the methylation information on those tiles. In this case, it returns a `methylRawList` object which can be fed into `unite()` and `calculateDiffMeth()` functions consecutively to get differentially methylated regions.
+
+下面的函数以 $1000$ bp 的窗口长度和 $1000$ bp 的步长对基因组进行平铺，并汇总这些区块上的甲基化信息。这里它返回一个 `methylRawList` 对象，可以依次送入 `unite()` 和 `calculateDiffMeth()` 函数来获得差异甲基化区域。
 ```{r tileMethylCounts,warning=FALSE}
 tiles=tileMethylCounts(myobj,win.size=1000,step.size=1000)
 head(tiles[[1]],3)
 ```
 
-In addition, if we are interested in particular regions, we can also get those regions as methylKit objects after summarizing the methylation information as described above. The code below summarizes the methylation information over a given set of promoter regions and outputs a `methylRaw` or `methylRawList` object depending on the input. We are using the output of 
-`genomation` functions used above to provide the locations of promoters. For regional summary  functions, we need to 
-provide regions of interest as GRanges objects\index{R Packages!\texttt{genomation}}.
+
+此外，如果我们对特定区域感兴趣，也可以在按上述方式汇总甲基化信息之后，把这些区域作为 methylKit 对象获得。下面的代码在一组给定的启动子区域上汇总甲基化信息，并根据输入输出 `methylRaw` 或 `methylRawList` 对象。我们使用前面用过的 `genomation` 函数的输出来提供启动子的位置。对于区域汇总函数，我们需要以 GRanges 对象\index{R Packages!\texttt{genomation}} 的形式提供感兴趣的区域。
 
 ```{r methregionCounts, eval=TRUE}
 library(genomation)
 
-# read the gene BED file
-gene.obj=readTranscriptFeatures(system.file("extdata", "refseq.hg18.bed.txt", 
+
+# 读入基因 BED 文件
+gene.obj=readTranscriptFeatures(system.file("extdata", "refseq.hg18.bed.txt",
                                            package = "methylKit"))
 promoters=regionCounts(myobj,gene.obj$promoters)
 
 head(promoters[[1]])
 ```
 
-In addition, it is possible to cluster DMCs based on their proximity and direction of differential methylation. This can be achieved by the `methSeg()` function in methylKit. We will see more about the `methSeg()` function in the following section.
-But it can take the output of `getMethylDiff()` function and therefore can work on DMCs to get differentially methylated regions.
 
-#### Adding covariates
-Covariates can be included in the analysis as well in methylKit. The `calculateDiffMeth()` function will then try to 
-separate the influence of the covariates from the 
-treatment effect via the logistic regression model. In this case, we will test
-if the full model (model with treatment and covariates) is better than the model with
-the covariates only. If there is no effect due to the treatment (sample groups),
-the full model will not explain the data better than the model with covariates
-only. In `calculateDiffMeth()`, this is achieved by
-supplying the `covariates` argument in the format of a `data.frame`.
-Below, we simulate methylation data and add a `data.frame` for the age.
-The data frame can include more columns, and those columns can also be 
-`factor` variables. The row order of the data.frame should match the order
-of samples in the `methylBase` object. Below we are showing an example
-of this using a simulated data set where methylation values of CpGs will be affected by the age of the sample.
+此外，还可以根据 DMC 的邻近性和差异甲基化的方向对 DMC 进行聚类。这可以通过 methylKit 的 `methSeg()` 函数实现。我们将在下一节中进一步介绍 `methSeg()` 函数。它可以接受 `getMethylDiff()` 函数的输出，因此能够在 DMC 上工作以获得差异甲基化区域。
+
+
+#### 加入协变量
+methylKit 中同样可以把协变量纳入分析。此时 `calculateDiffMeth()` 函数会尝试通过逻辑回归模型把协变量的影响与处理效应分离开来。这里我们要检验的是：完整模型（包含处理和协变量的模型）是否优于仅含协变量的模型。如果处理（样本分组）没有效应，完整模型对数据的解释能力就不会优于仅含协变量的模型。在 `calculateDiffMeth()` 中，这通过以 `data.frame` 格式提供 `covariates` 参数来实现。下面我们模拟甲基化数据，并为年龄添加一个 `data.frame`。该数据框可以包含更多列，这些列也可以是 `factor` 变量。data.frame 的行顺序应当与 `methylBase` 对象中样本的顺序一致。下面我们用一个模拟数据集展示这一点，其中 CpG 的甲基化值会受到样本年龄的影响。
 
 ```{r methCovariates,eval=FALSE}
 
@@ -320,27 +337,29 @@ my.diffMeth3=calculateDiffMeth(sim.methylBase,
                         
 ```
 
-### Methylation segmentation
-The analysis of methylation dynamics is not exclusively restricted to differentially methylated regions across samples. Apart from this there is also an interest in examining the methylation profiles within the same sample. Usually, depressions in methylation profiles pinpoint regulatory regions like gene promoters that co-localize with CG-dense CpG islands. On the other hand, many gene-body regions are extensively methylated and CpG-poor [@Bock2012-oh]. These observations would describe a bimodal model of either hyper- or hypomethylated regions depending on the local density of CpGs [@Lovkvist2016-ky]. However, given the detection of CpG-poor regions with locally reduced levels of methylation (on average 30%) in pluripotent embryonic stem cells and in neuronal progenitors in both mouse and human, a different model also seems reasonable [@Stadler2011-iu]. These low-methylated regions (LMRs) are located distal to promoters, have little overlap with CpG islands, and are associated with enhancer marks such as p300 binding sites and H3K27ac enrichment. 
 
-Now we are going to try to segment a portion for the H1 human embryonic stem cell line. MethylKit \index{R Packages!\texttt{methylKit}}uses change-point analysis to segment the methylome. In change-point analysis, the change-points of a genome-wide methylation signal are recorded and the genome is partitioned into regions between consecutive change points. CpGs in each segment are similar to each other more than the following segment. 
-After segmentation, methylKit function `methSeg()` identifies segments that are further clustered into segment classes using a mixture modeling approach. This clustering is based on only the average methylation level of the segments and allows the detection of distinct methylome features comparable to unmethylated regions (UMRs), lowly methylated regions (LMRs), and fully methylated regions (FMRs) mentioned in Stadler et al. [@Stadler2011-yv]. The code snippet below reads the methylation data from the H1 cell line as a `GRanges` object, and runs the segmentation with potentially up to 4 classes of segments. Mixture modeling determines the optimal number of segments using a statistic called Bayesian information criterion (BIC). The BIC is a statistic based on model likelihood and helps us select the model that fits the data better. We have set the number of segment classes to try using the `G=1:4` argument. The `minSeg` arguments are related to the minimum number of CpGs in the segments. The function `methSeg()` outputs a diagnostic plot for segmentation. This plot is shown in Figure \@ref(fig:segDiag). It shows methylation values and lengths of segments in each segment class, as well as the BIC for different numbers of segments.
-```{r segDiag, fig.width=14,fig.height=8,fig.cap="Segmentation characteristics shown in different plots. Top left: Mean methylation values per segment in each segment class. Top middle: Length of each segment as boxplots for each segment class. Top right: Number of segments in each segment class. Bottom left: Distribution of segment methylation values. Bottom right: BIC for different number of segment classes",warning=FALSE,out.width="90%"}
-# read methylation data
+### 甲基化分割
+对甲基化动态的分析并不局限于跨样本的差异甲基化区域。除此之外，考察同一样本内部的甲基化谱式也很有意义。通常，甲基化谱式中的低谷会精确定位出调控区域，例如与 CG 富集的 CpG 岛共定位的基因启动子。另一方面，许多基因体区域被广泛甲基化且缺乏 CpG [@Bock2012-oh]。这些观察结果描述了一个双峰模型：根据局部 CpG 密度的不同，区域要么高甲基化、要么低甲基化 [@Lovkvist2016-ky]。然而，鉴于在小鼠和人类的多能胚胎干细胞及神经祖细胞中都检测到了局部甲基化水平降低（平均 30%）的 CpG 缺失区域，另一种模型似乎也是合理的 [@Stadler2011-iu]。这些低甲基化区域（LMR）位于启动子远端，与 CpG 岛几乎没有重叠，并与增强子标记（如 p300 结合位点和 H3K27ac 富集）相关联。
+
+下面我们尝试对 H1 人类胚胎干细胞系的一部分数据进行分割。MethylKit \index{R Packages!\texttt{methylKit}}使用变点分析（change-point analysis）来分割甲基化组。在变点分析中，记录全基因组甲基化信号的变点，并把基因组划分成相邻变点之间的区域。每个片段（segment）内的 CpG 彼此相似程度高于其与下一个片段的相似程度。
+分割之后，methylKit 的 `methSeg()` 函数识别出各个片段，并用混合建模方法把它们进一步聚成片段类别。这种聚类仅基于片段的平均甲基化水平，能够检测出与 Stadler 等人 [@Stadler2011-yv] 提到的未甲基化区域（UMR）、低甲基化区域（LMR）和完全甲基化区域（FMR）相当的 distinct 甲基化组特征。下面的代码片段把 H1 细胞系的甲基化数据读为 `GRanges` 对象，并以最多 4 个片段类别运行分割。混合建模用一种称为贝叶斯信息准则（BIC）的统计量确定最优的片段数量。BIC 是一种基于模型似然的统计量，帮助我们选择更拟合数据的模型。我们用 `G=1:4` 参数设定了要尝试的片段类别数量。`minSeg` 参数与片段中 CpG 的最小数量有关。`methSeg()` 函数会输出一张分割诊断图。该图如图 \@ref(fig:segDiag) 所示。它展示了每个片段类别中片段的甲基化值和长度，以及不同片段数量下的 BIC。
+```{r segDiag, fig.width=14,fig.height=8, fig.cap="以多幅图展示分割特征。左上：每个片段类别中每个片段的平均甲基化值。中上：每个片段类别中各片段长度的箱线图。右上：每个片段类别中的片段数量。左下：片段甲基化值的分布。右下：不同片段类别数量下的 BIC",warning=FALSE,out.width="90%"}
+# 读入甲基化数据
 
 methFile=system.file("extdata","H1.chr21.chr22.rds",
                      package="compGenomRData")
 mbw=readRDS(methFile)
 
-# segment the methylation data
+# 对甲基化数据进行分割
 res=methSeg(mbw,minSeg=10,G=1:4,
             join.neighbours = TRUE)
 
 ```
 
-In this case, we know that BIC does not improve much after 4 segment classes. Now, we will not have a look at the characteristics of the segment classes. We are going to plot the mean methylation value and the length of the segment as a scatter plot; the result of this plot is shown in Figure \@ref(fig:segplot).
-```{r segplot, fig.cap="Scatter plot of segment mean, methylation values versus segment length. Each dot is a segment identified by the methSeg() function."}
-# plot 
+
+在本例中，我们知道 4 个片段类别之后 BIC 不再有明显改善。现在，我们来查看各片段类别的特征。我们将把平均甲基化值与片段长度绘制成散点图；结果如图 \@ref(fig:segplot) 所示。
+```{r segplot, fig.cap="片段平均甲基化值与片段长度的散点图。每个点都是 methSeg() 函数识别出的一个片段。"}
+# 绘图
 plot(res$seg.mean,
      log10(width(res)),pch=20,
      col=scales::alpha(rainbow(4)[as.numeric(res$seg.group)], 0.2),
@@ -349,74 +368,84 @@ plot(res$seg.mean,
 
 ```
 
-The highly methylated segment classes that have more than 70% methylation are usually longer; the median length is 17889 bp. The segment class that has the lowest methylation values have the median length of 1376 bp and the shortest segment class has low to medium methylation level, with median length of 412 bp.
+
+甲基化程度超过 70% 的高甲基化片段类别通常更长，中位长度为 17889 bp。甲基化值最低的片段类别中位长度为 1376 bp，而最短的片段类别具有低到中等程度的甲基化水平，中位长度为 412 bp。
 
 
-### Working with large files 
-We might want to perform differential methylation analysis in R using whole genome methylation data of multiple samples. The problem is that for genome-wide experiments, file sizes can easily range from hundreds of megabytes to gigabytes and processing multiple instances of those files in memory (RAM) might become unfeasible unless we have access to a high-performance compute cluster (HPC) with extensive RAM. If we want to use a desktop computer or laptop with limited RAM, we either need to restrict our analysis to a subset of the data or use packages that can handle this situation. 
 
-The methylKit package provides the capability of dealing with large files and high numbers of samples by exploiting flat file databases to substitute in-memory objects. The internal data, apart from meta information, has a tabular structure storing chromosome, start/end position, and strand information of the associated CpG base just like many other biological formats like BED, GFF or SAM. By exporting this tabular data into a TAB-delimited file and making sure it is accordingly position-sorted, it can be indexed using the generic [tabix tool](http://www.htslib.org/doc/tabix.html). In general, tabix indexing is a generalization of BAM\index{BAM file} indexing for generic TAB-delimited files. It inherits all the advantages of BAM indexing, including data compression and efficient random access in terms of few seek function calls per query [@Li2011-wc]. `MethylKit` relies on [`Rsamtools`](http://bioconductor.org/packages/release/bioc/html/Rsamtools.html) which implements tabix functionality for R. This way internal methylKit objects can be efficiently stored as a compressed file on the disk and still \index{R Packages!\texttt{Rsamtools}}be quickly accessed. Another advantage is that existing compressed files can be loaded in interactive sessions, allowing the backup and transfer of intermediate analysis results.
+### 处理大文件
+我们可能想用多个样本的全基因组甲基化数据在 R 中进行差异甲基化分析。问题在于，对于全基因组实验，文件大小很容易达到数百 MB 甚至数 GB，在内存（RAM）中同时处理多个这样的文件可能不可行，除非我们能访问配备大量内存的高性能计算集群（HPC）。如果我们要使用内存有限的台式机或笔记本，要么需要把分析限制在数据的一个子集上，要么使用能够应对这种局面的包。
 
-`methylKit` provides the capability for storing objects in tabix format within various functions. Every methylKit object has its tabix-based flat-file database equivalent. For example, when reading a methylation call file, the `dbtype` argument can be provided, which will create tabix-based objects.
+methylKit 包通过利用平面文件数据库来替代内存中的对象，从而具备处理大文件和大量样本的能力。除元信息之外，其内部数据具有表格结构，存储相关 CpG 碱基的染色体、起止位置和链信息，与 BED、GFF 或 SAM 等许多其他生物数据格式类似。把这些表格数据导出为制表符分隔的文件并确保其按位置排序之后，就可以用通用的 [tabix 工具](http://www.htslib.org/doc/tabix.html)为其建立索引。一般而言，tabix 索引是 BAM\index{BAM file} 索引向通用制表符分隔文件的推广。它继承了 BAM 索引的所有优点，包括数据压缩和每次查询只需少量寻道调用的快速随机访问 [@Li2011-wc]。`MethylKit` 依赖实现了 R 版 tabix 功能的 [`Rsamtools`](http://bioconductor.org/packages/release/bioc/html/Rsamtools.html)。这样，methylKit 的内部对象就可以高效地以压缩文件的形式存储在磁盘上，同时仍然\index{R Packages!\texttt{Rsamtools}}可以被快速访问。另一个优点是，已有的压缩文件可以在交互会话中载入，便于备份和转移中间分析结果。
+
+`methylKit` 在多个函数中提供了以 tabix 格式存储对象的能力。每种 methylKit 对象都有其基于 tabix 的平面文件数据库对应物。例如，读入甲基化判定文件时可以提供 `dbtype` 参数，这将创建基于 tabix 的对象。
 ```{r tabix,eval=FALSE}
  myobj=methRead( file.list,
                sample.id=list("test1","test2","ctrl1","ctrl2"),
                assembly="hg18",treatment=c(1,1,0,0),
                dbtype="tabix") 
 ```
-The advantage of tabix-based objects is of course saving memory and more efficient parallelization for differential methylation calculation. However, since the data is written to a file and indexed whenever a new object is created, working with tabix-based objects will be slower at certain steps of the analysis compared to in-memory objects.
 
-## Annotation of DMRs/DMCs and segments
-The regions of interest obtained through differential methylation or segmentation analysis often need to be integrated with genome annotation datasets. Without this type of integration, differential methylation or segmentation results will be hard to interpret in biological terms. The most common annotation task is to see where regions of interest land in relation to genes and gene parts and regulatory regions: Do they mostly occupy promoter, intronic or exonic regions? Do they overlap with repeats? Do they overlap with other epigenomic markers or long-range regulatory regions? These questions are not specific to methylation −nearly all regions of interest obtained via genome-wide studies have to deal with such questions. Thus, there are already multiple software tools that can produce such annotations. One is the Bioconductor package [`genomation`](http://bioconductor.org/packages/release/bioc/html/genomation.html)[@Akalin2015-yk]. \index{R Packages!\texttt{genomation}}It can be used to annotate DMRs/DMCs and it can also be used to integrate methylation proportions over the genome with other quantitative information and produce meta-gene plots or heatmaps. Below, we are reading a BED file for transcripts and using that to annotate DMCs with promoter/intron/exon/intergenic annotation. The `genomation::readTranscriptFeatures()` function reads a BED12 file, calculates the coordinates of promoters, exons, and introns and the subsequent function uses that information for annotation.
+基于 tabix 的对象的优点当然是节省内存，以及为差异甲基化计算提供更高效的并行化。然而，由于每次创建新对象时数据都会写入文件并建立索引，与内存中的对象相比，使用基于 tabix 的对象在分析的某些步骤中会更慢。
+
+
+## DMR/DMC 与片段的注释
+通过差异甲基化或分割分析得到的感兴趣区域，往往需要与基因组注释数据集进行整合。没有这种整合，差异甲基化或分割结果就难以用生物学术语来解释。最常见的注释任务是考察感兴趣区域相对于基因、基因各部分以及调控区域落在何处：它们主要占据启动子、内含子还是外显子区域？它们是否与重复序列重叠？它们是否与其他表观基因组标记或长程调控区域重叠？这些问题并非甲基化所特有——通过全基因组研究获得的几乎所有感兴趣区域都不得不面对这类问题。因此，已经有许多能够产出此类注释的软件工具。其一是 Bioconductor 包 [`genomation`](http://bioconductor.org/packages/release/bioc/html/genomation.html)[@Akalin2015-yk]。\index{R Packages!\texttt{genomation}}它可用于注释 DMR/DMC，还可用于把全基因组的甲基化比例与其他定量信息整合，产出元基因图（meta-gene plot）或热图。下面，我们读入一个转录本 BED 文件，并用它为 DMC 添加启动子/内含子/外显子/基因间区注释。`genomation::readTranscriptFeatures()` 函数读入 BED12 文件，计算启动子、外显子和内含子的坐标，随后的函数则利用这些信息进行注释。
 
 ```{r annotMeth}
 library(genomation)
 
-# read the gene BED file
-transcriptBED=system.file("extdata", "refseq.hg18.bed.txt", 
+
+# 读入基因 BED 文件
+transcriptBED=system.file("extdata", "refseq.hg18.bed.txt",
                                            package = "methylKit")
 gene.obj=readTranscriptFeatures(transcriptBED)
 #
-# annotate differentially methylated CpGs with 
-# promoter/exon/intron using annotation data
+# 用注释数据为差异甲基化的 CpG 添加
+# 启动子/外显子/内含子注释
 #
 annotateWithGeneParts(as(all.diff,"GRanges"),gene.obj)
 ```
 
-Similarly, we can read the CpG island annotation and annotate our differentially methylated bases/regions with them.
+
+类似地，我们可以读入 CpG 岛注释，并用它为我们的差异甲基化碱基/区域添加注释。
 
 ```{r annotMethCpG}
-# read the shores and flanking regions and name the flanks as shores 
-# and CpG islands as CpGi
+# 读入 shore 和侧翼区域，把侧翼命名为 shores
+# 把 CpG 岛命名为 CpGi
 cpg.file=system.file("extdata", "cpgi.hg18.bed.txt", 
                                         package = "methylKit")
 cpg.obj=readFeatureFlank(cpg.file,
                            feature.flank.name=c("CpGi","shores"))
 #
-# convert methylDiff object to GRanges and annotate
+# 把 methylDiff 对象转换为 GRanges 并注释
 diffCpGann=annotateWithFeatureFlank(as(all.diff,"GRanges"),
                                     cpg.obj$CpGi,cpg.obj$shores,
                          feature.name="CpGi",flank.name="shores")
 ```
 
-Besides these, DMRs/DMCs might be associated with changes in gene regulation. It might be desirable to overlap them with known transcription binding sites or motifs or histone modifications. These are simply overlap operations for these kinds of analysis. You can use the `genomation::annotateWithFeature()` function or any other approach shown in Chapter \@ref(genomicIntervals), and you can also do motif discovery with methods shown in Chapter \@ref(chipseq).
 
-### Further annotation with genes or gene sets
-The next obvious steps for annotating your DMRs/DMCs are figuring out which genes they are associated with. Figuring out which genes are associated with your regions of interest can give a better idea of the biological implications of the methylation changes. Once you have your gene set, you can do gene set analysis as shown in Chapter \@ref(rnaseqanalysis) or in Chapter  \@ref(multiomics). There are also packages such as [`rGREAT`](https://www.bioconductor.org/packages/release/bioc/html/rGREAT.html) that can simultaneously associate DMRs or any other region of interest to genes and do gene set analysis.
+除这些之外，DMR/DMC 可能与基因调控的变化相关。我们可能希望把它们与已知的转录结合位点、基序或组蛋白修饰取重叠。对这类分析而言，这些就是简单的重叠操作。你可以使用 `genomation::annotateWithFeature()` 函数或第 \@ref(genomicIntervals) 章展示的任何其他方法，也可以用第 \@ref(chipseq) 章展示的方法进行基序发现。
 
-## Other R packages that can be used for methylation analysis
-- [DSS](http://bioconductor.org/packages/release/bioc/html/genomation.html) beta-binomial models with empirical Bayes for moderating dispersion.
-- [BSseq](http://bioconductor.org/packages/release/bioc/html/BSseq.html) Regional differential methylation analysis using smoothing and linear-regression-based tests.
-- [BiSeq](http://bioconductor.org/packages/release/bioc/html/BiSeq.html) Regional differential methylation analysis using beta-binomial models.
-- [MethylSeekR](http://bioconductor.org/packages/release/bioc/html/MethylSeekR.html): Methylome segmentation using HMM and cutoffs.
-- [QuasR](http://bioconductor.org/packages/release/bioc/html/QuasR.html): Methylation aware alignment and methylation calling, as well as fastQC-like fastq raw data quality check features.
 
-## Exercises
+### 用基因或基因集做进一步注释
+注释 DMR/DMC 的下一个显而易见的步骤，是弄清它们与哪些基因相关。弄清与你的感兴趣区域相关的基因，可以更好地理解甲基化变化的生物学含义。一旦有了基因集，你就可以按照第 \@ref(rnaseqanalysis) 章或第 \@ref(multiomics) 章展示的方法进行基因集分析。还有一些包（例如 [`rGREAT`](https://www.bioconductor.org/packages/release/bioc/html/rGREAT.html)）能够同时把 DMR 或任何其他感兴趣区域关联到基因并进行基因集分析。
 
-### Differential methylation
-The main objective of this exercise is getting differential methylated cytosines between two groups of samples: IDH-mut (AML patients with IDH mutations) vs. NBM (normal bone marrow samples).
 
-1. Download methylation call files from GEO. These files are readable by methlKit using default `methRead` arguments. [Difficulty: **Beginner**]
+## 其他可用于甲基化分析的 R 包
+- [DSS](http://bioconductor.org/packages/release/bioc/html/genomation.html)：使用经验贝叶斯调节离散度的贝塔二项模型。
+- [BSseq](http://bioconductor.org/packages/release/bioc/html/BSseq.html)：使用平滑和基于线性回归的检验进行区域差异甲基化分析。
+- [BiSeq](http://bioconductor.org/packages/release/bioc/html/BiSeq.html)：使用贝塔二项模型进行区域差异甲基化分析。
+- [MethylSeekR](http://bioconductor.org/packages/release/bioc/html/MethylSeekR.html)：使用 HMM 和阈值进行甲基化组分割。
+- [QuasR](http://bioconductor.org/packages/release/bioc/html/QuasR.html)：甲基化感知的比对与甲基化判定，以及类似 fastQC 的 fastq 原始数据质量检查功能。
+
+
+## 习题
+
+### 差异甲基化
+本练习的主要目标是获得两组样本之间的差异甲基化胞嘧啶：IDH-mut（携带 IDH 突变的 AML 患者）与 NBM（正常骨髓样本）。
+
+1. 从 GEO 下载甲基化判定文件。这些文件可以用 `methRead` 的默认参数被 methlKit 读入。[难度：**初级**]
 
 samples     Link      
 -------     ------  
@@ -425,25 +454,28 @@ IDH1_rep2    [link](https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSM919991&for
 NBM_rep1     [link](https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSM919982&format=file&file=GSM919982%5FNBM%5F1%5FmyCpG%2Etxt%2Egz)
 NBM_rep2     [link](https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSM919984&format=file&file=GSM919984%5FNBM%5F2%5FRep1%5FmyCpG%2Etxt%2Egz)
 
-Example code for reading a file:
+
+读入文件的示例代码：
 ```{r exaReadMethExercise, eval=FALSE}
 library(methylKit)
 m=methRead("~/Downloads/GSM919982_NBM_1_myCpG.txt.gz",
            sample.id = "idh",assembly="hg18")
 ```
 
-2. Find differentially methylated cytosines. Use chr1 and chr2 only if you need to save time. You can subset it after you download the files either in R or Unix. The files are for hg18 assembly of human genome. [Difficulty: **Beginner**]
-3. Describe the general differential methylation trend, what is the main effect for most CpGs? [Difficulty: **Intermediate**]
-4. Annotate differentially methylated cytosines (DMCs) as promoter/intron/exon? [Difficulty: **Beginner**]
-5. Which genes are the nearest to DMCs? [Difficulty: **Intermediate**]
-6. Can you do gene set analysis either in R or via web-based tools? [Difficulty: **Advanced**]
+
+2. 找出差异甲基化的胞嘧啶。如果需要节省时间，可以只用 chr1 和 chr2。下载文件之后，你可以在 R 或 Unix 中对其取子集。这些文件对应人类基因组 hg18 版本。[难度：**初级**]
+3. 描述差异甲基化的总体趋势：对大多数 CpG 而言，主要效应是什么？[难度：**中级**]
+4. 把差异甲基化的胞嘧啶（DMC）注释为启动子/内含子/外显子？[难度：**初级**]
+5. 距离 DMC 最近的基因有哪些？[难度：**中级**]
+6. 你能用 R 或基于网络的工具做基因集分析吗？[难度：**高级**]
 
 
 
-### Methylome segmentation
-The main objective of this exercise is to learn how to do methylome segmentation and the downstream analysis for annotation and data integration.
 
-1. Download the human embryonic stem-cell (H1 Cell Line) methylation bigWig files from the [Roadmap Epigenomics website](http://egg2.wustl.edu/roadmap/web_portal/processed_data.html#MethylData). It may take a while to understand how the website is structured and which bigWig file to use. That is part of the exercise. The files you will download are for hg19 assembly unless stated otherwise. [Difficulty: **Beginner**]
-2. Do segmentation on hESC methylome. You can only use chr1 if using the whole genome takes too much time. [Difficulty: **Intermediate**]
-3. Annotate segments and the kinds of gene-based features each segment class overlaps with (promoter/exon/intron). [Difficulty: **Beginner**]
-4. For each segment type, annotate the segments with chromHMM annotations from the Roadmap Epigenome database available [here](https://egg2.wustl.edu/roadmap/web_portal/chr_state_learning.html#core_15state). The specific file you should use is [here](https://egg2.wustl.edu/roadmap/data/byFileType/chromhmmSegmentations/ChmmModels/coreMarks/jointModel/final/E003_15_coreMarks_mnemonics.bed.gz). This is a bed file with chromHMM annotations. chromHMM annotations are parts of the genome identified by a hidden-Markov-model-based machine learning algorithm. The segments correspond to active promoters, enhancers, active transcription, insulators, etc. The chromHMM model uses histone modification ChIP-seq and potentially other ChIP-seq data sets to annotate the genome.[Difficulty: **Advanced**]
+### 甲基化组分割
+本练习的主要目标是学习如何进行甲基化组分割，以及用于注释和数据整合的下游分析。
+
+1. 从 [Roadmap Epigenomics 网站](http://egg2.wustl.edu/roadmap/web_portal/processed_data.html#MethylData)下载人类胚胎干细胞（H1 细胞系）的甲基化 bigWig 文件。理解该网站的结构以及该用哪个 bigWig 文件可能需要一些时间，这也是练习的一部分。除非另有说明，你将下载的文件对应 hg19 版本。[难度：**初级**]
+2. 对 hESC 甲基化组进行分割。如果全基因组耗时过长，可以只用 chr1。[难度：**中级**]
+3. 注释各片段以及每个片段类别所重叠的基因相关特征类型（启动子/外显子/内含子）。[难度：**初级**]
+4. 对每种片段类型，用 Roadmap Epigenome 数据库中的 chromHMM 注释为片段添加注释，数据库见[这里](https://egg2.wustl.edu/roadmap/web_portal/chr_state_learning.html#core_15state)。应当使用的具体文件在[这里](https://egg2.wustl.edu/roadmap/data/byFileType/chromhmmSegmentations/ChmmModels/coreMarks/jointModel/final/E003_15_coreMarks_mnemonics.bed.gz)。这是一个带有 chromHMM 注释的 bed 文件。chromHMM 注释是由基于隐马尔可夫模型的机器学习算法识别出的基因组部分。这些片段对应于活跃启动子、增强子、活跃转录、绝缘子等。chromHMM 模型使用组蛋白修饰 ChIP-seq 以及可能的其他 ChIP-seq 数据集来注释基因组。[难度：**高级**]

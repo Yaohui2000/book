@@ -1,9 +1,9 @@
-# Operations on Genomic Intervals and Genome Arithmetic {#genomicIntervals}
+# 基因组区间操作与基因组算术 {#genomicIntervals}
 
 ```{r,setupGenomicIntervals,echo=FALSE}
 library(knitr)
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       warning = FALSE,
                       cache     = TRUE,
@@ -12,32 +12,23 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.align = 'center')
 ```
 
-Considerable time in computational genomics is spent on overlapping different 
-features of the genome. Each feature can be represented with a genomic interval 
-within the chromosomal coordinate system. In addition, each interval can carry 
-different sorts of information. An interval may for instance represent exon coordinates or a transcription factor binding site. On the other hand,
-you can have base-pair resolution, continuous scores over the genome such as read coverage, or 
-scores that could be associated with only certain bases such as in the case of CpG 
-methylation (see Figure \@ref(fig:gintsum) ).
-Typically, you will need to overlap intervals of interest with other features of 
-the genome, again represented as intervals. For example, you may want to overlap 
-transcription factor binding sites with CpG islands or promoters to quantify what percentage of binding sites overlap with your regions of interest. Overlapping mapped reads from high-throughput sequencing experiments with genomic features such as exons, promoters, and enhancers can also be classified as operations on genomic intervals. You can think of a million other ways that involve overlapping two sets of different features on the genome. This chapter aims to show how to do analysis involving operations on genomic intervals.
+在计算基因组学中，相当多的时间都花在对基因组上不同特征（feature）做重叠（overlap）运算上。每个特征都可以用染色体坐标系中的一个基因组区间（genomic interval）来表示。此外，每个区间还可以携带不同类型的信息。例如，一个区间可以表示外显子坐标或转录因子结合位点。另一方面，你也可以拥有碱基对分辨率的、覆盖全基因组的连续分数，例如读段覆盖度（read coverage），或者只与特定碱基相关联的分数，例如 CpG 甲基化的情况（见图 \@ref(fig:gintsum)）。通常，你需要将感兴趣的区间与基因组上同样以区间表示的其他特征进行重叠运算。例如，你可能想将转录因子结合位点与 CpG 岛（CpG island）或启动子（promoter）重叠，以量化有多大比例的结合位点与你的目标区域重叠。将高通量测序（sequencing）实验的比对读段（mapped read）与外显子、启动子、增强子等基因组特征进行重叠，同样可以归入基因组区间操作之列。你还能想出无数种涉及在基因组上重叠两组不同特征的运算方式。本章旨在展示如何进行涉及基因组区间操作（即基因组算术，genome arithmetic）的分析。
 
 
 
-```{r,gintsum,fig.cap="Summary of genomic intervals with different kinds of information.",fig.align = 'center',out.width='75%',echo=FALSE}
+```{r,gintsum,fig.cap="携带不同类型信息的基因组区间概览。",fig.align = 'center',out.width='75%',echo=FALSE}
 knitr::include_graphics("images/genomeIntervalSummary.png" )
 ```
 
 
-## Operations on genomic intervals with `GenomicRanges` package
-The [Bioconductor](http://bioconductor.org) project has a dedicated package called [`GenomicRanges`](http://www.bioconductor.org/packages/release/bioc/html/GenomicRanges.html) to deal with genomic intervals. In this section, we will provide use cases involving operations on genomic intervals. The main reason we will stick to this package is that it provides tools to do overlap operations. However, the package requires that users operate on specific data types that are conceptually similar to a tabular data structure implemented in a way that makes overlapping and related operations easier. The main object we will be using is called the `GRanges` object and we will also see some other related objects from the `GenomicRanges` package.\index{R Packages!\texttt{GenomicRanges}}
+## 使用 `GenomicRanges` 包操作基因组区间 {#operations-on-genomic-intervals-with-genomicranges-package}
+[Bioconductor](http://bioconductor.org) 项目有一个专门处理基因组区间的包，名为 [`GenomicRanges`](http://www.bioconductor.org/packages/release/bioc/html/GenomicRanges.html)。在本节中，我们将给出一些涉及基因组区间操作的应用场景。我们坚持使用这个包的主要原因是它提供了执行重叠运算的工具。不过，该包要求用户使用特定的数据类型，这些类型在概念上类似于表格数据结构，但其实现方式使得重叠及相关运算更容易进行。我们要使用的主要对象称为 `GRanges` 对象，我们还会见到 `GenomicRanges` 包中其他一些相关对象。\index{R Packages!\texttt{GenomicRanges}}
 
 
 
-### How to create and manipulate a GRanges object
+### 如何创建和操作 GRanges 对象 {#how-to-create-and-manipulate-a-granges-object}
 
-`GRanges` (from `GenomicRanges` package) is the main object that holds the genomic intervals and extra information about those intervals. Here we will show how to create one. Conceptually, it is similar to a data frame and some operations such as using `[ ]` notation to subset the table will also work on `GRanges`, but keep in mind that not everything that works for data frames will work on `GRanges` objects.
+`GRanges`（来自 `GenomicRanges` 包）是保存基因组区间及其附加信息的主要对象。这里我们将展示如何创建一个这样的对象。从概念上讲，它类似于数据框（data frame），某些操作（例如使用 `[ ]` 记法对表格取子集）同样适用于 `GRanges`，但请记住，并非所有适用于数据框的操作都适用于 `GRanges` 对象。
 
 ```{r,createGR}
 library(GenomicRanges)
@@ -47,12 +38,12 @@ gr=GRanges(seqnames=c("chr1","chr2","chr2"),
            strand=c("+","-","-")
 )
 gr
-# subset like a data frame
+# 像数据框一样取子集
 gr[1:2,]
 ```
-As you can see, it looks a bit like a data frame. Also, note that the peculiar second argument “ranges” basically contains the start and end positions of the genomic intervals. However, you cannot just give start and end positions, you actually have to provide another object of `IRanges`. Do not let this confuse you; `GRanges` actually depends on another object that is very similar to itself called `IRanges` and you have to provide the “ranges” argument as an `IRanges` object. In its simplest form, an `IRanges` object can be constructed by providing start and end positions to the `IRanges()` function. Think of it as something you just have to provide in order to construct the `GRanges` object.
+如你所见，它看起来有点像数据框。另外请注意，那个特别的第二个参数 “ranges” 基本上包含了基因组区间的起点和终点位置。然而，你不能只给出起点和终点位置，实际上必须提供另一个 `IRanges` 对象。不要因此感到困惑；`GRanges` 实际上依赖于另一个与它非常相似、名为 `IRanges` 的对象，你必须以 `IRanges` 对象的形式提供 “ranges” 参数。在最简单的形式下，可以通过向 `IRanges()` 函数提供起点和终点位置来构造 `IRanges` 对象。可以把它看作是构造 `GRanges` 对象时你必须提供的东西。
 
-`GRanges` can also contain other information about the genomic interval such as scores, names, etc. You can provide extra information at the time of the construction or you can add it later. Here is how you can do that:
+`GRanges` 还可以包含关于基因组区间的其他信息，例如分数、名称等。你可以在构造时提供额外信息，也可以稍后添加。做法如下：
 
 ```{r,createGRwMetadata}
 gr=GRanges(seqnames=c("chr1","chr2","chr2"),
@@ -61,7 +52,7 @@ gr=GRanges(seqnames=c("chr1","chr2","chr2"),
            names=c("id1","id3","id2"),
            scores=c(100,90,50)
 )
-# or add it later (replaces the existing meta data)
+# 或者稍后添加（会替换已有的元数据）
 mcols(gr)=DataFrame(name2=c("pax6","meis1","zic4"),
                     score2=c(1,2,3))
 
@@ -72,31 +63,31 @@ gr=GRanges(seqnames=c("chr1","chr2","chr2"),
            scores=c(100,90,50)
 )
 
-# or appends to existing meta data
+# 或者追加到已有的元数据上
 mcols(gr)=cbind(mcols(gr),
                           DataFrame(name2=c("pax6","meis1","zic4")) )
 gr
-# elementMetadata() and values() do the same things
+# elementMetadata() 和 values() 做的是同样的事情
 elementMetadata(gr)
 values(gr)
 
-# you may also add metadata using the $ operator, as for data frames
+# 也可以像数据框那样用 $ 操作符添加元数据
 gr$name3 = c("A","C", "B")
 gr
 ```
 
-### Getting genomic regions into R as GRanges objects
+### 将基因组区域作为 GRanges 对象读入 R {#getting-genomic-regions-into-r-as-granges-objects}
 
-There are multiple ways you can read your genomic features into R and create a `GRanges` object. Most genomic interval data comes in a tabular format that has the basic information about the location of the interval and some other information. We already showed how to read BED files as a data frame in Chapter \@ref(Rintro). Now we will show how to convert it to the `GRanges` object. This is one way of doing it, but there are more convenient ways described further in the text.
+有多种方法可以把基因组特征读入 R 并创建 `GRanges` 对象。大多数基因组区间数据都以表格形式提供，其中包含区间位置的基本信息以及一些其他信息。我们已经在第 \@ref(Rintro) 章展示了如何把 BED 文件读为数据框。现在我们将展示如何把它转换为 `GRanges` 对象。这只是其中一种做法，后文还会介绍更便捷的方法。
 
 ```{r,convertDataframe2gr}
-# read CpGi data set
+# 读取 CpGi 数据集
 filePath=system.file("extdata",
                       "cpgi.hg19.chr21.bed",
                       package="compGenomRData")
 cpgi.df = read.table(filePath, header = FALSE,
-                     stringsAsFactors=FALSE) 
-# remove chr names with "_"
+                     stringsAsFactors=FALSE)
+# 移除带有 "_" 的染色体名称
 cpgi.df =cpgi.df [grep("_",cpgi.df[,1],invert=TRUE),]
 
 cpgi.gr=GRanges(seqnames=cpgi.df[,1],
@@ -104,161 +95,151 @@ cpgi.gr=GRanges(seqnames=cpgi.df[,1],
                               end=cpgi.df[,3]))
 ```
 
-You may need to do some pre-processing before/after reading in the BED file\index{BED file}. Below is an example of getting transcription start sites from BED files containing RefSeq transcript locations.
+你可能需要在读入 BED 文件\index{BED file}之前或之后做一些预处理。下面是一个从包含 RefSeq 转录本位置的 BED 文件中获取转录起始位点的例子。
 
 ```{r,convertDataframe2grTSS}
-# read refseq file
+# 读取 refseq 文件
 filePathRefseq=system.file("extdata",
                       "refseq.hg19.chr21.bed",
                       package="compGenomRData")
 
 
 ref.df = read.table(filePathRefseq, header = FALSE,
-                     stringsAsFactors=FALSE) 
+                     stringsAsFactors=FALSE)
 ref.gr=GRanges(seqnames=ref.df[,1],
                ranges=IRanges(start=ref.df[,2],
                               end=ref.df[,3]),
                strand=ref.df[,6],name=ref.df[,4])
-# get TSS
+# 获取 TSS
 tss.gr=ref.gr
-# end of the + strand genes must be equalized to start pos
+# + 链基因的 end 必须被设为 start 位置
 end(tss.gr[strand(tss.gr)=="+",])  =start(tss.gr[strand(tss.gr)=="+",])
-# startof the - strand genes must be equalized to end pos
+# - 链基因的 start 必须被设为 end 位置
 start(tss.gr[strand(tss.gr)=="-",])=end(tss.gr[strand(tss.gr)=="-",])
-# remove duplicated TSSes ie alternative transcripts
-# this keeps the first instance and removes duplicates
+# 移除重复的 TSS，即可变转录本
+# 这里保留第一个实例并移除重复项
 tss.gr=tss.gr[!duplicated(tss.gr),]
 ```
 
-Another way of doing this from a BED file is to use the `readTranscriptfeatures()`
-function from the `genomation` package. This function takes care of the steps described in the code chunk above.
+另一种从 BED 文件实现这一目标的方法是使用 `genomation` 包中的 `readTranscriptfeatures()` 函数。该函数会自动完成上面代码块中描述的步骤。
 
 
-Reading the genomic features as text files and converting to `GRanges` is not the only way to create a `GRanges` object. With the help of the [`rtracklayer`](http://www.bioconductor.org/packages/release/bioc/html/rtracklayer.html) package we can directly import BED files.\index{R Packages!\texttt{rtracklayer}}
+把基因组特征作为文本文件读取再转换为 `GRanges` 并不是创建 `GRanges` 对象的唯一途径。借助 [`rtracklayer`](http://www.bioconductor.org/packages/release/bioc/html/rtracklayer.html) 包，我们可以直接导入 BED 文件。\index{R Packages!\texttt{rtracklayer}}
 
 ```{r,importbed_rtracklayer,eval=FALSE}
 require(rtracklayer)
 
-# we are reading a BED file, the path to the file
-# is stored in filePathRefseq variable
+# 我们正在读取一个 BED 文件，文件的路径
+# 保存在 filePathRefseq 变量中
 import.bed(filePathRefseq)
 
 ```
 
-Next, we will show how to use other methods to automatically obtain the data in the `GRanges` format from online databases. But you will not be able to use these methods for every data set, so it is good to know how to read data from flat files as well. We will use the `rtracklayer` package to download data from the UCSC Genome Browser\index{UCSC Genome Browser}. We will download CpG islands as `GRanges` objects. The `rtracklayer` workflow we show below works like using the UCSC table browser. You need to select which species you are working with, then you need to select which dataset you need to download and lastly you download the UCSC dataset or track as a `GRanges` object.
+接下来，我们将展示如何使用其他方法从在线数据库自动获取 `GRanges` 格式的数据。但并非对每个数据集都能使用这些方法，因此了解如何从扁平文件读取数据也很有必要。我们将使用 `rtracklayer` 包从 UCSC Genome Browser\index{UCSC Genome Browser}下载数据。我们将把 CpG 岛下载为 `GRanges` 对象。下面展示的 `rtracklayer` 工作流程类似于使用 UCSC table browser：你需要先选择所研究的物种，然后选择需要下载的数据集，最后把 UCSC 数据集或 track（轨道）下载为 `GRanges` 对象。
 
 ```{r,importFromUCSC,eval=FALSE}
 require(rtracklayer)
 session <- browserSession("UCSC",url = 'http://genome-euro.ucsc.edu/cgi-bin/')
 genome(session) <- "mm9"
-## choose CpG island track on chr12
+## 选择 chr12 上的 CpG island track
 query <- ucscTableQuery(session, track="CpG Islands",table="cpgIslandExt",
         range=GRangesForUCSCGenome("mm9", "chr12"))
-## get the GRanges object for the track
+## 获取该 track 的 GRanges 对象
 track(query)
 ```
-There is also an interface to the Ensembl database called [biomaRt](https://bioconductor.org/packages/release/bioc/html/biomaRt.html). \index{R Packages!\texttt{biomaRt}}
-This package will enable you to access and import all of the datasets included
-in Ensembl. Another similar package is [AnnotationHub](https://bioconductor.org/packages/release/bioc/html/AnnotationHub.html).\index{R Packages!\texttt{AnnotationHub}}
-This package is an aggregator for different datasets from various sources. 
-Using `AnnotationHub` one can access data sets from the UCSC browser, Ensembl browser
-and datasets from genomics consortia such as ENCODE and Roadmap Epigenomics\index{ENCODE}.\index{Roadmap Epigenomics} 
-We provide examples of using `Biomart` package further into the chapter. In addition, the `AnnotationHub` package is used in Chapter \@ref(chipseq).
+还有一个访问 Ensembl 数据库的接口，名为 [biomaRt](https://bioconductor.org/packages/release/bioc/html/biomaRt.html)。 \index{R Packages!\texttt{biomaRt}}
+这个包让你能够访问并导入 Ensembl 中包含的所有数据集。另一个类似的包是 [AnnotationHub](https://bioconductor.org/packages/release/bioc/html/AnnotationHub.html)。\index{R Packages!\texttt{AnnotationHub}}
+这个包是来自多种来源的数据集的聚合器。
+使用 `AnnotationHub` 可以访问 UCSC browser、Ensembl browser 的数据集，以及 ENCODE 和 Roadmap Epigenomics 等基因组学联盟的数据集\index{ENCODE}。\index{Roadmap Epigenomics}
+我们会在本章稍后给出使用 `Biomart` 包的例子。此外，`AnnotationHub` 包在第 \@ref(chipseq) 章中也会用到。
 
 
-#### Frequently used file formats and how to read them into R as a table
-There are multiple file formats in genomics but some of them you will see more
-frequently than others. We already mentioned some of them. Here is a list of files
-and functions that can read them into R as `GRanges` objects or something coercible to
-`GRanges` objects.
+#### 常用文件格式以及如何以表格形式读入 R {#frequently-used-file-formats-and-how-to-read-them-into-r-as-a-table}
+基因组学中有多种文件格式，但其中一些你会比其他格式更常遇到。我们已经提到了其中几种。下面列出一些文件类型，以及可以把它们读入 R 并得到 `GRanges` 对象（或可强制转换为 `GRanges` 的对象）的函数。
 
-1) **BED**: This format is used and popularized by the UCSC browser, and can hold a variety of 
-information including exon/intron structure of transcripts in a single line. We will be using BED files in this chapter. In its simplest form, the BED file contains the chromosome name, the start position and end position for a genomic feature of interest.\index{BED file}
-    - `genomation::readBed()` 
-    - `genomation::readTranscriptFeatures()` good for getting intron/exon/promoters from BED12 files
+1) **BED**：这种格式由 UCSC browser 使用并推广开来，能够在单行中容纳多种信息，包括转录本的外显子/内含子结构。本章将使用 BED 文件。在最简单的形式下，BED 文件包含染色体名称、目标基因组特征的起始位置和结束位置。\index{BED file}
+    - `genomation::readBed()`
+    - `genomation::readTranscriptFeatures()` 适合从 BED12 文件中获取内含子/外显子/启动子
     - `rtracklayer::import.bed()`
 
-2) **GFF**: GFF format is a tabular text format for genomic features similar to BED. However,
-it is a more flexible format than BED, which makes it harder to parse at times. Many gene annotation files are in this format.
+2) **GFF**：GFF 格式是一种类似于 BED 的基因组特征表格文本格式。不过，
+它比 BED 更灵活，这有时会使解析变得更困难。许多基因注释文件都采用这种格式。
     - `genomation::gffToGranges()`
     - `rtracklayer::import.gff()`
 
-3) **BAM/SAM**: BAM format is a compressed and indexed tabular file format designed for aligned sequencing reads. SAM is the uncompressed version of the BAM file. We will touch upon BAM files in this chapter. The uncompressed SAM file is similar in spirit to a BED file where you have the basic location of chromosomal location information plus additional columns that are related to the quality of alignment or other relevant information. We will introduce this format in detail later in this chapter.\index{BAM file} 
+3) **BAM/SAM**：BAM 格式是一种为比对测序读段而设计的、经过压缩并建立索引的表格文件格式。SAM 是 BAM 文件的未压缩版本。本章会涉及 BAM 文件。未压缩的 SAM 文件在本质上类似于 BED 文件：既包含染色体位置的基本信息，又有与比对质量或其他相关信息相关的额外列。我们将在本章稍后详细介绍这种格式。\index{BAM file}
 \index{SAM file}
     - `GenomicAlignments::readGAlignments`
-    - `Rsamtools::scanBam` returns a data frame with columns from a SAM/BAM file.
+    - `Rsamtools::scanBam` 返回一个数据框，其列来自 SAM/BAM 文件。
 
-4) **BigWig**: This is used to for storing scores associated with genomic intervals. It is an indexed format. Similar to BAM, this makes it easier to query and only necessary portions 
-of the file could be loaded into memory.
+4) **BigWig**：用于存储与基因组区间相关联的分数。它是一种带索引的格式。与 BAM 类似，这使得查询更加容易，并且只把文件中必要的部分加载到内存即可。
     - `rtracklayer::import.bw()`
 
-5) **Generic Text files**: This represents any text file with the minimal information of chromosome, start and end coordinates. 
+5) **通用文本文件（Generic Text files）**：指任何包含染色体、起点和终点坐标这类最基本信息的文本文件。
     - `genomation::readGeneric()`
 
-6) **Tabix/Bcf**: These are tabular file formats indexed and compressed similar to
-BAM. The following functions return lists rather than tabular data structures. These 
-formats are mostly used to store genomic variation data such as SNPs and indels.\index{SNP}
-    - `Rsamtools::scanTabix` 
-    - `Rsamtools::scanBcf` 
+6) **Tabix/Bcf**：这些是与 BAM 类似、经过索引和压缩的表格文件格式。下面的函数返回的是列表而不是表格数据结构。这些格式主要用于存储基因组变异信息，例如 SNP 和 indel。\index{SNP}
+    - `Rsamtools::scanTabix`
+    - `Rsamtools::scanBcf`
 
 
 
-### Finding regions that do/do not overlap with another set of regions
+### 寻找与另一组区域重叠或不重叠的区域 {#finding-regions-that-dodont-overlap-with-another-set-of-regions}
 
-This is one of the most common tasks in genomics. Usually, you have a set of regions that you are interested in and you want to see if they overlap with another set of regions or see how many of them overlap. A good example is transcription factor binding sites determined by [ChIP-seq](http://en.wikipedia.org/wiki/ChIP-sequencing) experiments. We will introduce ChIP-seq in more detail in Chapter \@ref(chipseq). However, in these types of experiments and the following analysis, one usually ends up with genomic regions that are bound by transcription factors. One of the standard next questions would be to annotate binding sites with genomic annotations such as promoter, exon, intron and/or CpG islands, which are important for gene regulation. Below is a demonstration of how transcription factor binding sites can be annotated using CpG islands\index{CpG island}. First, we will get the subset of binding sites that overlap with the CpG islands. In this case, binding sites are ChIP-seq peaks.\index{ChIP-seq}
+这是基因组学中最常见的任务之一。通常，你有一组感兴趣的区域，想看看它们是否与另一组区域重叠，或者有多少区域发生了重叠。一个很好的例子是由 [ChIP-seq](http://en.wikipedia.org/wiki/ChIP-sequencing) 实验确定的转录因子结合位点。我们将在第 \@ref(chipseq) 章更详细地介绍 ChIP-seq。不过，在这类实验及其后续分析中，人们通常最终会得到被转录因子结合的基因组区域。接下来的一个标准问题就是用基因组注释（genome annotation）（如启动子、外显子、内含子和/或对基因调控十分重要的 CpG 岛\index{CpG island}）来标注结合位点。下面演示如何利用 CpG 岛对转录因子结合位点进行注释。首先，我们将获取与 CpG 岛重叠的结合位点子集。在本例中，结合位点即 ChIP-seq 峰。\index{ChIP-seq}
 
-In the code snippet below, we read the ChIP-seq analysis output files using the `genomation::readBroadPeak()` function. This function directly outputs a `GRanges` object. These output files are similar to BED files, where the location of the predicted binding sites are written out in a tabular format with some analysis-related scores and/or P-values. After reading the files, we can find the subset of peaks that overlap with the CpG islands using the `subsetByoverlaps()` function. 
+在下面的代码片段中，我们使用 `genomation::readBroadPeak()` 函数读取 ChIP-seq 分析输出文件。该函数直接输出 `GRanges` 对象。这些输出文件类似于 BED 文件，预测的结合位点位置以表格形式写出，并带有一些与分析相关的分数和/或 P 值。读取文件后，我们可以使用 `subsetByOverlaps()` 函数找出与 CpG 岛重叠的峰的子集。
 
 ```{r,findPeakwithCpGi}
 library(genomation)
-filePathPeaks=system.file("extdata",   
+filePathPeaks=system.file("extdata",
               "wgEncodeHaibTfbsGm12878Sp1Pcr1xPkRep1.broadPeak.gz",
                       package="compGenomRData")
 
-# read the peaks from a bed file
+# 从 bed 文件读取峰
 pk1.gr=readBroadPeak(filePathPeaks)
 
-# get the peaks that overlap with CpG islands
+# 获取与 CpG 岛重叠的峰
 subsetByOverlaps(pk1.gr,cpgi.gr)
 
 ```
-For each CpG island, we can count the number of peaks that overlap with a given CpG island with `GenomicRanges::countOverlaps()`.
+对于每个 CpG 岛，我们可以使用 `GenomicRanges::countOverlaps()` 统计与给定 CpG 岛重叠的峰的数量。
 
 ```{r,countOverlaps}
 counts=countOverlaps(pk1.gr,cpgi.gr)
 head(counts)
 ```
 
-The `GenomicRanges::findOverlaps()` function can be used to see one-to-one overlaps between peaks and CpG islands. It returns a matrix showing which peak overlaps which CpG island.
+`GenomicRanges::findOverlaps()` 函数可用于查看峰与 CpG 岛之间的一对一重叠关系。它返回一个矩阵，显示哪个峰与哪个 CpG 岛重叠。
 
 ```{r,findOverlaps}
 findOverlaps(pk1.gr,cpgi.gr)
 
 ```
 
-Another interesting thing would be to look at the distances to the nearest CpG islands for each peak. In addition, just finding the nearest CpG island could also be interesting. Oftentimes, you will need to find the nearest TSS\index{transcription start site (TSS)} or gene to your regions of interest, and the code below is handy for doing that using the `nearest()` and `distanceToNearest()` functions, the resulting plot is shown in Figure \@ref(fig:findNearest).
+另一件有意思的事情是查看每个峰到最近 CpG 岛的距离。此外，仅仅找出最近的 CpG 岛本身也可能很有趣。通常，你需要为感兴趣的区域找到最近的 TSS\index{transcription start site (TSS)} 或基因，下面的代码利用 `nearest()` 和 `distanceToNearest()` 函数可以方便地做到这一点，结果如图 \@ref(fig:findNearest) 所示。
 
-```{r,findNearest,fig.cap="Histogram of distances of CpG islands to the nearest TSSes."}
-# find nearest CpGi to each TSS
+```{r,findNearest,fig.cap="CpG 岛到最近 TSS 距离的直方图。"}
+# 为每个 TSS 找到最近的 CpGi
 n.ind=nearest(pk1.gr,cpgi.gr)
-# get distance to nearest
+# 获取到最近区域的距离
 dists=distanceToNearest(pk1.gr,cpgi.gr,select="arbitrary")
 dists
 
-# histogram of the distances to nearest TSS
+# 到最近 TSS 距离的直方图
 dist2plot=mcols(dists)[,1]
 hist(log10(dist2plot),xlab="log10(dist to nearest TSS)",
      main="Distances")
 
 ```
 
-## Dealing with mapped high-throughput sequencing reads
-The reads from sequencing machines are usually pre-processed and aligned to the genome with the help of specific bioinformatics tools. We have introduced the details of general read processing, quality check and alignment methods in Chapter \@ref(processingReads). In this section we will deal with mapped reads. Since each mapped read has a start and end position the genome, mapped reads can be thought of as genomic intervals stored in a file. After mapping, the next task is to quantify the enrichment of those aligned reads in the regions of interest. You may want to count how many reads overlap with your promoter set of interest or you may want to quantify RNA-seq reads\index{RNA-seq} overlap with exons. This is similar to operations on genomic intervals which are described previously. If you can read all your alignments into memory and create a `GRanges` object, you can apply the previously described operations. However, most of the time we can not read all mapped reads into memory, so we have to use specialized tools to query and quantify alignments on a given set of regions. One of the most common alignment formats is SAM/BAM format, most aligners will produce SAM/BAM output or you will be able to convert your specific alignment format to SAM/BAM format. The BAM format is a binary version of the human-readable SAM format. The SAM format has specific columns that contain different kinds of information about the alignment such as mismatches, qualities etc. (see [http://samtools.sourceforge.net/SAM1.pdf] for SAM format specification).
+## 处理比对后的高通量测序读段 {#dealing-with-mapped-high-throughput-sequencing-reads}
+来自测序仪器的读段（read）通常经过预处理，并在特定生物信息学工具的帮助下比对到基因组上。我们已在第 \@ref(processingReads) 章介绍了一般读段处理、质控（quality control）与比对方法（read alignment）的细节。本节将处理比对后的读段（mapped reads）。由于每条比对后的读段在基因组上都有起点和终点位置，比对后的读段可以被视为存储在文件中的基因组区间。比对完成之后，下一个任务就是对感兴趣区域中的这些比对读段进行定量（读段计数，counting reads）。你可能想统计有多少读段与你感兴趣的启动子集合重叠，或者想量化 RNA-seq 读段\index{RNA-seq}与外显子的重叠情况。这与前文描述的基因组区间操作类似。如果你能把所有比对结果都读入内存并创建一个 `GRanges` 对象，就可以应用前文描述的操作。然而，大多数时候我们无法把所有比对后的读段都读入内存，因此必须使用专门的工具来在给定区域集合上查询和量化比对结果。最常见的比对格式之一是 SAM/BAM 格式，大多数比对软件都会输出 SAM/BAM，或者你可以把自己的比对格式转换为 SAM/BAM 格式。BAM 格式是人类可读的 SAM 格式的二进制版本。SAM 格式有一些特定的列，包含关于比对的各类信息，例如错配、质量等（SAM 格式规范见 [http://samtools.sourceforge.net/SAM1.pdf]）。
 
 
-### Counting mapped reads for a set of regions
+### 对一组区域统计比对读段 {#counting-mapped-reads-for-a-set-of-regions}
 
-The `Rsamtools` package has functions to query BAM files\index{R Packages!\texttt{Rsamtools}}. The function we will use in the first example is the `countBam()` function, which takes as input of the BAM file and param argument. The `param` argument takes a `ScanBamParam` object. The object is instantiated using `ScanBamParam()` and contains parameters for scanning the BAM file. The example below is a simple example where `ScanBamParam()` only includes regions of interest, promoters on chr21.
+`Rsamtools` 包提供了查询 BAM 文件的函数\index{R Packages!\texttt{Rsamtools}}。我们在第一个例子中要使用的函数是 `countBam()`，它以 BAM 文件和 param 参数作为输入。`param` 参数接受一个 `ScanBamParam` 对象。该对象用 `ScanBamParam()` 实例化，包含扫描 BAM 文件所需的参数。下面的例子很简单，其中 `ScanBamParam()` 只包含感兴趣的区域，即 chr21 上的启动子。
 
 ```{r,countBam}
 promoter.gr=tss.gr
@@ -271,260 +252,249 @@ bamfilePath=system.file("extdata",
             "wgEncodeHaibTfbsGm12878Sp1Pcr1xAlnRep1.chr21.bam",
                       package="compGenomRData")
 
-# get reads for regions of interest from the bam file
+# 从 bam 文件获取感兴趣区域的读段
 param <- ScanBamParam(which=promoter.gr)
 counts=countBam(bamfilePath, param=param)
 
 ```
 
-Alternatively, aligned reads can be read in using the `GenomicAlignments` package (which on this occasion relies on the `Rsamtools` package).\index{R Packages!\texttt{GenomicAlignments}}
+另外，也可以使用 `GenomicAlignments` 包（这一次它需要依赖 `Rsamtools` 包）读入比对好的读段。\index{R Packages!\texttt{GenomicAlignments}}
 
 ```{r,readGAlignments}
 library(GenomicAlignments)
 alns <- readGAlignments(bamfilePath, param=param)
 ```
 
-## Dealing with continuous scores over the genome
-Most high-throughput data can be viewed as a continuous score over the bases of the genome. In case of RNA-seq or ChIP-seq experiments, the data can be represented as read coverage values per genomic base position\index{RNA-seq}\index{ChIP-seq}. In addition, other information (not necessarily from high-throughput experiments) can be represented this way. The GC content and conservation scores per base are prime examples of other data sets that can be represented as scores over the genome. This sort of data can be stored as a generic text file or can have special formats such as Wig (stands for wiggle) from UCSC, or the bigWig format, which is an indexed binary format of the wig files\index{wig file}\index{bigWig file}. The bigWig format is great for data that covers a large fraction of the genome with varying scores, because the file is much smaller than regular text files that have the same information and it can be queried more easily since it is indexed.
+## 处理基因组上的连续分数 {#dealing-with-continuous-scores-over-the-genome}
+大多数高通量数据都可以看作基因组碱基上的连续分数。就 RNA-seq 或 ChIP-seq 实验而言，数据可以表示为每个基因组碱基位置上的读段覆盖度值\index{RNA-seq}\index{ChIP-seq}。此外，其他信息（不一定来自高通量实验）也可以用这种方式表示。每个碱基的 GC 含量和保守性分数就是可以用基因组上的分数来表示的其他数据集的典型例子。这类数据可以存储为通用文本文件，也可以采用特殊格式，例如 UCSC 的 Wig（wiggle 的缩写），或者 bigWig 格式——它是 wig 文件的带索引二进制版本\index{wig file}\index{bigWig file}。bigWig 格式非常适合存储覆盖基因组很大部分且分数多变的数据，因为这种文件比包含相同信息的常规文本文件小得多，而且由于建立了索引，查询也更加方便。
 
-In R/Bioconductor, continuous data can also be represented in a compressed format, called Rle vector, which stands for run-length encoded vector. This gives superior memory performance over regular vectors because repeating consecutive values are represented as one value in the Rle vector (see Figure \@ref(fig:Rle)).
+在 R/Bioconductor 中，连续数据也可以用一种称为 Rle 向量的压缩格式来表示，Rle 即游程编码（run-length encoded）向量。它比常规向量具有更好的内存性能，因为连续重复的值在 Rle 向量中只用一个值表示（见图 \@ref(fig:Rle)）。
 
 
-```{r,Rle,fig.cap="Rle encoding explained.",fig.align = 'center',out.width='100%',echo=FALSE}
+```{r,Rle,fig.cap="Rle 编码示意图。",fig.align = 'center',out.width='100%',echo=FALSE}
 knitr::include_graphics("images/Rle_demo.png" )
 ```
 
 
-Typically, for genome-wide data you will have an `RleList` object, which is a list of Rle vectors per chromosome. You can obtain such vectors by reading the reads in and calling the `coverage()` function from the `GenomicRanges` package. Let's try that on the above data set.\index{R Packages!\texttt{GenomicRanges}}
+通常，对于全基因组数据，你会得到一个 `RleList` 对象，它是每条染色体一个 Rle 向量的列表。你可以通过读入读段并调用 `GenomicRanges` 包的 `coverage()` 函数来获得这样的向量。让我们在上面那个数据集上试一试。\index{R Packages!\texttt{GenomicRanges}}
 
 ```{r,getCoverageFromAln}
-covs=coverage(alns) # get coverage vectors
+covs=coverage(alns) # 获取覆盖度向量
 covs
 ```
 
-Alternatively, you can get the coverage from the BAM file directly. Below, we are getting the coverage directly from the BAM file for our previously defined promoters.\index{BAM/SAM file}
+另外，你也可以直接从 BAM 文件获取覆盖度。下面我们直接从 BAM 文件获取之前定义的启动子的覆盖度。\index{BAM/SAM file}
 ```{r,getCoverageFromBam}
-covs=coverage(bamfilePath, param=param) # get coverage vectors
+covs=coverage(bamfilePath, param=param) # 获取覆盖度向量
 
 ```
 
-One of the most common ways of storing score data is, as mentioned, the wig or bigWig format. Most of the ENCODE project\index{ENCODE} data can be downloaded in bigWig format. In addition, conservation scores can also be downloaded in the wig/bigWig format. You can import bigWig files into R using the `import()` function from the `rtracklayer` package. However, it is generally not advisable to read the whole bigWig file in memory as was the case with BAM files. Usually, you will be interested in only a fraction of the genome, such as promoters, exons etc. So it is best that you extract the data for those regions and read those into memory rather than the whole file. Below we read a bigWig file only for the bases on promoters. The operation returns a `GRanges` object with the score column which indicates the scores in the bigWig file per genomic region.
+如前所述，存储分数数据最常见的方式之一是 wig 或 bigWig 格式。ENCODE 项目\index{ENCODE}的大部分数据都可以以 bigWig 格式下载。此外，保守性分数也可以以 wig/bigWig 格式下载。你可以使用 `rtracklayer` 包的 `import()` 函数把 bigWig 文件导入 R。不过，与 BAM 文件的情况一样，一般不建议把整个 bigWig 文件读入内存。通常你只关心基因组的一小部分，例如启动子、外显子等。因此，最好的做法是提取这些区域的数据并把它们读入内存，而不是读取整个文件。下面我们只针对启动子上的碱基读取一个 bigWig 文件。该操作返回一个带有 score 列的 `GRanges` 对象，score 列指示 bigWig 文件中每个基因组区域的分数。
 ```{r,getRleFromBigWig}
 library(rtracklayer)
 
-# File from ENCODE ChIP-seq tracks
+# 来自 ENCODE ChIP-seq track 的文件
 bwFile=system.file("extdata",
                       "wgEncodeHaibTfbsA549.chr21.bw",
                       package="compGenomRData")
-bw.gr=import(bwFile, which=promoter.gr) # get coverage vectors
+bw.gr=import(bwFile, which=promoter.gr) # 获取覆盖度向量
 bw.gr
 ```
-Following this we can create an `RleList` object from the `GRanges` with the `coverage()` function.
+随后我们可以用 `coverage()` 函数从这个 `GRanges` 创建一个 `RleList` 对象。
 ```{r,BigWigCov}
 cov.bw=coverage(bw.gr,weight = "score")
 
-# or get this directly from
+# 或者直接通过以下方式获取
 cov.bw=import(bwFile, which=promoter.gr,as = "RleList")
 
 ```
-### Extracting subsections of Rle and RleList objects 
-Frequently, we will need to extract subsections of the Rle vectors or `RleList` objects.
-We will need to do this to visualize that subsection or get some statistics out 
-of those sections. For example, we could be interested in average coverage per 
-base for the regions we are interested in. We have to extract those regions 
-from the `RleList` object and apply summary statistics. Below, we show how to extract
-subsections of the `RleList` object. We are extracting promoter regions from the ChIP-seq\index{ChIP-seq}
-read coverage `RleList`. Following that, we will plot one of the promoter's coverage values.
-```{r,getViews,fig.cap="Coverage vector extracted from the RleList via the Views() function is plotted as a line plot."}
-myViews=Views(cov.bw,as(promoter.gr,"IRangesList")) # get subsets of coverage
-# there is a views object for each chromosome
+### 提取 Rle 和 RleList 对象的子区域 {#extracting-subsections-of-rle-and-rlelist-objects}
+我们经常需要提取 Rle 向量或 `RleList` 对象的子区域。
+我们需要这样做来对该子区域进行可视化，或从这些区段中获取一些统计量。
+例如，我们可能想知道感兴趣区域每个碱基的平均覆盖度。
+我们必须从 `RleList` 对象中提取这些区域并应用汇总统计。下面我们展示如何提取
+`RleList` 对象的子区域。我们从 ChIP-seq\index{ChIP-seq}
+读段覆盖度的 `RleList` 中提取启动子区域。随后，我们将绘制其中一个启动子的覆盖度值。
+```{r,getViews,fig.cap="通过 Views() 函数从 RleList 中提取的覆盖度向量以折线图绘制。"}
+myViews=Views(cov.bw,as(promoter.gr,"IRangesList")) # 获取覆盖度的子集
+# 每条染色体都有一个 views 对象
 myViews
 myViews[[1]]
-# get the coverage vector from the 5th view and plot
+# 从第 5 个 view 中获取覆盖度向量并绘图
 plot(myViews[[1]][[5]],type="l")
 
 ```
 
-Next, we are interested in average coverage per base for the promoters using summary
-functions that work on the `Views` object.
+接下来，我们希望使用作用于 `Views` 对象的汇总函数来得到启动子每个碱基的平均覆盖度。
 ```{r, viewMeans}
-# get the mean of the views
+# 获取各 view 的均值
 head(
   viewMeans(myViews[[1]])
 )
 
-# get the max of the views
+# 获取各 view 的最大值
 head(
   viewMaxs(myViews[[1]])
 )
 ```
 
-## Genomic intervals with more information: SummarizedExperiment class
-As we have seen, genomic intervals can be mainly contained in a `GRanges` object.
-It can also contain additional columns associated with each interval. Here 
-you can save information such as read counts or other scores associated with the
-interval. However,
-genomic data often have many layers. With `GRanges` you can have a table 
-associated with the intervals, but what happens if you have many tables and each
-table has some metadata associated with it. In addition, rows and columns might 
-have additional annotation that cannot be contained by row or column names. 
-For these cases, the `SummarizedExperiment` class is ideal. It can hold multi-layered
-tabular data associated with each genomic interval and the meta-data associated with
-rows and columns, or associated with each table. For example, genomic intervals
-associated with the `SummarizedExperiment` object can be gene locations, and 
-each tabular data structure can be RNA-seq read counts in a time course experiment.
-Each table could represent different conditions in which experiments are performed. 
-The `SummarizedExperiment` class is outlined in the figure below (Figure \@ref(fig:SumExpOv) ).
+## 携带更多信息的基因组区间：SummarizedExperiment 类 {#genomic-intervals-with-more-information-summarizedexperiment-class}
+如前所述，基因组区间主要可以保存在 `GRanges` 对象中。
+它还可以包含与每个区间相关联的额外列，你可以在其中保存诸如读段计数或与该区间相关联的其他分数等信息。然而，
+基因组数据往往具有很多层。使用 `GRanges`，你可以有一个与区间相关联的表，但如果你有很多个表，而且每个
+表都有与之相关联的元数据，该怎么办？此外，行和列可能带有
+行名或列名无法容纳的额外注释。
+对于这些情况，`SummarizedExperiment` 类是理想选择。它可以保存与每个基因组区间相关联的多层
+表格数据，以及与行和列相关联、或与每个表相关联的元数据。例如，与
+`SummarizedExperiment` 对象相关联的基因组区间可以是基因位置，而
+每个表格数据结构可以是时间进程（time course）实验中的 RNA-seq 读段计数。
+每个表可以代表实验所处的不同条件。
+`SummarizedExperiment` 类的结构如下图所示（图 \@ref(fig:SumExpOv)）。
 
 
 
-```{r,SumExpOv,fig.cap="Overview of SummarizedExperiment class and functions. Adapted from the SummarizedExperiment package vignette.",fig.align = 'center',out.width='100%',echo=FALSE}
+```{r,SumExpOv,fig.cap="SummarizedExperiment 类及其函数概览。改编自 SummarizedExperiment 包的 vignette。",fig.align = 'center',out.width='100%',echo=FALSE}
 knitr::include_graphics("images/Summarized.Experiment.png" )
 ```
 
-### Create a SummarizedExperiment object
-Here we show how to create a basic `SummarizedExperiment` object. We will first
-create a matrix of read counts. This matrix will represent read counts from
-a series of RNA-seq experiments from different time points. Following that, 
-we create a `GRanges` object to represent the locations of the genes, and a table
-for column annotations. This will include the names for the columns and any 
-other value we want to represent. Finally, we will create a `SummarizedExperiment`
-object by combining all those pieces.
+### 创建 SummarizedExperiment 对象 {#create-a-summarizedexperiment-object}
+这里我们展示如何创建一个基本的 `SummarizedExperiment` 对象。我们首先
+创建一个读段计数矩阵。该矩阵代表来自
+不同时间点的一系列 RNA-seq 实验的读段计数。随后，
+我们创建一个 `GRanges` 对象来表示基因的位置，并创建一个
+用于列注释的表。其中包含列名以及我们想表示的其他任何值。最后，我们将通过组合所有这些部分来创建 `SummarizedExperiment`
+对象。
 
 ```{r,sumExpCreate}
 
-# simulate an RNA-seq read counts table
+# 模拟一个 RNA-seq 读段计数表
 nrows <- 200
 ncols <- 6
 counts <- matrix(runif(nrows * ncols, 1, 1e4), nrows)
 
-# create gene locations
+# 创建基因位置
 rowRanges <- GRanges(rep(c("chr1", "chr2"), c(50, 150)),
                      IRanges(floor(runif(200, 1e5, 1e6)), width=100),
                      strand=sample(c("+", "-"), 200, TRUE),
                      feature_id=paste0("gene", 1:200))
 
-# create table for the columns
+# 为各列创建表
 colData <- DataFrame(timepoint=1:6,
                      row.names=LETTERS[1:6])
 
 
-# create SummarizedExperiment object
+# 创建 SummarizedExperiment 对象
 se=SummarizedExperiment(assays=list(counts=counts),
                      rowRanges=rowRanges, colData=colData)
 
 se
 ```
 
-### Subset and manipulate the SummarizedExperiment object
-Now that we have a `SummarizedExperiment` object, we can subset it and extract/change
-parts of it. 
+### 对 SummarizedExperiment 对象取子集与操作 {#subset-and-manipulate-the-summarizedexperiment-object}
+现在我们有了 `SummarizedExperiment` 对象，可以对它取子集并提取/修改
+其中的部分内容。
 
-#### Extracting parts of the object
-`colData()` and `rowData()` extract the column-associated and row-associated
-tables. `metaData()` extracts the meta-data table if there is any table associated.
+#### 提取对象的组成部分 {#extracting-parts-of-the-object}
+`colData()` 和 `rowData()` 分别提取与列相关联和与行相关联的
+表。`metaData()` 提取元数据表（如果存在相关联的表）。
 ```{r,extractSe}
-colData(se) # extract column associated data
+colData(se) # 提取与列相关联的数据
 
-rowData(se) # extrac row associated data
+rowData(se) # 提取与行相关联的数据
 ```
 
-To extract the main table or tables that contain the values of interest such 
-as read counts, we must use the `assays()` function. This returns a list of 
-`DataFrame` objects associated with the object.
+要提取包含感兴趣数值（例如
+读段计数）的主表或多个表，必须使用 `assays()` 函数。它返回一个与该对象相关联的
+`DataFrame` 对象列表。
 ```{r,assaysSe}
-assays(se) # extract list of assays
+assays(se) # 提取 assay 列表
 
 ```
- You can use names with `$` or `[]` notation to extract specific tables from the list.
+ 你可以使用 `$` 或 `[]` 记法配合名称从列表中提取特定的表。
 ```{r,assaysSe2,eval=FALSE}
 
-assays(se)$counts # get the table named "counts"
+assays(se)$counts # 获取名为 “counts” 的表
 
-assays(se)[[1]] # get the first table
+assays(se)[[1]] # 获取第一个表
 
 ```
 
 
-#### Subsetting
-Subsetting is easy using the `[ ]` notation. This is similar to the way we 
-subset data frames or matrices.
+#### 取子集 {#subsetting}
+使用 `[ ]` 记法取子集很容易。这与我们对
+数据框或矩阵取子集的方式类似。
 ```{r,subsetSe1}
-# subset the first five transcripts and first three samples
+# 取前五个转录本和前三个样本的子集
 se[1:5, 1:3]
 ```
 
-One can also use the `$` operator to subset based on `colData()` columns. You can 
-extract certain samples or in our case, time points.
+也可以使用 `$` 操作符基于 `colData()` 的列来取子集。你可以
+提取特定的样本，或者在本例中，特定的时间点。
 ```{r,subsetSe2,eval=FALSE}
 se[, se$timepoint == 1]
 ```
 
-In addition, as `SummarizedExperiment` objects are `GRanges` objects on steroids,
-they support all of the `findOverlaps()` methods and associated functions that
-work on `GRanges` objects. 
+此外，由于 `SummarizedExperiment` 对象是“增强版”的 `GRanges` 对象，
+它们支持所有作用于 `GRanges` 对象的 `findOverlaps()` 方法及相关函数。
 ```{r,subsetByolapSE}
-# Subset for only rows which are in chr1:100,000-1,100,000 
+# 仅取位于 chr1:100,000-1,100,000 的行
 roi <- GRanges(seqnames="chr1", ranges=100000:1100000)
 subsetByOverlaps(se, roi)
 ```
 
-## Visualizing and summarizing genomic intervals
-Data integration and visualization is cornerstone of genomic data analysis. Below, we will
-show different ways of integrating and visualizing genomic intervals. These methods
-can be used to visualize large amounts of data in a locus-specific or multi-loci
-manner.
+## 基因组区间的可视化与汇总 {#visualizing-and-summarizing-genomic-intervals}
+数据整合与可视化是基因组数据分析的基石。下面，我们将
+展示整合和可视化基因组区间的不同方法。这些方法
+可用于以特定位点（locus-specific）或多位点（multi-loci）的方式可视化大量数据。
 
-### Visualizing intervals on a locus of interest
-Oftentimes, we will be interested in a particular genomic locus and try to visualize 
-different genomic datasets over that locus. This is similar to looking at the data 
-over one of the genome browsers. Below we will display genes, GpG islands and read \index{R Packages!\texttt{Gviz}}
-coverage from a ChIP-seq experiment using the `Gviz` package\index{ChIP-seq}. For the `Gviz` package, we first need to 
-set the tracks to display. The tracks can be in various formats. They can be R 
-objects such as `IRanges`, `GRanges` and `data.frame`, or  they can be in flat file formats
-such as bigWig, BED, and BAM. After the tracks are set, we can display them with the
-`plotTracks` function, the resulting plot is shown in Figure \@ref(fig:GvizExchp6).
+### 在感兴趣位点上可视化区间 {#visualizing-intervals-on-a-locus-of-interest}
+我们经常会对某个特定的基因组位点感兴趣，并尝试在该位点上可视化
+不同的基因组数据集。这类似于在某个基因组
+浏览器中查看数据。下面我们将使用 `Gviz` 包\index{R Packages!\texttt{Gviz}}展示基因、CpG 岛以及来自 ChIP-seq 实验\index{ChIP-seq}的读段覆盖度。对于 `Gviz` 包，我们首先需要
+设置要显示的 track。track 可以采用多种格式。它们可以是 `IRanges`、`GRanges` 和 `data.frame` 这样的 R
+对象，也可以是 bigWig、BED 和 BAM 等扁平文件格式。设置好 track 之后，我们就可以用
+`plotTracks` 函数显示它们，结果如图 \@ref(fig:GvizExchp6) 所示。
 
-```{r GvizExchp6,fig.cap="Genomic data tracks visualized using the Gviz functions."}
+```{r GvizExchp6,fig.cap="使用 Gviz 函数可视化的基因组数据 track。"}
 library(Gviz)
-# set tracks to display
+# 设置要显示的 track
 
-# set CpG island track
+# 设置 CpG 岛 track
 cpgi.track=AnnotationTrack(cpgi.gr,
                            name = "CpG")
 
-# set gene track
-# we will get this from EBI Biomart webservice
+# 设置基因 track
+# 我们将从 EBI Biomart 网络服务获取
 gene.track <- BiomartGeneRegionTrack(genome = "hg19",
-                                    chromosome = "chr21", 
+                                    chromosome = "chr21",
                                     start = 27698681, end = 28083310,
                                     name = "ENSEMBL")
 
 
-# set track for ChIP-seq coverage
+# 设置 ChIP-seq 覆盖度的 track
 chipseqFile=system.file("extdata",
                       "wgEncodeHaibTfbsA549.chr21.bw",
                       package="compGenomRData")
 cov.track=DataTrack(chipseqFile,type = "l",
                     name="coverage")
-  
-# call the display function plotTracks
+
+# 调用显示函数 plotTracks
 track.list=list(cpgi.track,gene.track,cov.track)
 plotTracks(track.list,from=27698681,to=28083310,chromsome="chr21")
 ```
 
 
 
-### Summaries of genomic intervals on multiple loci
-Looking at data one region at a time could be inefficient. One can summarize 
-different data sets over thousands of regions of interest and identify patterns. 
-These summaries can include different data types such as motifs, read coverage 
-and other scores associated with genomic intervals. The `genomation` package can 
-summarize and help identify patterns in the datasets. The datasets can have
-different kinds of information and multiple file types can be used such as BED, GFF, BAM and bigWig. We will look at H3K4me3 ChIP-seq \index{ChIP-seq} \index{histone modification}and DNAse-seq signals from the H1 embryonic stem cell line. H3K4me3 is usually associated with promoters and regions with high DNAse-seq signal are associated with accessible regions, which means mostly regulatory regions. We will summarize those datasets around the transcription start sites (TSS)\index{transcription start site (TSS)} of genes on chromosome 20 of the human hg19 assembly. We will first read the genes and extract the region around the TSS, 500bp upstream and downstream. We will then create a matrix of ChIP-seq scores for those regions. Each row will represent a region around a specific TSS and columns will be the scores per base. We will then plot average enrichment values around the TSS of genes on chromosome 20.
-```{r metaRegionchp6,fig.cap="Meta-region plot using genomation."}
+### 在多个位点上汇总基因组区间 {#summaries-of-genomic-intervals-on-multiple-loci}
+一次只看一个区域可能效率不高。我们可以在数千个感兴趣区域上汇总
+不同的数据集并识别模式。
+这些汇总可以包括不同的数据类型，例如 motif、读段覆盖度
+以及与基因组区间相关联的其他分数。`genomation` 包可以
+进行汇总并帮助识别数据集中的模式。数据集可以包含
+不同种类的信息，并且可以使用多种文件类型，例如 BED、GFF、BAM 和 bigWig。我们将查看来自 H1 胚胎干细胞系的 H3K4me3（一种组蛋白修饰，histone modification）ChIP-seq \index{ChIP-seq} \index{histone modification}信号和 DNAse-seq 信号。H3K4me3 通常与启动子相关，而 DNAse-seq 信号高的区域与可及性（accessible）区域相关，这主要意味着调控区域。我们将围绕人类 hg19 版本中 20 号染色体上基因的转录起始位点（TSS）\index{transcription start site (TSS)}汇总这些数据集。我们首先读取基因，并提取 TSS 周围上下游各 500 bp 的区域。然后我们为这些区域创建一个 ChIP-seq 分数矩阵：每一行代表某个特定 TSS 周围的区域，各列是每个碱基的分数。接着我们将绘制 20 号染色体上基因 TSS 附近的平均富集值。
+```{r metaRegionchp6,fig.cap="使用 genomation 绘制的 meta-region 图。"}
 
-# get transcription start sites on chr20
+# 获取 chr20 上的转录起始位点
 library(genomation)
 transcriptFile=system.file("extdata",
                       "refseq.hg19.chr20.bed",
@@ -532,12 +502,12 @@ transcriptFile=system.file("extdata",
 feat=readTranscriptFeatures(transcriptFile,
                             remove.unusual = TRUE,
                             up.flank = 500, down.flank = 500)
-prom=feat$promoters # get promoters from the features
+prom=feat$promoters # 从特征中获取启动子
 
 
-# get for H3K4me3 values around TSSes
-# we use strand.aware=TRUE so - strands will
-# be reversed
+# 获取 TSS 附近的 H3K4me3 值
+# 我们使用 strand.aware=TRUE，这样 - 链
+# 会被反向
 H3K4me3File=system.file("extdata",
                       "H1.ESC.H3K4me3.chr20.bw",
                       package="compGenomRData")
@@ -545,29 +515,27 @@ sm=ScoreMatrix(H3K4me3File,prom,
                type="bigWig",strand.aware = TRUE)
 
 
-# look for the average enrichment
+# 查看平均富集
 plotMeta(sm, profile.names = "H3K4me3", xcoords = c(-500,500),
          ylab="H3K4me3 enrichment",dispersion = "se",
          xlab="bases around TSS")
 
 ```
-The resulting plot is shown in Figure \@ref(fig:metaRegionchp6). The pattern we see is expected, there is a dip just around TSS \index{transcription start site (TSS)}and the signal is more 
-intense downstream of the TSS. 
+所得图形如图 \@ref(fig:metaRegionchp6) 所示。我们看到的模式符合预期：在 TSS 刚好所在的位置有一个凹陷 \index{transcription start site (TSS)}，而信号在 TSS 的下游更强。
 
-We can also plot a heatmap where each row is a
-region around the TSS and color coded by enrichment. This can show us not only the
-general pattern, as in the meta-region 
-plot, but also how many of the regions produce such a pattern. The `heatMatrix()` function shown below achieves that. The resulting heatmap plot is shown in Figure \@ref(fig:heatmatrix1Chp6).
-```{r heatmatrix1Chp6,fig.cap="Heatmap of enrichment of H3K4me2 around the TSS."}
+我们还可以绘制热图，其中每一行代表
+TSS 周围的一个区域，并按富集程度进行颜色编码。这样不仅能像 meta-region
+图那样展示总体模式，还能显示有多少区域产生了这种模式。下面所示的 `heatMatrix()` 函数即可实现这一点。所得热图如图 \@ref(fig:heatmatrix1Chp6) 所示。
+```{r heatmatrix1Chp6,fig.cap="TSS 附近 H3K4me2 富集的热图。"}
 heatMatrix(sm,order=TRUE,xcoords = c(-500,500),
            xlab="bases around TSS")
 ```
 
-Here we saw that about half of the regions do not have any signal. In addition it seems the multi-modal profile we have observed earlier is more complicated. Certain regions seem to have signal on both sides of the TSS, \index{transcription start site (TSS)}whereas others have signal mostly on the downstream side.
+在这里我们看到，大约一半的区域没有任何信号。此外，我们之前观察到的多峰图谱似乎更为复杂。某些区域似乎在 TSS 两侧都有信号，\index{transcription start site (TSS)}而另一些区域的信号主要位于下游一侧。
 
-Normally, there would be more than one experiment or we can integrate datasets from
-public repositories. In this case, we can see how different signals look in the regions we are interested in. Now, we will also use DNAse-seq data and create a list of matrices with our datasets and plot the average profile of the signals from both datasets. The resulting meta-region plot is shown in Figure \@ref(fig:heatmatrixlistchp6).
-```{r heatmatrixlistchp6,fig.cap= "Average profiles of DNAse and H3K4me3 ChIP-seq.",out.width='50%'}
+通常情况下，实验不会只有一个，或者我们可以整合来自
+公共数据库的数据集。这样一来，我们就能看到不同信号在我们感兴趣的区域中呈现什么样子。现在，我们还将使用 DNAse-seq 数据，把我们的数据集组合成一个矩阵列表，并绘制来自两个数据集信号的平均图谱。所得 meta-region 图如图 \@ref(fig:heatmatrixlistchp6) 所示。
+```{r heatmatrixlistchp6,fig.cap= "DNAse 与 H3K4me3 ChIP-seq 的平均图谱。",out.width='50%'}
 
 DNAseFile=system.file("extdata",
                       "H1.ESC.dnase.chr20.bw",
@@ -580,11 +548,10 @@ plotMeta(sml)
 
 ```
 
- We should now look at the heatmaps side by side and we should also cluster the rows
-based on their similarity. We will be using `multiHeatMatrix` since we have multiple `ScoreMatrix` objects in the list. In this case, we will also use the `winsorize` argument to limit extreme values, 
-every score above 95th percentile will be equalized the value of the 95th percentile. In addition, `heatMatrix` and `multiHeatMatrix` can cluster the rows.
-Below, we will be using k-means clustering with 3 clusters.
-```{r,multiHeatMatrix,fig.cap= "Heatmaps of H3K4me3 and DNAse data.",out.width='40%'}
+ 我们现在应该并排查看这些热图，还应基于相似性对行进行聚类。由于列表中有多个 `ScoreMatrix` 对象，我们将使用 `multiHeatMatrix`。在本例中，我们还会使用 `winsorize` 参数来限制极端值，
+所有高于第 95 百分位的分数都会被调整为第 95 百分位的值。此外，`heatMatrix` 和 `multiHeatMatrix` 可以对行进行聚类。
+下面我们将使用包含 3 个簇的 k-means 聚类。
+```{r,multiHeatMatrix,fig.cap= "H3K4me3 与 DNAse 数据的热图。",out.width='40%'}
 set.seed(1029)
 multiHeatMatrix(sml,order=TRUE,xcoords = c(-500,500),
                 xlab="bases around TSS",winsorize = c(0,95),
@@ -594,40 +561,38 @@ multiHeatMatrix(sml,order=TRUE,xcoords = c(-500,500),
 
 ```
 
-The resulting heatmaps are shown in Figure \@ref(fig:multiHeatMatrix). These plots revealed a different picture than we have observed before. Almost half of the promoters have no signal for DNAse or H3K4me3; these\index{histone modification} regions are probably not active and associated genes are not expressed. For regions with the H3K4me3 signal, there are two major patterns: one pattern where both downstream and upstream of the TSS are enriched, and on the other pattern, mostly downstream of the TSS is enriched.\index{transcription start site (TSS)}
+所得热图如图 \@ref(fig:multiHeatMatrix) 所示。这些图揭示出与我们之前观察到的不同的情况。几乎一半的启动子在 DNAse 或 H3K4me3 上都没有信号；这些\index{histone modification}区域可能没有活性，其相关基因也未表达。对于具有 H3K4me3 信号的区域，存在两种主要模式：一种是 TSS 的下游和上游都富集，另一种则是主要在 TSS 的下游富集。\index{transcription start site (TSS)}
 
-### Making karyograms and circos plots
-Chromosomal karyograms  and circos plots are beneficial for displaying data over the 
-whole genome of chromosomes of interest, although the information that can be 
-displayed over these large regions are usually not very clear and only large trends 
-can be discerned by eye, such as loss of methylation in large regions or genome-wide. 
-Below, we show how to use the `ggbio` package for plotting.
-This package has a slightly different syntax than base graphics. The syntax follows
-"grammar of graphics" logic, and depends on the `ggplot2` package we introduced in Chapter \@ref(Rintro). It is 
-a deconstructed way of thinking about the plot. You add your data and apply mappings
-and transformations in order to achieve the final output. In `ggbio`, things are 
-relatively easy since a high-level function, the `autoplot` function, will recognize \index{R Packages!\texttt{ggbio}}
-most of the datatypes and guess the most appropriate plot type. You can change
-its behavior by applying low-level functions. We first get  the sizes of chromosomes
-and make a karyogram template. The empty karyogram is shown in Figure \@ref(fig:karyo1).
+### 制作核型图与 circos 图 {#making-karyograms-and-circos-plots}
+染色体核型图（karyogram）和 circos 图有利于在整条基因组或感兴趣的染色体上展示数据，尽管能够在
+这些大范围区域上显示的信息通常并不十分清晰，肉眼只能辨别出较大的趋势，
+例如大范围或全基因组范围内的甲基化丢失。
+下面我们展示如何使用 `ggbio` 包绘图。
+这个包的语法与 base graphics 略有不同。其语法遵循
+“图形语法”（grammar of graphics）逻辑，依赖于我们在第 \@ref(Rintro) 章介绍的 `ggplot2` 包。这是
+一种解构式的作图思考方式。你添加数据，然后应用映射
+和变换，以获得最终输出。在 `ggbio` 中事情相对简单，因为一个高级函数——`autoplot` 函数——能够识别 \index{R Packages!\texttt{ggbio}}
+大多数数据类型并猜测最合适的图形类型。你可以通过应用低级函数来改变
+它的行为。我们首先获取染色体的大小
+并制作一个核型图模板。空的核型图如图 \@ref(fig:karyo1) 所示。
 
-```{r,karyo1,fig.cap= "Karyogram example."}
+```{r,karyo1,fig.cap= "核型图示例。"}
 library(ggbio)
 data(ideoCyto, package = "biovizBase")
 p <- autoplot(seqinfo(ideoCyto$hg19), layout = "karyogram")
 p
 ```
 
-Next, we would like to plot CpG islands on this karyogram. We simply do this
-by adding a layer with the `layout_karyogram()` function. The resulting karyogram is shown in Figure \@ref(fig:karyo2).
-```{r,karyo2,fig.cap= "Karyogram of CpG islands over the human genome."}
-# read CpG islands from a generic text file
+接下来，我们想在这个核型图上绘制 CpG 岛。我们只需
+用 `layout_karyogram()` 函数添加一个图层即可。所得核型图如图 \@ref(fig:karyo2) 所示。
+```{r,karyo2,fig.cap= "人类基因组上 CpG 岛的核型图。"}
+# 从通用文本文件读取 CpG 岛
 
 CpGiFile=filePath=system.file("extdata",
                       "CpGi.hg19.table.txt",
                       package="compGenomRData")
-cpgi.gr=genomation::readGeneric(CpGiFile, 
-            chr = 1, start = 2, end = 3,header=TRUE, 
+cpgi.gr=genomation::readGeneric(CpGiFile,
+            chr = 1, start = 2, end = 3,header=TRUE,
           keep.all.metadata =TRUE,remove.unusual=TRUE )
 
 p + layout_karyogram(cpgi.gr)
@@ -635,12 +600,11 @@ p + layout_karyogram(cpgi.gr)
 
 ```
 
-Next, we would like to plot some data over the chromosomes. This could be the ChIP-seq \index{ChIP-seq}
-signal
-or any other signal over the genome; we will use CpG island scores from the data set
-we read earlier. We will plot a point proportional to "obsExp" column in the data set. We use the `ylim` argument to squish the chromosomal rectangles and plot on top of those. The `aes` argument defines how the data is mapped to geometry. In this case,
-the argument indicates that the points will have an x coordinate from CpG island start positions and a y coordinate from the obsExp score of CpG islands. The resulting karyogram is shown in Figure \@ref(fig:karyoCpG).
-```{r,karyoCpG,fig.cap="Karyogram of CpG islands and their observed/expected scores over the human genome."}
+接下来，我们想在染色体上绘制一些数据。这可以是 ChIP-seq \index{ChIP-seq}
+信号
+或基因组上的任何其他信号；我们将使用之前读取的数据集中的 CpG 岛分数。我们将绘制与数据集中 “obsExp” 列成比例的点。我们使用 `ylim` 参数压扁染色体矩形并在其上方作图。`aes` 参数定义数据如何映射到几何对象。在这个例子中，
+该参数表明这些点的 x 坐标来自 CpG 岛的起始位置，y 坐标来自 CpG 岛的 obsExp 分数。所得核型图如图 \@ref(fig:karyoCpG) 所示。
+```{r,karyoCpG,fig.cap="人类基因组上 CpG 岛及其观测/期望分数的核型图。"}
 
 p + layout_karyogram(cpgi.gr, aes(x= start, y = obsExp),
                      geom="point",
@@ -651,103 +615,99 @@ p + layout_karyogram(cpgi.gr, aes(x= start, y = obsExp),
 
 ```
 
-Another way to depict regions or quantitative signals on the chromosomes is circos plots. These are circular plots usually used for showing chromosomal rearrangements, but can also be used for depicting signals. The `ggbio` package can produce all kinds of circos plots. Below, we will show how to use that for our CpG island score example, and the resulting plot is shown in Figure \@ref(fig:circosCpG).
+在染色体上描绘区域或定量信号的另一种方式是 circos 图。这是一类圆形图，通常用于展示染色体重排，但也可用于描绘信号。`ggbio` 包可以生成各种各样的 circos 图。下面我们将以 CpG 岛分数的例子展示其用法，所得图形如图 \@ref(fig:circosCpG) 所示。
 
-```{r,"circosCpG",fig.cap="Circos plot for CpG island scores."}
+```{r,"circosCpG",fig.cap="CpG 岛分数的 circos 图。"}
 
-# set the chromsome in a circle
-# color set to white to look transparent 
+# 把染色体设置在圆圈上
+# 颜色设为白色以呈现透明效果
 p <- ggplot() + layout_circle(ideoCyto$hg19, geom = "ideo", fill = "white",
                               colour="white",cytoband = TRUE,
                               radius = 39, trackWidth = 2)
-# plot the scores as points   
+# 把分数绘制为点
 p <- p + layout_circle(cpgi.gr, geom = "point", grid=TRUE,
                            size = 0.01, aes(y = obsExp),color="red",
                        radius = 42, trackWidth = 10)
-# set the chromosome names
-p <- p + layout_circle(as(seqinfo(ideoCyto$hg19),"GRanges"), 
-                       geom = "text", aes(label = seqnames), 
+# 设置染色体名称
+p <- p + layout_circle(as(seqinfo(ideoCyto$hg19),"GRanges"),
+                       geom = "text", aes(label = seqnames),
                       vjust = 0, radius = 55, trackWidth = 7,
-                      size=3) 
+                      size=3)
 
-# display the plot
+# 显示图形
 p
 ```
 
 
 
-## Exercises
-The data for the exercises is within the `compGenomRData` package. 
+## 练习题 {#exercises-4}
+练习所需的数据包含在 `compGenomRData` 包中。
 
-Run the following to see the data files. 
+运行以下命令查看数据文件。
 ```
 dir(system.file("extdata",
              package="compGenomRData"))
 ```
-You will need some of those files to complete the exercises.
+完成练习需要用到其中的一些文件。
 
-### Operations on genomic intervals with the `GenomicRanges` package
+### 使用 `GenomicRanges` 包操作基因组区间 {#operations-on-genomic-intervals-with-the-genomicranges-package}
 
-1. Create a `GRanges` object using the information in the table below:[Difficulty: **Beginner**]
+1. 使用下表中的信息创建一个 `GRanges` 对象：[难度：**初级**]
 
-| chr  | start | end  |strand | score | 
+| 染色体（chr） | 起点（start） | 终点（end） | 链（strand） | 分数（score） |
 | :--- |:------| :-----| :-----|:-----|
 | chr1 | 10000 | 10300 |  +    | 10 |
 | chr1 | 11100 | 11500 |  -    | 20 |
 | chr2 | 20000 | 20030 |  +    | 15 |
 
 
-2. Use the `start()`, `end()`, `strand()`,`seqnames()` and `width()` functions on the `GRanges`
-object you created. Figure out what they are doing. Can you get a subset of the `GRanges` object for intervals that are only on the + strand? If you can do that, try getting intervals that are on chr1. *HINT:* `GRanges` objects can be subset using the `[ ]` operator, similar to data frames, but you may need
-to use `start()`, `end()` and `strand()`,`seqnames()` within the `[]`. [Difficulty: **Beginner/Intermediate**]
+2. 在你创建的 `GRanges` 对象上使用 `start()`、`end()`、`strand()`、`seqnames()` 和 `width()` 函数，弄清楚它们各自的作用。你能获取仅位于 + 链上的区间的 `GRanges` 对象子集吗？如果能做到，再试着获取位于 chr1 上的区间。*提示：*`GRanges` 对象可以像数据框一样使用 `[ ]` 操作符取子集，但你可能需要在 `[]` 中使用 `start()`、`end()`、`strand()`、`seqnames()`。 [难度：**初级/中级**]
 
 
 
-3. Import mouse (mm9 assembly) CpG islands and RefSeq transcripts for chr12 from the UCSC browser as `GRanges` objects using `rtracklayer` functions. HINT: Check chapter content and modify the code there as necessary. If that somehow does not work, go to the UCSC browser and download it as a BED file. The track name for Refseq genes is "RefSeq Genes" and the table name is "refGene". [Difficulty: **Beginner/Intermediate**]
+3. 使用 `rtracklayer` 函数，以 `GRanges` 对象的形式从 UCSC browser 导入小鼠（mm9 版本）chr12 的 CpG 岛和 RefSeq 转录本。提示：查看本章内容并按需修改其中的代码。如果由于某种原因行不通，可以前往 UCSC browser 将其下载为 BED 文件。Refseq 基因的 track 名称为 “RefSeq Genes”，表名称为 “refGene”。 [难度：**初级/中级**]
 
 
-4. Following from the exercise above, get the promoters of Refseq transcripts (-1000bp and +1000 bp of the TSS) and calculate what percentage of them overlap with CpG islands. HINT: You have to get the promoter coordinates and use the `findOverlaps()` or `subsetByOverlaps()` from the `GenomicRanges` package. To get promoters, type `?promoters` on the R console and see how to use  that function to get promoters or calculate their coordinates as shown in the chapter. [Difficulty: **Beginner/Intermediate**]
+4. 接上一题，获取 Refseq 转录本的启动子（TSS 的 -1000 bp 到 +1000 bp 区域），并计算其中有多大比例与 CpG 岛重叠。提示：你需要获取启动子坐标，并使用 `GenomicRanges` 包的 `findOverlaps()` 或 `subsetByOverlaps()`。要获得启动子，可以在 R 控制台输入 `?promoters`，看看如何使用该函数获取启动子，或者按照本章所示的方式计算它们的坐标。 [难度：**初级/中级**]
 
 
-5. Plot the distribution of CpG island lengths for CpG islands that overlap with the 
-promoters. [Difficulty: **Beginner/Intermediate**]
+5. 绘制与启动子重叠的 CpG 岛的长度分布。 [难度：**初级/中级**]
 
 
-6. Get canonical peaks for SP1 (peaks that are in both replicates) on chr21. Peaks for each replicate are located in the `wgEncodeHaibTfbsGm12878Sp1Pcr1xPkRep1.broadPeak.gz` and `wgEncodeHaibTfbsGm12878Sp1Pcr1xPkRep2.broadPeak.gz` files. **HINT**: You need to use `findOverlaps()` or `subsetByOverlaps()` to get the subset of peaks that occur in both replicates (canonical peaks). You can try to read "...broadPeak.gz" files using  the `genomation::readBroadPeak()` function; broadPeak is just an extended BED format. In addition, you can try to use `the coverage()` and `slice()` functions to get more precise canonical peak locations. [Difficulty: **Intermediate/Advanced**]
+6. 获取 chr21 上 SP1 的规范峰（canonical peaks，即两个重复中都出现的峰）。每个重复的峰分别位于 `wgEncodeHaibTfbsGm12878Sp1Pcr1xPkRep1.broadPeak.gz` 和 `wgEncodeHaibTfbsGm12878Sp1Pcr1xPkRep2.broadPeak.gz` 文件中。**提示**：你需要使用 `findOverlaps()` 或 `subsetByOverlaps()` 获取在两个重复中都出现的峰的子集（规范峰）。你可以尝试使用 `genomation::readBroadPeak()` 函数读取 “…broadPeak.gz” 文件；broadPeak 只是扩展的 BED 格式。此外，你还可以尝试使用 `the coverage()` 和 `slice()` 函数来获得更精确的规范峰位置。 [难度：**中级/高级**]
 
 
-### Dealing with mapped high-throughput sequencing reads
+### 处理比对后的高通量测序读段 {#dealing-with-mapped-high-throughput-sequencing-reads-1}
 
-1.  Count the reads overlapping with canonical SP1 peaks using the BAM file for one of the replicates. The following file in the `compGenomRData` package contains the alignments for SP1 ChIP-seq reads: `wgEncodeHaibTfbsGm12878Sp1Pcr1xAlnRep1.chr21.bam`. **HINT**: Use functions from the `GenomicAlignments` package. [Difficulty: **Beginner/Intermediate**]
+1.  使用其中一个重复的 BAM 文件，统计与 SP1 规范峰重叠的读段数量。`compGenomRData` 包中的以下文件包含 SP1 ChIP-seq 读段的比对结果：`wgEncodeHaibTfbsGm12878Sp1Pcr1xAlnRep1.chr21.bam`。**提示**：使用 `GenomicAlignments` 包中的函数。 [难度：**初级/中级**]
 
 
-### Dealing with contiguous scores over the genome
+### 处理基因组上的连续分数 {#dealing-with-contiguous-scores-over-the-genome}
 
-1. Extract the `Views` object for the promoters on chr20 from the `H1.ESC.H3K4me1.chr20.bw` file available at `CompGenomRData` package. Plot the first "View" as a line plot. **HINT**: See the code in the relevant section in the chapter and adapt the code from there. [Difficulty: **Beginner/Intermediate**]
+1. 从 `CompGenomRData` 包提供的 `H1.ESC.H3K4me1.chr20.bw` 文件中提取 chr20 上启动子的 `Views` 对象。把第一个 “View” 绘制为折线图。**提示**：参见本章相关小节中的代码，并据此修改。 [难度：**初级/中级**]
 
-2. Make a histogram of the maximum signal for the Views in the object you extracted above. You can use any of the view summary functions or use `lapply()` and write your own summary function. [Difficulty: **Beginner/Intermediate**]
+2. 为你在上面提取的对象中各个 View 的最大信号绘制直方图。你可以使用任何 view 汇总函数，或者使用 `lapply()` 并编写自己的汇总函数。 [难度：**初级/中级**]
 
-3. Get the genomic positions of maximum signal in each view and make a `GRanges` object. **HINT**: See the `?viewRangeMaxs` help page. Try to make a `GRanges` object out of the returned object. [Difficulty: **Intermediate**]
+3. 获取每个 view 中最大信号所在的基因组位置并创建一个 `GRanges` 对象。**提示**：参见 `?viewRangeMaxs` 帮助页面。尝试把返回的对象转换为一个 `GRanges` 对象。 [难度：**中级**]
 
-### Visualizing and summarizing genomic intervals
+### 基因组区间的可视化与汇总 {#visualizing-and-summarizing-genomic-intervals-1}
 
-1. Extract -500,+500 bp regions around the TSSes on chr21; there are refseq files for the hg19 human genome assembly in the `compGenomRData` package. Use SP1 ChIP-seq data in the `compGenomRData` package, access the file path via the `system.file()` function, the file name is:
-`wgEncodeHaibTfbsGm12878Sp1Pcr1xAlnRep1.chr21.bam`. Create an average profile of read coverage around the TSSes. Following that, visualize the read coverage with a heatmap. **HINT**: All of these are possible using the `genomation` package functions. Check `help(ScoreMatrix)` to see how you can use bam files. As an example here is how you can get the file path to refseq annotation on chr21. [Difficulty: **Intermediate/Advanced**]
+1. 提取 chr21 上 TSS 周围 -500、+500 bp 的区域；`compGenomRData` 包中有 hg19 人类基因组版本的 refseq 文件。使用 `compGenomRData` 包中的 SP1 ChIP-seq 数据，通过 `system.file()` 函数获取文件路径，文件名为：
+`wgEncodeHaibTfbsGm12878Sp1Pcr1xAlnRep1.chr21.bam`。创建 TSS 周围读段覆盖度的平均图谱。随后，用热图将读段覆盖度可视化。**提示**：所有这些都可以用 `genomation` 包的函数实现。查看 `help(ScoreMatrix)` 了解如何使用 bam 文件。作为示例，下面展示如何获取 chr21 上 refseq 注释的文件路径。 [难度：**中级/高级**]
 ```{r example,eval=FALSE}
 transcriptFilechr21=system.file("extdata",
                       "refseq.hg19.chr21.bed",
                       package="compGenomRData")
 ```
 
-2. Extract -500,+500 bp regions around the TSSes on chr20. Use H3K4me3 (`H1.ESC.H3K4me3.chr20.bw`) and H3K27ac (`H1.ESC.H3K27ac.chr20.bw`) ChIP-seq enrichment data in the `compGenomRData` package and create heatmaps and average signal profiles for regions around the TSSes.[Difficulty: **Intermediate/Advanced**]
+2. 提取 chr20 上 TSS 周围 -500、+500 bp 的区域。使用 `compGenomRData` 包中的 H3K4me3（`H1.ESC.H3K4me3.chr20.bw`）和 H3K27ac（`H1.ESC.H3K27ac.chr20.bw`）ChIP-seq 富集数据，为 TSS 周围的区域创建热图和平均信号图谱。[难度：**中级/高级**]
 
 
-3. Download P300 ChIP-seq peaks data from the UCSC browser. The peaks are locations where P300 binds. The P300 binding marks enhancer regions in the genome. (**HINT**:  group: "regulation", track: "Txn Factor ChIP", table:"wgEncodeRegTfbsClusteredV3", you need to filter the rows for "EP300" name.) Check enrichment of H3K4me3, H3K27ac and DNase-seq (`H1.ESC.dnase.chr20.bw`) experiments on chr20 on and arounf the P300 binding-sites, use data from `compGenomRData` package. Make multi-heatmaps and metaplots. What is different from the TSS profiles? [Difficulty: **Advanced**]
+3. 从 UCSC browser 下载 P300 ChIP-seq 峰数据。这些峰是 P300 结合的位置。P300 的结合标记了基因组中的增强子区域。（**提示**： group: “regulation”，track: “Txn Factor ChIP”，table:“wgEncodeRegTfbsClusteredV3”，你需要筛选出名称为 “EP300” 的行。）检查 chr20 上 H3K4me3、H3K27ac 和 DNase-seq（`H1.ESC.dnase.chr20.bw`）实验在 P300 结合位点及其附近的富集情况，使用 `compGenomRData` 包中的数据。制作多重热图和 meta 图。它们与 TSS 图谱有什么不同？ [难度：**高级**]
 
-4. Cluster the rows of multi-heatmaps for the task above. Are there obvious clusters? **HINT**: Check arguments of the `multiHeatMatrix()` function. [Difficulty: **Advanced**]
+4. 对上述任务的多重热图的行进行聚类。是否存在明显的簇？**提示**：查看 `multiHeatMatrix()` 函数的参数。 [难度：**高级**]
 
 
-5. Visualize one of the -500,+500 bp regions around the TSS using `Gviz` functions. You should visualize both H3K4me3 and H3K27ac and the gene models. [Difficulty: **Advanced**]
-
+5. 使用 `Gviz` 函数可视化 TSS 周围 -500、+500 bp 区域中的一个。你需要同时可视化 H3K4me3、H3K27ac 以及基因模型。 [难度：**高级**]
 
 

@@ -1,8 +1,8 @@
-# Predictive Modeling with Supervised Machine Learning {#supervisedLearning} 
+# 使用有监督机器学习进行预测建模 {#supervisedLearning}
 
 ```{r setupSML, include=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       cache     = TRUE,
                       out.width = "55%",
@@ -10,160 +10,157 @@ knitr::opts_chunk$set(echo      = TRUE,
                       fig.align = 'center')
 ```
 
-In this chapter we will introduce supervised machine learning applications for predictive modeling. In genomics, we are often faced with biological questions to answer using lots of data. Some of those questions can easily fit in the domain of machine learning, where algorithms will learn a mathematical model of the input data in order to make decisions about similar data, previously unseen by the model. Often we are trying to predict a medical or biological variable of interest using molecular signatures obtained via genomics methods. To give you a better idea, we listed some of the machine learning applications in genomics:
+在本章中，我们将介绍有监督机器学习（supervised machine learning）在预测建模（predictive modeling）中的应用。在基因组学中，我们经常需要利用大量数据来回答生物学问题。其中一些问题可以很自然地归入机器学习的范畴：算法会从输入数据中学习一个数学模型，以便对模型此前未曾见过的类似数据做出决策。很多时候，我们试图利用通过基因组学方法获得的分子特征来预测感兴趣的医学或生物学变量。为了让你有更直观的认识，我们列出了机器学习在基因组学中的一些应用：
 
-- Predicting gene expression from epigenetic modifications [@pmid22950368].
-- Predicting gene locations [@pmid12364589].
-- Predicting enhancer or other regulatory regions [@pmid22328731].
-- Predicting drug response based on genomics [@pmid21428770].
-- Predicting healthy/disease status or disease subtypes based on genomics [@pmid25750696].
-- Predicting the effect of SNPs on gene regulation [@pmid26301843].
-- Calling SNPs [@pmid30247488].
+- 根据表观遗传修饰预测基因表达 [@pmid22950368]。
+- 预测基因位置 [@pmid12364589]。
+- 预测增强子或其他调控区域 [@pmid22328731]。
+- 基于基因组学数据预测药物反应 [@pmid21428770]。
+- 基于基因组学数据预测健康/患病状态或疾病亚型 [@pmid25750696]。
+- 预测 SNP 对基因调控的影响 [@pmid26301843]。
+- SNP 检测（calling SNPs） [@pmid30247488]。
 
-Apart from prediction of an outcome, machine learning can be used to understand which predictor variables are the most important for prediction performance. This often gives insights into the biology as well. Many machine learning algorithms have either built-in variable importance assessment or can be wrapped around a model-agnostic variable importance method. For example, we may want to find which epigenetic modifications are most important for gene expression prediction. Although decades of molecular biology gives a pretty good idea for this, we could arrive at similar conclusions by building a machine learning model to predict gene expression using histone modifications H3K27ac, H3K27me, H3K4me1, H3K4me3, and DNA methylation. \index{histone modification} \index{DNA methylation} We can then check which of these are most important for gene expression prediction using variable importance metrics. 
+除了预测结果之外，机器学习还可以用来了解哪些预测变量对预测性能最为重要。这通常也能带来对生物学的深入认识。许多机器学习算法要么内置了变量重要性（variable importance）评估，要么可以套用与模型无关（model-agnostic）的变量重要性方法。例如，我们可能想知道哪些表观遗传修饰对基因表达预测最重要。尽管数十年的分子生物学研究对此已有相当清晰的认识，我们同样可以通过构建机器学习模型、利用组蛋白修饰 H3K27ac、H3K27me、H3K4me1、H3K4me3 以及 DNA 甲基化（DNA methylation）来预测基因表达，从而得出类似的结论。 \index{histone modification} \index{DNA methylation} 然后我们可以用变量重要性度量来检验其中哪些修饰对基因表达预测最重要。
 
-In this chapter, we will show how to use supervised machine learning models to solve problems in genomics. We will go over general steps in machine learning applications. In addition, we will introduce how to use some of the most popular supervised machine learning models in practice. 
-
-
-## How are machine learning models fit?
-We already have quite an insight on how machine learning models are fit. We have previously seen clustering methods, which are unsupervised machine learning models, and we have seen linear regression which is a simple machine learning model if we disregard its objectives for statistical inference.
-
-Machine learning models are optimization methods at their core. They all depend on defining a "cost" or "loss" function to minimize\index{loss function}\index{cost function}. For example, in linear regression the difference between the predicted and the original values are being minimized. When we have a data set with the correct answer such as original values or class labels, this is called supervised learning. We use the structure in the data to predict a value, and optimization methods help us use the right structure or patterns in the data. The supervised machine learning methods use predictor variables such as gene expression values or other genomic scores to build a mathematical function, or a mapping method if you will. This function maps a predictor variable vector or matrix from a given sample to the response variable: labels/classes or numeric values. The response variable is also called the "dependent variable". Then, the predictions are simply output of mathematical functions, $f(X)$. These functions take predictor variables, $X$, as input. The variables in $X$ are also \index{independent variables} called "independent variables", "explanatory variables" or "features". \index{explanatory variables}The functions also have internal parameters that help map $X$ to the predicted values. The optimization works on the parameters of $f(X)$ and tries to minimize the difference between the function output and original response variables ($Y$): $\sum(Y-f(X))^2$. Now, this is just a simplification of the actual "cost" or "loss" function. Especially in classification problems, cost functions can take different forms, but the idea is the same. You have a mathematical expression you can minimize by searching for the optimal parameter values. The core ingredients of a machine learning algorithm are the same and they are listed as follows:
-
-1) Define a prediction function or method $f(X)$.
-2) Devise a function (called the loss or cost function) to optimize the difference between your predictions and observed values, such as $\sum (Y-f(X))^2$.
-3) Apply mathematical optimization methods to find the best parameter values for $f(X)$ in relation to the cost/loss function.\index{optimization}
-
-Similarly, clustering and dimension reduction techniques can use optimization methods, but they do so without having a correct answer to predict or train with. In this case, they find patterns or structure in the data without trying to estimate a correct answer. These patterns are groupings of samples or variables, such as common gene expression patterns, that can be obtained from dimension reduction techniques such as PCA. In general, dimension reduction algorithms can be thought of as optimization procedures that are trying to minimize $X-WH$. Here, $X$ is our original data set and $WH$ is the product of potentially two lower dimension matrices, $W$ and $H$. In this case, the optimization procedure hopefully gives us the lower-dimensional space so that we can represent our data without losing too much information.
+在本章中，我们将展示如何使用有监督机器学习模型来解决基因组学中的问题。我们将介绍机器学习应用中的一般步骤。此外，我们还将介绍如何在实践中使用一些最流行的有监督机器学习模型。
 
 
-### Machine learning vs. statistics 
-Machine learning and statistics are related and sometimes overlapping fields. Statistical inference is the main purpose of statistics. The aim of inference is to find statistical properties of the underlying data and to estimate the uncertainty about those properties. However, while doing so, the field of statistics developed dimension reduction and regression techniques that are the cornerstone of machine learning applications.
+## 机器学习模型是如何拟合的？ {#how-are-machine-learning-models-fit}
+对于机器学习模型如何拟合，我们其实已经有相当多的了解。前面我们已经见过聚类方法，它们是无监督机器学习模型；也见过线性回归，如果不考虑它在统计推断方面的目标，它就是一个简单的机器学习模型。
 
-Both machine learning and statistics share the same overarching goal, which is learning from the data. 
-The difference between the two is that machine learning emphasizes optimization and performance over statistical inference. Statistics is also concerned about performance but would like to calculate the uncertainty associated with parameters of the model. It will try to model the population statistics from the sample data points to assess that uncertainty. Having said that, many machine learning algorithms, including a couple we will introduce below, are developed by scientists who will define themselves as statisticians, and work at statistics departments of universities. 
+机器学习模型的核心是优化方法。它们都依赖于定义一个需要最小化的"代价（cost）"或"损失（loss）"函数\index{loss function}\index{cost function}。例如，在线性回归中，被最小化的是预测值与原始值之间的差异。当我们拥有的数据集带有正确答案（例如原始值或类别标签）时，这被称为有监督学习。我们利用数据中的结构来预测一个值，而优化方法则帮助我们利用数据中正确的结构或模式。有监督机器学习方法使用预测变量（如基因表达值或其他基因组评分）来构建一个数学函数，或者可以说是一种映射方法。该函数将给定样本的预测变量向量或矩阵映射到响应变量（response variable）：标签/类别或数值。响应变量也被称为"因变量（dependent variable）"。于是，预测就是数学函数的输出，$f(X)$。这些函数以预测变量 $X$ 作为输入。$X$ 中的变量也 \index{independent variables} 被称为"自变量（independent variables）"、"解释变量（explanatory variables）"或"特征（feature）"。 \index{explanatory variables}这些函数还有内部参数，帮助把 $X$ 映射到预测值。优化作用于 $f(X)$ 的参数，并试图最小化函数输出与原始响应变量（$Y$）之间的差异：$\sum(Y-f(X))^2$。当然，这只是对实际的"代价"或"损失"函数的简化。特别是在分类问题中，代价函数可以有不同的形式，但思想是一样的：你有一个数学表达式，可以通过搜索最优参数值来将其最小化。机器学习算法的核心要素是相同的，列举如下：
+
+1) 定义一个预测函数或方法 $f(X)$。
+2) 设计一个函数（称为损失函数或代价函数）来衡量预测值与观测值之间的差异以便优化，例如 $\sum (Y-f(X))^2$。
+3) 应用数学优化方法，针对代价/损失函数为 $f(X)$ 找到最佳参数值。\index{optimization}
+
+类似地，聚类和降维技术也可以使用优化方法，但它们没有可供预测或训练用的正确答案。在这种情况下，它们在不试图估计正确答案的情况下发现数据中的模式或结构。这些模式是样本或变量的分组，例如可以从 PCA 等降维技术中获得的共同基因表达模式。一般而言，降维算法可以看作是试图最小化 $X-WH$ 的优化过程。这里，$X$ 是我们的原始数据集，$WH$ 是两个可能的低维矩阵 $W$ 和 $H$ 的乘积。在这种情况下，优化过程有望为我们提供低维空间，使我们能够在不损失太多信息的情况下表示数据。
 
 
-## Steps in supervised machine learning
-There are many methods to use for supervised learning problems. However, there are similar steps that you will need to follow whatever machine learning method you choose to train. These steps are briefly described below and we will get back to these in detail later in the chapter:
+### 机器学习与统计学 {#machine-learning-vs-statistics}
+机器学习和统计学是相关的，有时甚至是重叠的领域。统计推断是统计学的主要目的。推断的目标是找到底层数据的统计性质，并估计关于这些性质的不确定性。然而，在这一过程中，统计学也发展出了降维和回归技术，它们是机器学习应用的基石。
 
-- Pre-processing data: We might have to use normalization and data transformation procedures.
-- Training and test data split: Decide which strategy you want to use for evaluation purposes. You need to use a test set to evaluate your model later on. 
-- Training the model: This is where your choice of supervised learning algorithm becomes relevant. "Training" generally means your data set is used in optimization of the loss function to find parameters for $f(x)$. 
-- Estimating performance of the model: This is about which metrics to use to evaluate performance and how to calculate those metrics.
-- Model tuning and selection: We try different parameters and select the best model.
+机器学习和统计学共享同一个总体目标，即从数据中学习。
+两者的区别在于，机器学习强调优化和性能，而不是统计推断。统计学同样关心性能，但它还希望计算与模型参数相关联的不确定性。它会尝试从样本数据点对总体统计量建模，以评估这种不确定性。话虽如此，许多机器学习算法——包括我们将在下面介绍的其中两种——都是由自认为是统计学家、并在大学统计系工作的科学家开发的。
 
-Many of these steps are identical for different supervised learning methods. Therefore, we will use the [`caret`](http://topepo.github.io/caret/index.html) package to\index{R Packages!\texttt{caret}} perform these steps, which streamlines the steps and provides a similar interface for different supervised learning methods. There are other similar packages, such as [`mlr`](https://mlr.mlr-org.com/), \index{R Packages!\texttt{mlr}}that can provide similar functionality. For now, we will focus on classification models, which is a subset of supervised learning models. In these types of models, we try to predict a categorical response variable, such as if a patient has the disease or not, or what type of disease the patient has based on predictor variables. 
 
-## Use case: Disease subtype from genomics data
-We will start our illustration of machine learning using a real dataset from tumor biopsies. We will use the gene expression data of glioblastoma tumor samples from The Cancer Genome Atlas\index{The Cancer Genome Atlas (TCGA)} project. We will try to predict the subtype of this disease using molecular markers. \index{CpG island}This subtype is characterized by large-scale epigenetic alterations called the "CpG island methylator phenotype" or "CIMP" [@pmid20399149]; half of the patients in our data set have this subtype and the rest do not, and we will try to predict which ones have the CIMP subtype. There are two data objects we need for this exercise, one for gene expression values per tumor sample and the other one is subtype annotation per patient. In the expression data set, every row is a patient and every column is a gene expression value\index{gene expression}. There are 184 tumor samples. This data set might be a bit small for real-world applications, however it is very relevant for the genomics focus of this book and the small datasets take less time to train, which is useful for reproducibility  purposes. We will read these data sets from the **compGenomRData** package now with the `readRDS()` function.
+## 有监督机器学习的步骤 {#steps-in-supervised-machine-learning}
+有监督学习问题有许多可选的方法。然而，无论你选择训练哪种机器学习方法，都需要遵循一些类似的步骤。这些步骤简要描述如下，我们将在本章后面详细讨论：
+
+- 数据预处理：我们可能需要使用归一化和数据变换（data transformation）方法。
+- 训练与测试数据划分：决定使用哪种策略进行评估。你需要使用测试集（test set）在之后评估你的模型。
+- 训练模型：这一步关系到你对有监督学习算法的选择。"训练"通常意味着使用你的数据集来优化损失函数，从而找到 $f(x)$ 的参数。
+- 估计模型性能：这涉及使用哪些度量指标来评估性能，以及如何计算这些指标。
+- 模型调参（tuning）与选择：我们尝试不同的参数，并选出最好的模型。
+
+其中许多步骤对于不同的有监督学习方法都是相同的。因此，我们将使用 [`caret`](http://topepo.github.io/caret/index.html) 包来\index{R Packages!\texttt{caret}}执行这些步骤，它将这些步骤流水线化，并为不同的有监督学习方法提供类似的接口。还有其他类似的包，例如 [`mlr`](https://mlr.mlr-org.com/)，\index{R Packages!\texttt{mlr}}也能提供类似的功能。目前，我们将专注于分类模型，它是有监督学习模型的一个子类。在这类模型中，我们试图基于预测变量预测一个分类型的响应变量，例如患者是否患病，或者患者所患疾病的类型。
+
+## 应用案例：从基因组数据预测疾病亚型 {#use-case-disease-subtype-from-genomics-data}
+我们将使用来自肿瘤活检的真实数据集来开始机器学习的演示。我们将使用癌症基因组图谱（The Cancer Genome Atlas，TCGA）\index{The Cancer Genome Atlas (TCGA)}计划中胶质母细胞瘤肿瘤样本的基因表达数据。我们将尝试使用分子标记来预测这种疾病的亚型。 \index{CpG island}该亚型的特征是被称为"CpG 岛甲基化表型（CpG island methylator phenotype）"或"CIMP"的大规模表观遗传改变 [@pmid20399149]；我们数据集中一半的患者具有该亚型，其余没有，我们将尝试预测哪些患者属于 CIMP 亚型。这个练习需要两个数据对象：一个是每个肿瘤样本的基因表达值，另一个是每位患者的亚型注释。在表达数据集中，每一行是一个患者，每一列是一个基因表达值\index{gene expression}。共有 184 个肿瘤样本。对于实际应用来说，这个数据集可能有点小，但它与本书的基因组学主题非常相关，而且小数据集训练起来耗时更少，这有利于结果的可重复性。我们现在将使用 `readRDS()` 函数从 **compGenomRData** 包中读取这些数据集。
 ```{r,readMLdata}
-# get file paths
+# 获取文件路径
 fileLGGexp=system.file("extdata",
                       "LGGrnaseq.rds",
                       package="compGenomRData")
 fileLGGann=system.file("extdata",
                       "patient2LGGsubtypes.rds",
                       package="compGenomRData")
-# gene expression values
+# 基因表达值
 gexp=readRDS(fileLGGexp)
 head(gexp[,1:5])
 dim(gexp)
 
-# patient annotation
+# 患者注释
 patient=readRDS(fileLGGann)
 head(patient)
 dim(patient)
 ```
 
-## Data preprocessing
-We will have to preprocess the data before we start training. This might include exploratory data analysis to see how variables and samples relate to each other. For example, we might want to check the correlation between predictor variables and keep only one variable from that group. In addition, some training algorithms might be sensitive to data scales or outliers\index{outliers}. We should deal with those issues in this step. In some cases, the data might have missing values. We can choose to remove the samples that have missing values or try to impute them. Many machine learning algorithms will not be able to deal with missing values. 
+## 数据预处理 {#data-preprocessing}
+在开始训练之前，我们必须对数据进行预处理。这可能包括探索性数据分析，以了解变量和样本之间的关系。例如，我们可能想检查预测变量之间的相关性，并从该组变量中只保留一个。此外，某些训练算法可能对数据的尺度或离群点（outlier）\index{outliers}敏感。我们应该在这一步处理这些问题。在某些情况下，数据可能存在缺失值（missing value）。我们可以选择删除有缺失值的样本，或者尝试对它们进行插补（imputation）。许多机器学习算法将无法处理缺失值。
 
-We will show how to do this in practice using the `caret::preProcess()` function and base R functions. Please note that there are more preprocessing options available than we will show here. There are more possibilities in `caret::preProcess()`function and base R functions, we are just going to cover a few basics in this section.
+我们将使用 `caret::preProcess()` 函数和 R 基础函数来演示如何在实践中做到这一点。请注意，可用的预处理选项比我们这里展示的要多。`caret::preProcess()` 函数和 R 基础函数中还有更多可用的操作，我们在本节只介绍一些基础知识。
 
-### Data transformation
-The first thing we will do is data normalization and transformation. We have to take care of data scale issues that might come from how the experiments are performed and the potential problems that might occur during data collection. Ideally, each tumor sample has a similar distribution of gene expression values. Systematic differences between tumor samples must be corrected. We check if there are such differences using box plots.
-We will only plot the first 50 tumor samples so that the figure is not too
-squished. The resulting boxplot is shown in Figure \@ref(fig:boxML).
-```{r boxML,out.width='60%',fig.width=5,fig.cap="Boxplots for gene expression values."}
+### 数据变换 {#data-transformation}
+我们要做的第一件事是数据归一化和变换。我们必须处理可能由实验执行方式以及数据收集过程中出现的潜在问题所导致的数据尺度问题。理想情况下，每个肿瘤样本的基因表达值都应具有相似的分布。肿瘤样本之间的系统性差异必须得到校正。我们使用箱线图来检查是否存在这样的差异。
+我们只绘制前 50 个肿瘤样本，以免图形过于拥挤。
+得到的箱线图如图 \@ref(fig:boxML) 所示。
+```{r boxML,out.width='60%',fig.width=5,fig.cap="基因表达值的箱线图。"}
 boxplot(gexp[,1:50],outline=FALSE,col="cornflowerblue")
 
 ```
-It seems there was some normalization done on this data. Gene expression values per sample seem to have the same scale. However, it looks like they have long-tailed distributions, so a log transformation may fix that. These long-tailed distributions have outliers \index{outliers}and this might adversely affect the models. Below, we show the effect of log transformation on the gene expression profile of a patient. We add a pseudo count of 1 to avoid `log(0)`.
-The resulting histograms are shown in Figure \@ref(fig:logTransform).
-```{r  logTransform,out.width='60%',fig.width=8,fig.cap="Gene expression distribution for the 5th patient (left). Log transformed gene expression distribution for the same patient (right)."}
+看起来这些数据已经做过某种归一化。每个样本的基因表达值似乎具有相同的尺度。然而，它们看起来呈长尾分布，因此对数变换可能可以解决这个问题。这些长尾分布存在离群点 \index{outliers}，这可能会对模型产生不利影响。下面，我们展示对数变换对一位患者基因表达分布的影响。我们加了一个值为 1 的伪计数（pseudo-count）以避免 `log(0)`。
+得到的直方图如图 \@ref(fig:logTransform) 所示。
+```{r  logTransform,out.width='60%',fig.width=8,fig.cap="第 5 位患者的基因表达分布（左）。同一位患者对数变换后的基因表达分布（右）。"}
 par(mfrow=c(1,2))
 hist(gexp[,5],xlab="gene expression",main="",border="blue4",
      col="cornflowerblue")
 hist(log10(gexp+1)[,5], xlab="gene expression log scale",main="",
      border="blue4",col="cornflowerblue")
 ```
-Since taking a log seems to work to tame the extreme values, we do that below and also add $1$ pseudo-count to be able to deal with $0$ values:
+既然取对数似乎能驯服这些极端值，我们在下面就这样做，并加上 $1$ 个伪计数以便处理 $0$ 值：
 ```{r takeLog}
 gexp=log10(gexp+1)
 
 ```
-Another thing we can do in combination with this is to winsorize the data, which caps extreme values to the 1st and 99th percentiles or to other user-defined percentiles. But before we go forward, we should transpose our data. In this case, the predictor variables are gene expression values and they should be on the column side. It was OK to leave them on the row side, to check systematic errors with box plots, but machine learning algorithms require that predictor variables are on the column side.
+可以与之结合的另一件事是对数据进行缩尾处理（winsorize），即将极端值截断到第 1 和第 99 百分位数，或用户指定的其他百分位数。但在继续之前，我们应该转置数据。在本例中，预测变量是基因表达值，它们应该位于列的一侧。把它们留在行的一侧对于用箱线图检查系统性误差来说没有问题，但机器学习算法要求预测变量位于列的一侧。
 ```{r transposeML}
-# transpose the data set
+# 转置数据集
 tgexp <- t(gexp)
 
 ```
-
-### Filtering data and scaling
-We can filter predictor variables which have low variation. They are not likely to have any predictive importance since there is not much variation and they will just slow our algorithms. The more variables, the slower the algorithms will be generally. The `caret::preProcess()` function can help filter the predictor variables with near zero variance. 
+### 数据过滤与缩放 {#filtering-data-and-scaling}
+我们可以过滤变异较低的预测变量。由于变异不大，它们不太可能有任何预测价值，只会拖慢我们的算法。一般而言，变量越多，算法就越慢。`caret::preProcess()` 函数可以帮助过滤近似零方差的预测变量。
 ```{r nzv,eval=FALSE}
 library(caret)
-# remove near zero variation for the columns where at least
-# 85% of the values are the same
-# this function creates the filter but doesn't apply it yet
+# 对至少有 85% 的取值相同的列移除近似零方差变量
+# 该函数创建过滤器但尚未应用它
 nzv=preProcess(tgexp,method="nzv",uniqueCut = 15)
 
-# apply the filter using "predict" function
-# return the filtered dataset and assign it to nzv_tgexp
-# variable
+# 使用 "predict" 函数应用该过滤器
+# 返回过滤后的数据集并将其赋值给
+# nzv_tgexp 变量
 nzv_tgexp=predict(nzv,tgexp)
 ```
-In addition, we can also choose arbitrary cutoffs for variability. For example, we can choose to take the top 1000 variable predictors.
+此外，我们也可以为变异度自行选择 cutoff。例如，我们可以选择取变异度最高的 1000 个预测变量。
 ```{r, mostVar}
 SDs=apply(tgexp,2,sd )
 topPreds=order(SDs,decreasing = TRUE)[1:1000]
 tgexp=tgexp[,topPreds]
 ```
 
-We can also center the data, which as we have seen in Chapter 4, is subtracting the mean. Following this, the predictor variables will have zero means. In addition, we can scale the data. When we scale, each value of the predictor
-variable is divided by its standard deviation. Therefore predictor variables will have the same standard deviation. These manipulations are generally used to improve the numerical stability of some calculations. In distance-based metrics, it could be beneficial to at least center the data. We will now center the data using the `preProcess()` function. This is more practical than the `scale()` function because when we get a new data point, we can use the `predict()` function and `processCenter` object to process it just like we did for the training samples.
+我们还可以对数据进行中心化（centering），正如我们在第 4 章中看到的，就是减去均值。之后，预测变量的均值将为零。此外，我们还可以对数据进行缩放（scaling）。当我们进行缩放时，预测变量的每个值都会除以其标准差。因此预测变量将具有相同的标准差。这些操作通常用于提高某些计算的数值稳定性。在基于距离的度量中，至少对数据进行中心化可能是有益的。我们现在将使用 `preProcess()` 函数对数据进行中心化。这比 `scale()` 函数更实用，因为当我们得到一个新数据点时，可以使用 `predict()` 函数和 processCenter 对象像处理训练样本那样处理它。
 ```{r, preCenter}
 library(caret)
 processCenter=preProcess(tgexp, method = c("center"))
 tgexp=predict(processCenter,tgexp)
 ```
 
-We will next filter the predictor variables that are highly correlated. You may choose not to do this as some methods can handle correlation between predictor variables.\index{collinearity} However, the fewer predictor variables we have, the faster the model fitting can be done.
+接下来，我们将过滤高度相关的预测变量。你可以选择不这样做，因为有些方法可以处理预测变量之间的相关性。\index{collinearity}然而，预测变量越少，模型拟合就能越快完成。
 
 ```{r filterCorr}
-# create a filter for removing highly correlated variables
-# if two variables are highly correlated only one of them
-# is removed
+# 创建一个用于移除高度相关变量的过滤器
+# 如果两个变量高度相关，则只移除其中
+# 一个
 corrFilt=preProcess(tgexp, method = "corr",cutoff = 0.9)
 tgexp=predict(corrFilt,tgexp)
 ```
 
-### Dealing with missing values
-In real-life situations, there will be missing values in our data. In genomics, we might not have values for certain genes or genomic locations due to technical problems during experiments. We have to be able to deal with these missing values\index{missing values}. For demonstration purposes, we will now introduce NA values in our data, the "NA" value is normally used to encode missing values in R. We then show how to check and deal with those. One way is to impute them; here, we again use a machine learning algorithm to guess the missing values. Another option is to discard the samples with missing values or discard the predictor variables with missing values. First, we replace one of the values as NA and check if it is there.
+### 处理缺失值 {#dealing-with-missing-values}
+在现实生活中，我们的数据会有缺失值。在基因组学中，由于实验中的技术问题，某些基因或基因组位点可能没有值。我们必须能够处理这些缺失值\index{missing values}。为了演示，我们现在将在数据中引入 NA 值，在 R 中通常用 "NA" 值来编码缺失值。然后我们展示如何检查和处理它们。一种方法是对它们进行插补；这里，我们再次使用机器学习算法来猜测缺失值。另一种选择是丢弃有缺失值的样本或丢弃有缺失值的预测变量。首先，我们将其中一个值替换为 NA，并检查它是否在那里。
 ```{r,checkNA}
 missing_tgexp=tgexp
 missing_tgexp[1,1]=NA
-anyNA(missing_tgexp) # check if there are NA values
+anyNA(missing_tgexp) # 检查是否存在 NA 值
 ```
 
-Next, we will try to remove that gene from the set. Removing genes or samples both have downsides. You might be removing a predictor variable that could be important for the prediction. Removing samples with missing values will decrease the number of samples in the training set. The code below checks which values are NA in the matrix, then runs a column sum and keeps everything where the column sum is equal to 0. The column sums where there are NA values will be higher than 0 depending on how many NA values there are in a column.
+接下来，我们将尝试从数据集中移除该基因。移除基因或样本都有缺点。你可能移除了一个对预测很重要的预测变量。移除有缺失值的样本会减少训练集中的样本数量。下面的代码检查矩阵中哪些值是 NA，然后计算列和，并保留列和等于 0 的所有列。含有 NA 值的列的列和将大于 0，具体取决于该列中有多少个 NA 值。
 ```{r,removeNA, eval=FALSE}
 
 gexpnoNA=missing_tgexp[ , colSums(is.na(missing_tgexp)) == 0]
 ```
 
-We will next try to impute the missing value(s). Imputation can be as simple as assigning missing values to the mean or median value of the variable, or assigning the mean/median of values from nearest neighbors of the sample having the missing value. We will show both using the `caret::preProcess()` function. First, let us run the median imputation. 
+接下来我们尝试对缺失值进行插补。插补可以很简单，比如把缺失值赋为该变量的均值或中位数，或者把缺失值赋为具有该缺失值的样本的最近邻取值的均值/中位数。我们将用 `caret::preProcess()` 函数演示这两种方法。首先，让我们运行中位数插补。
 ```{r, imputeDataML,eval=TRUE}
 library(caret)
 mImpute=preProcess(missing_tgexp,method="medianImpute")
@@ -172,214 +169,208 @@ imputedGexp=predict(mImpute,missing_tgexp)
 
 ```
 
-Another imputation\index{imputation} method that is more precise than the median imputation is to impute the missing values based on the nearest neighbors of the samples. In this case, the algorithm finds samples that are most similar to the sample vector with NA values. Next, the algorithm averages the non-missing values from those neighbors and replaces the missing value with that value.
+另一种比中位数插补更精确的插补\index{imputation}方法是基于样本的最近邻对缺失值进行插补。在这种情况下，算法会找到与含有 NA 值的样本向量最相似的样本。接下来，算法对这些邻居的非缺失值求平均，并用该值替换缺失值。
 ```{r knnimpute,eval=FALSE}
 library(RANN)
 knnImpute=preProcess(missing_tgexp,method="knnImpute")
-knnimputedGexp=predict(knnImpute,missing_tgexp) 
+knnimputedGexp=predict(knnImpute,missing_tgexp)
 ```
 
 
-## Splitting the data
-At this point we might choose to split the data into the test and the training partitions. The reason for this is that we need an independent test we did not train on. This will become clearer in the following sections, but without having a separate test set, we cannot assess the performance of our model or tune it properly. 
+## 数据划分 {#splitting-the-data}
+此时我们可能会选择把数据划分为测试集和训练集两部分。原因在于，我们需要一个没有参与训练的独立测试。这在接下来的几节中会变得更加清楚，但如果没有单独的测试集，我们就无法评估模型的性能或对其进行恰当的调参。
 
-### Holdout test dataset
-There are multiple data split strategies. For starters, we will split 30% of the data as the test. This method is the gold standard for testing performance of our model. By doing this, we have a separate data set that the model has never seen. First, we create a single data frame with predictors and response variables.
+### 留出法测试集 {#holdout-test-dataset}
+数据划分策略有多种。作为入门，我们将把 30% 的数据划分为测试集。这种方法是检验模型性能的黄金标准。这样做之后，我们就拥有一个模型从未见过的独立数据集。首先，我们创建一个把预测变量和响应变量合并在一起的单一数据框。
 ```{r mergeLabelTrain}
 tgexp=merge(patient,tgexp,by="row.names")
 
-# push sample ids back to the row names
+# 将样本 id 推回行名
 rownames(tgexp)=tgexp[,1]
 tgexp=tgexp[,-1]
 ```
-Now that the response variable or the class label is merged with our dataset, we can split it into test and training sets with the `caret::createDataPartition()` function. 
+既然响应变量或类别标签已经与我们的数据集合并，我们就可以使用 `caret::createDataPartition()` 函数把它划分为测试集和训练集。
 ```{r datapart}
 
-set.seed(3031) # set the random number seed for reproducibility 
+set.seed(3031) # 设置随机数种子以保证可重复性
 
-# get indices for 70% of the data set
+# 获取数据集 70% 部分的索引
 intrain <- createDataPartition(y = tgexp[,1], p= 0.7)[[1]]
 
-# separate test and training sets
+# 分离测试集与训练集
 training <- tgexp[intrain,]
 testing <- tgexp[-intrain,]
 
 ```
 
-### Cross-validation
-In some cases, we might have too few data points and it might be too costly to set aside a significant portion of the data set as a holdout test set. In these cases a resampling-based technique such as cross-validation may be useful.\index{cross-validation}
+### 交叉验证 {#cross-validation}
+在某些情况下，我们的数据点可能太少，把数据集中相当大的一部分留作留出法测试集的代价可能太高。在这些情况下，基于重抽样的技术（如交叉验证）可能会有用。\index{cross-validation}
 
-Cross-validation works by splitting the data into randomly sampled $k$ subsets, called k-folds. So, for example, in the case of 5-fold cross-validation with 100 data points, we would create 5 folds, each containing 20 data points. We would then build models and estimate errors 5 times. Each time, four of the groups are combined (resulting in 80 data points) and used to train your model. Then the 5th group of 20 points that was not used to construct the model is used to estimate the test error. In the case of 5-fold cross-validation, we would have 5 error estimates that could be averaged to obtain a more robust estimate of the test error.
+交叉验证的工作方式是把数据划分为随机抽样的 $k$ 个子集，称为 k 折（k-folds）。举例来说，对于有 100 个数据点的 5 折交叉验证，我们会创建 5 折，每折包含 20 个数据点。然后我们构建模型并估计误差 5 次。每次将其中四组合并（得到 80 个数据点）并用于训练模型。然后，用未参与模型构建的第 5 组 20 个数据点来估计测试误差。在 5 折交叉验证的情况下，我们会得到 5 个误差估计值，可以对它们取平均，以获得更稳健的测试误差估计。
 
-An extreme case of k-fold cross-validation, is to equalize the $k$ to the number of data points or in our case, the number of tumor samples. This is called leave-one-out cross-validation (LOOCV). This could be better than k-fold cross-validation but it takes too much time to train that many models if the number of data points is large.
+k 折交叉验证的一个极端情形是把 $k$ 设为数据点的数量，也就是我们例子中肿瘤样本的数量。这被称为留一法交叉验证（leave-one-out cross-validation，LOOCV）。它可能比 k 折交叉验证更好，但如果数据点数量很大，训练这么多模型会耗费太多时间。
 
-The `caret` package\index{R Packages!\texttt{caret}} has built-in cross-validation functionality for all the machine learning methods and we will be using that in the later sections.
+`caret` 包\index{R Packages!\texttt{caret}}为所有机器学习方法内置了交叉验证功能，我们将在后面的章节中使用它。
 
-### Bootstrap resampling
-Another method to estimate the prediction error is to use bootstrap resampling. This is a general method we have already introduced in Chapter \@ref(stats). It can be used to estimate variability of any statistical parameter. In this case, that parameter is the test error or test accuracy.\index{bootstrap resampling}
+### bootstrap 重抽样 {#bootstrap-resampling}
+另一种估计预测误差的方法是使用 bootstrap 重抽样。这是我们在第 \@ref(stats) 章中已经介绍过的一种通用方法。它可以用来估计任何统计参数的变异度。在这里，这个参数就是测试误差或测试准确率。\index{bootstrap resampling}
 
-The training set is drawn from the original set with replacement (same size as the original set), then we build a model with this bootstrap resampled set. Next, we take the data points that are not selected for the random sample and predict labels for them. These data points are called the "out-of-the-bag (OOB) sample". We repeat this process many times and record the error for the OOB samples. We can take the average of the OOB errors to estimate the real test error. This is a powerful method that is not only used to estimate test error but incorporated into the training part of some machine learning methods such as random forests. Normally, we should repeat the process hundreds or up to a thousand times to get good estimates. However, the limiting factor would be the time it takes to construct and test that many models. Twenty to 30 repetitions might be enough if the time cost of training is too high. Again, the `caret` \index{R Packages!\texttt{caret}} package provides the bootstrap interface for many machine learning models for sampling before training and estimating the error on OOB samples.
+训练集是从原始集合中有放回地抽取的（与原始集合大小相同），然后我们用这个 bootstrap 重抽样的集合构建模型。接下来，我们取出未被抽入随机样本的数据点，并为它们预测标签。这些数据点被称为"袋外（out-of-the-bag，OOB）样本"。我们多次重复这一过程，并记录 OOB 样本的误差。我们可以取 OOB 误差的平均值来估计真实的测试误差。这是一种强大的方法，不仅用于估计测试误差，还被融入到某些机器学习方法（如随机森林）的训练过程中。通常，我们应该把这一过程重复数百次乃至上千次才能得到较好的估计。然而，限制因素是构建并测试这么多模型所花费的时间。如果训练的时间代价太高，20 到 30 次重复可能就足够了。同样，`caret` \index{R Packages!\texttt{caret}}包为许多机器学习模型提供了 bootstrap 接口，可在训练前进行抽样并在 OOB 样本上估计误差。
 
-## Predicting the subtype with k-nearest neighbors  
-One of the easiest things to wrap our heads around when we are trying to predict a label such as disease subtype is to look for similar samples and assign the labels of those similar samples to our sample.
+## 使用 K 最近邻预测亚型 {#predicting-the-subtype-with-k-nearest-neighbors}
+当我们试图预测疾病亚型这类标签时，最容易理解的方法之一就是寻找相似的样本，并把那些相似样本的标签赋予我们的样本。
 
-Conceptually, k-nearest neighbors (k-NN) is very similar to\index{k-nearest neighbors (k-NN)} clustering algorithms we have seen earlier. If we have a measure of distance between the samples, we can find the nearest $k$ samples to our new sample and use a voting method to decide on the label of our new sample. 
+从概念上讲，K 最近邻（k-nearest neighbors，k-NN）\index{k-nearest neighbors (k-NN)}与我们之前见过的聚类算法非常相似。如果我们有一种度量样本之间距离的方法，就可以找到与新样本最近的 $k$ 个样本，并使用投票方法来决定新样本的标签。
 
-Let us run the k-NN algorithm with our cancer data. For illustrative purposes, we provide the same data set for training and test data. Providing the training data as the test data shows us the training error or accuracy, which is how the model is doing on the data it is trained with. Below we are running k-NN with the `caret:knn3()` function. The most important argument is `k`, which is the number of nearest neighbors to consider. In this case, we set it to 5. We will later discuss how to find the best `k`.
+让我们用癌症数据运行 k-NN 算法。为了便于说明，我们为训练和测试提供了同一个数据集。把训练数据作为测试数据提供，会向我们展示训练误差或训练准确率，即模型在它所训练的数据上的表现。下面我们使用 `caret:knn3()` 函数运行 k-NN。最重要的参数是 `k`，即要考虑的最近邻个数。在本例中，我们把它设为 5。我们稍后会讨论如何找到最佳的 `k`。
 ```{r knn}
 
 library(caret)
-knnFit=knn3(x=training[,-1], # training set
-            y=training[,1], # training set class labels
+knnFit=knn3(x=training[,-1], # 训练集
+            y=training[,1], # 训练集类别标签
             k=5)
-# predictions on the test set
+# 在测试集上进行预测
 trainPred=predict(knnFit,training[,-1])
 
 ```
 
-## Assessing the performance of our model
-We have to define some metrics to see if our model worked. The algorithm is trying to reduce the classification error, or in other words it is trying to increase the training accuracy. For the assessment of performance, there are other different metrics to consider. All the metrics for 2-class classification depend on the table below, which shows the number of true positives (TP), false positives (FP), true negatives (TN) and false negatives (FN), similar to a table we used in the hypothesis testing section in the statistics chapter previously.
+## 评估模型的性能 {#assessing-the-performance-of-our-model}
+我们必须定义一些度量指标来判断模型是否有效。算法试图降低分类误差，换句话说，它试图提高训练准确率。对于性能评估，还有其他不同的指标需要考虑。二分类的所有指标都依赖于下表，它给出了真阳性（TP）、假阳性（FP）、真阴性（TN）和假阴性（FN）的数量，类似于我们之前在统计学一章的假设检验部分用过的表。
 
--------------------------------------------------------------
-                 Actual CIMP          Actual noCIMP
---------------- -------------------- -------------------- 
-Predicted as    True Positives (TP)  False Positive (FP)   
-CIMP                                
+|                     | 实际为 CIMP          | 实际为 noCIMP        |
+|---------------|--------------------|--------------------|
+| 预测为 CIMP   | 真阳性（TP）         | 假阳性（FP）         |
+| 预测为 noCIMP | 假阳性（FN）         | 真阴性（TN）         |
 
-Predicted as
-noCIMP           False Positives (FN) True negatives (TN)  
+> 译者注：原书表中"预测为 noCIMP"一行第一列写作 "False Positives (FN)"，此处按原文译出；按上下文应为"假阴性（FN）"。
 
--------------------------------------------------------------
+准确率（accuracy）是我们首先要看的指标。该指标就是 $(TP+TN)/(TP+TN+FP+FN)$，表示我们判断正确的次数所占的比例。还有一些同样重要的准确率类指标会由 `caret` 函数输出。我们在这里介绍其中一部分。\index{accuracy}
 
-Accuracy is the first metric to look at. This metric is simply 
-$(TP+TN)/(TP+TN+FP+FN)$ and shows the proportion of times we were right. There are other accuracy metrics that are important and output by `caret` functions. We will go over some of them here.\index{accuracy} 
+精确率（precision），$TP/(TP+FP)$，反映我们对 CIMP 判定的把握程度。如果我们的方法非常精确，假阳性就会很少。这意味着每当我们判定一个 CIMP 事件时，都能相对确信它不是假阳性。\index{precision}
 
-Precision, $TP/(TP+FP)$, is about the confidence we have on our CIMP calls. If our method is very precise, we will have low false positives. That means every time we call a CIMP event, we would be relatively certain it is not a false positive.\index{precision}
+灵敏度（sensitivity），$TP/(TP+FN)$，衡量我们把 CIMP 病例漏判为 noCIMP 的频率。在 noCIMP 病例上犯更少的错误会提高我们的灵敏度。你也可以在患病/健康的情境中理解灵敏度。一个高灵敏度的方法能够在人们确实患病时较好地把他们判定为患病。\index{sensitivity}
 
-Sensitivity, $TP/(TP+FN)$,  is how often we miss CIMP cases and call them as noCIMP. Making fewer mistakes in noCIMP cases will increase our sensitivity. You can think of sensitivity also in a sick/healthy context. A highly sensitive method will be good at classifying sick people when they are indeed sick.\index{sensitivity}
+特异度（specificity），$TN/(TN+FP)$，反映我们在判定某样本为 noCIMP 时有多大把握。如果我们的方法特异度不高，我们会把许多患者判定为 CIMP，而实际上他们并不具有该亚型。在患病/健康的情境中，一个高特异度的方法能够较好地不把健康人判定为患病。\index{specificity}
 
-Specificity, $TN/(TN+FP)$, is about how sure we are when we call something noCIMP. If our method is not very specific, we would call many patients CIMP, while in fact, they did not have the subtype. In the sick/healthy context, a highly specific method will be good at not calling healthy people sick.\index{specificity}
+与我们前面展示的准确率相对应的一个替代指标是"平衡准确率（balanced accuracy）"。当各类别的样本数相差很大（类别不平衡，class imbalance）时，准确率的表现并不好。例如，如果你有 90 个 CIMP 病例和 10 个 noCIMP 病例，把所有样本都判定为 CIMP 就能默认得到 0.9 的准确率得分。在这种情况下，使用"平衡准确率"指标会有所帮助。它就是 $(Precision+Sensitivity)/2$。在上面类别不平衡的例子中，"平衡准确率"将是 0.5。另一个考虑了偶然即可产生的准确率的指标是"Kappa 统计量"或"Cohen's Kappa"。该指标包含了期望准确率（expected accuracy），它受训练集中类别不平衡的影响，并据此对指标进行校正。
 
-An alternative to accuracy we showed earlier is "balanced accuracy". Accuracy does not perform well when classes have very different numbers of samples (class imbalance). For example, if you have 90 CIMP cases and 10 noCIMP cases, classifying all the samples as CIMP gives 0.9 accuracy score by default. Using the "balanced accuracy" metric can help in such situations. This is simply $(Precision+Sensitivity)/2$. In this case above with the class imbalance scenario, the "balanced accuracy" would be 0.5. Another metric that takes into account accuracy that could be generated by chance is the "Kappa statistic" or "Cohen's Kappa". This metric includes expected accuracy, which is affected by class imbalance in the training set and provides a metric corrected by that.
-
-In the k-NN example above, we trained and tested on the same data. The model returned the predicted labels for our training. We can calculate the accuracy metrics using the `caret::confusionMatrix()` function. This is sometimes called training accuracy. If you take $1-accuracy$, it will be the "training error". 
+在上面的 k-NN 例子中，我们在相同的数据上进行训练和测试。模型返回了针对训练数据的预测标签。我们可以使用 `caret::confusionMatrix()` 函数计算准确率指标。这有时被称为训练准确率。如果你计算 $1-accuracy$，得到的就是"训练误差"。
 ```{r knnConfusionMatrix}
 
-# get k-NN prediction on the training data itself, with k=5
-knnFit=knn3(x=training[,-1], # training set
-            y=training[,1], # training set class labels
+# 在训练数据本身上获取 k-NN 预测，k=5
+knnFit=knn3(x=training[,-1], # 训练集
+            y=training[,1], # 训练集类别标签
             k=5)
 
-# predictions on the training set
+# 在训练集上进行预测
 trainPred=predict(knnFit,training[,-1],type="class")
 
-# compare the predicted labels to real labels
-# get different performance metrics
+# 将预测标签与真实标签进行比较
+# 获取不同的性能指标
 confusionMatrix(data=training[,1],reference=trainPred)
 
 ```
 
-Now, let us see what our test set accuracy looks like again using the `knn` function and the `confusionMatrix()` function on the predicted and real classes.
+现在，让我们再次使用 `knn` 函数和 `confusionMatrix()` 函数，看看在预测类别与真实类别上我们的测试集准确率如何。
 ```{r testError}
 
-# predictions on the test set, return class labels
+# 在测试集上进行预测，返回类别标签
 testPred=predict(knnFit,testing[,-1],type="class")
 
-# compare the predicted labels to real labels
-# get different performance metrics
+# 将预测标签与真实标签进行比较
+# 获取不同的性能指标
 confusionMatrix(data=testing[,1],reference=testPred)
 
 ```
-Test set accuracy is not as good as the training accuracy, which is usually the case. That is why the best way to evaluate performance is to use test data that is not used by the model for training. That gives you an idea about real-world performance where the model will be used to predict data that is not previously seen.
+测试集准确率不如训练准确率，这通常是常态。这就是为什么评估性能的最佳方式是使用模型未曾用于训练的测试数据。这能让你了解模型在真实世界中的表现，因为届时模型将被用来预测它从未见过的数据。
 
 
-### Receiver Operating Characteristic (ROC) curves
-One important and popular metric when evaluating performance is looking at receiver operating characteristic (ROC) curves.\index{receiver operating characteristic (ROC) curve} The ROC curve is created by evaluating the class probabilities for the model across a continuum of thresholds. Typically, in the case of two-class classification, the methods return a probability for one of the classes. If that probability is higher than $0.5$, you call the label, for example, class A. If less than $0.5$, we call the label class B. However, we can move that threshold and change what we call class A or B. For each candidate threshold, the resulting sensitivity and 1-specificity are plotted against each other. The best possible prediction would result in a point in the upper left corner, representing 100% sensitivity (no false negatives) and 100% specificity (no false positives). For the best model, the curve will be almost like a square. Since this is important information, the area under the curve (AUC) is \index{area under the curve (AUC)}calculated. This is a quantity between 0 and 1, and the closer to 1, the better the performance of your classifier in terms of sensitivity and specificity. For an uninformative classification model, AUC will be $0.5$. Although ROC curves are initially designed for two-class problems, later extensions made it possible to use ROC curves for multi-class problems.
+### 受试者工作特征（ROC）曲线 {#receiver-operating-characteristic-roc-curves}
+评估性能时一个重要且流行的指标是观察受试者工作特征（receiver operating characteristic，ROC）曲线。\index{receiver operating characteristic (ROC) curve}ROC 曲线是通过在一系列连续阈值上评估模型的类别概率而得到的。通常，在二分类的情况下，方法会返回属于某一类别的概率。如果该概率高于 $0.5$，就判定为例如类别 A；如果低于 $0.5$，我们判定为类别 B。然而，我们可以移动这个阈值，从而改变我们把什么判定为类别 A 或 B。对每个候选阈值，把得到的灵敏度与 1 减特异度相互对绘。最好的预测结果会在左上角形成一个点，代表 100% 灵敏度（没有假阴性）和 100% 特异度（没有假阳性）。对于最好的模型，这条曲线几乎会像一个正方形。由于这是重要信息，因此要计算曲线下面积（area under the curve，AUC）\index{area under the curve (AUC)}。它是 0 到 1 之间的一个量，越接近 1，你的分类器在灵敏度和特异度方面的表现就越好。对于一个没有信息量的分类模型，AUC 将是 $0.5$。尽管 ROC 曲线最初是为二分类问题设计的，但后来的扩展使 ROC 曲线也可以用于多分类问题。
 
-ROC curves can also be used to determine alternate cutoffs for class probabilities for two-class problems. However, this will always result in a trade-off between sensitivity and specificity. Sometimes it might be desirable to limit the number of false positives because making such mistakes would be too costly for the individual cases. For example, if predicted with a certain disease, you might be recommended to have surgery. However, if your classifier has a relatively high false positive rate, low specificity, you might have surgery for no reason. Typically, you want your classification model to have high specificity and sensitivity, which may not always be possible in the real world. You might have to choose what is more important for a specific problem and try to increase that.
+ROC 曲线还可用于为二分类问题的类别概率确定替代的 cutoff。然而，这总是会在灵敏度与特异度之间造成权衡。有时，限制假阳性的数量可能是可取的，因为犯这类错误对具体的个体而言代价太高。例如，如果预测你患有某种疾病，你可能会被建议做手术。然而，如果你的分类器假阳性率相对较高（即特异度低），你可能毫无必要地做了一次手术。通常，你会希望分类模型既有高特异度又有高灵敏度，但这在现实世界中未必总是可能的。你可能不得不选择对某个特定问题而言更重要的那个指标，并设法提高它。
 
-Next, we will show how to use ROC curves for our k-NN application\index{k-nearest neighbors (k-NN)}. The method requires classification probabilities in the format where 0 probability denotes class "noCIMP" and probability 1 denotes class "CIMP". This way the ROC curve can be drawn by varying the probability cutoff for calling class a "noCIMP" or "CIMP". Below we are getting a similar probability from k-NN, but we have to transform it to the format we described above. Then, we feed those class probabilities to the `pROC::roc()` function to calculate the ROC curve and the area-under-the-curve. The resulting ROC curve is shown in Figure \@ref(fig:ROC).
-```{r ROC,message=FALSE,warning=FALSE,out.width='60%',fig.width=5,fig.cap="ROC curve for k-NN."}
+接下来，我们将展示如何在 k-NN 应用中使用 ROC 曲线\index{k-nearest neighbors (k-NN)}。该方法要求类别概率的格式为：概率 0 表示类别 "noCIMP"，概率 1 表示类别 "CIMP"。这样，就可以通过改变判定类别为 "noCIMP" 或 "CIMP" 的概率 cutoff 来绘制 ROC 曲线。下面我们从 k-NN 得到一个类似的概率，但必须把它变换成上述格式。然后，我们将这些类别概率输入 `pROC::roc()` 函数来计算 ROC 曲线和曲线下面积。得到的 ROC 曲线如图 \@ref(fig:ROC) 所示。
+```{r ROC,message=FALSE,warning=FALSE,out.width='60%',fig.width=5,fig.cap="k-NN 的 ROC 曲线。"}
 library(pROC)
 
-# get k-NN class probabilities
-# prediction probabilities on the test set
+# 获取 k-NN 类别概率
+# 在测试集上进行概率预测
 testProbs=predict(knnFit,testing[,-1])
 
-# get the roc curve
+# 获取 ROC 曲线
 rocCurve <- pROC::roc(response = testing[,1],
                 predictor = testProbs[,1],
-              ## This function assumes that the second
-              ## class is the class of interest, so we
-              ## reverse the labels.
+              ## 该函数假定第二个类别
+              ## 是我们感兴趣的类别，因此
+              ## 我们反转了标签。
               levels = rev(levels(testing[,1])))
-# plot the curve
+# 绘制曲线
 plot(rocCurve, legacy.axes = TRUE)
 
-# return area under the curve
+# 返回曲线下面积
 pROC::auc(rocCurve)
 
 ```
-
-## Model tuning and avoiding overfitting
-How can we know that we picked the best $k$? One straightforward way is that we can try many different $k$ values and check the accuracy of our model. We will first check the effect of different $k$ values on training accuracy. Below, we will go through many $k$ values and calculate the training accuracy for each.
-```{r trainingErrork,out.width='60%',fig.width=5, fig.cap="Training error for k-NN classification of glioma tumor samples."}
+## 模型调参与避免过拟合 {#model-tuning-and-avoiding-overfitting}
+我们如何知道所选的 $k$ 是最好的？一个直接的办法是尝试许多不同的 $k$ 值，并检查模型的准确率。我们将首先检验不同的 $k$ 值对训练准确率的影响。下面，我们将遍历许多 $k$ 值，并为每个 $k$ 计算训练准确率。
+```{r trainingErrork,out.width='60%',fig.width=5, fig.cap="胶质瘤肿瘤样本 k-NN 分类的训练误差。"}
 set.seed(101)
-k=1:12 # set k values
-trainErr=c() # set vector for training errors
+k=1:12 # 设置 k 值
+trainErr=c() # 为训练误差设置向量
 for( i in k){
-  
-  knnFit=knn3(x=training[,-1], # training set
-              y=training[,1], # training set class labels
+
+  knnFit=knn3(x=training[,-1], # 训练集
+              y=training[,1], # 训练集类别标签
               k=i)
 
-  # predictions on the training set
+  # 在训练集上进行预测
   class.res=predict(knnFit,training[,-1],type="class")
 
-  # training error
+  # 训练误差
   err=1-confusionMatrix(training[,1],class.res)$overall[1]
   trainErr[i]=err
 }
 
-# plot training error vs k
+# 绘制训练误差随 k 的变化
 plot(k,trainErr,type="p",col="#CC0000",pch=20)
 
-# add a smooth line for the trend
+# 为趋势添加一条平滑曲线
 lines(loess.smooth(x=k, trainErr,degree=2),col="#CC0000")
 ```
 
-The resulting training error plot is shown in Figure \@ref(fig:trainingErrork). We can see the effect of $k$ in the training error; as $k$ increases the model tends to be a bit worse on training. This makes sense because with large $k$ we take into account more and more neighbors, and at some point we start considering data points from the other classes as well and that decreases our accuracy.
+得到的训练误差图如图 \@ref(fig:trainingErrork) 所示。我们可以看到 $k$ 对训练误差的影响；随着 $k$ 增大，模型在训练集上的表现往往略微变差。这是有道理的，因为当 $k$ 很大时，我们会把越来越多的邻居纳入考虑，到了某个程度就开始把其他类的数据点也考虑进来，这会降低我们的准确率。
 
-However, looking at the training accuracy is not the right way to test the model as we have mentioned. The models are generally tested on the datasets that are not used when building model. There are different strategies to do this. We have already split part of our dataset as test set, so let us see how we do it on the test data using the code below. The resulting plot is shown in Figure \@ref(fig:testTrainErr).
-```{r testTrainErr,out.width='60%',fig.width=5, fig.cap="Training and test error for k-NN classification of glioma tumor samples."}
+然而，正如前面提到的，查看训练准确率并不是检验模型的正确方式。模型通常要在构建模型时未使用的数据集上进行检验。有不同的策略可以做到这一点。我们已经把数据集的一部分留作测试集，所以让我们用下面的代码看看在测试数据上是如何做的。得到的图形如图 \@ref(fig:testTrainErr) 所示。
+```{r testTrainErr,out.width='60%',fig.width=5, fig.cap="胶质瘤肿瘤样本 k-NN 分类的训练误差与测试误差。"}
 
 set.seed(31)
 k=1:12
 testErr=c()
 for( i in k){
 
-  knnFit=knn3(x=training[,-1], # training set
-              y=training[,1], # training set class labels
+  knnFit=knn3(x=training[,-1], # 训练集
+              y=training[,1], # 训练集类别标签
               k=i)
 
-  # predictions on the training set
+  # 在训练集上进行预测
   class.res=predict(knnFit,testing[,-1],type="class")
   testErr[i]=1-confusionMatrix(testing[,1],
                                  class.res)$overall[1]
- 
+
 }
 
-# plot training error
+# 绘制训练误差
 plot(k,trainErr,type="p",col="#CC0000",
      ylim=c(0.000,0.08),
      ylab="prediction error (1-accuracy)",pch=19)
-# add a smooth line for the trend
+# 为趋势添加一条平滑曲线
 lines(loess.smooth(x=k, trainErr,degree=2), col="#CC0000")
 
-# plot test error
-points(k,testErr,col="#00CC66",pch=19) 
+# 绘制测试误差
+points(k,testErr,col="#00CC66",pch=19)
 lines(loess.smooth(x=k,testErr,degree=2), col="#00CC66")
-# add legend
+# 添加图例
 legend("bottomright",fill=c("#CC0000","#00CC66"),
        legend=c("training","test"),bty="n")
 
@@ -387,102 +378,100 @@ legend("bottomright",fill=c("#CC0000","#00CC66"),
 ```
 
 
-The test data show a different thing, of course. It is not the best strategy to increase the $k$ indefinitely. The test error rate increases after a while. Increasing $k$ results in too many data points influencing the decision about the class of the new sample, this may not be desirable since this strategy might include points from other classes eventually. On the other hand, if we set $k$ too low, we are restricting the model to only look for a few neighbors. 
+当然，测试数据展现出不同的情形。把 $k$ 无限制地增大并不是最佳策略。测试误差率在一段时间后会上升。增大 $k$ 会让过多的数据点影响对新样本类别的判定，这可能是不可取的，因为这种策略最终可能把其他类的数据点也包含进来。另一方面，如果把 $k$ 设得太低，我们就把模型限制为只能查看少数几个邻居。
 
-In addition, $k$ values that give the best performance for the training set are not the best $k$ for the test set. In fact, if we stick with $k=1$ as the best $k$ obtained from the training set, we would obtain a worse performance on the test set. In this case, we can talk about the concept of overfitting. This happens when our models fit the data in the training set extremely well but cannot perform well in the test data; in other words, they cannot generalize. Similarly, underfitting could occur when our models do not learn well from the training data and they are overly simplistic. Ideally, we should use methods that help us estimate the real test error when tuning the models such as cross-validation, bootstrap or holdout test set. 
+此外，对训练集表现最好的 $k$ 值并不一定是对测试集最好的 $k$。事实上，如果我们固守 $k=1$ 这一从训练集得到的最佳 $k$，我们在测试集上会得到更差的表现。在这种情况下，我们就可以谈到过拟合（overfitting）这个概念了。它发生在我们的模型把训练集数据拟合得极好、却在测试数据上表现不佳的时候；换句话说，它们无法泛化。类似地，当我们的模型不能从训练数据中学到东西、并且过于简单时，就会出现欠拟合（underfitting）。理想情况下，在给模型调参时，我们应该使用能帮助我们估计真实测试误差的方法，例如交叉验证、bootstrap 或留出法测试集。
 
 
-### Model complexity and bias variance trade-off 
-The case of over- and underfitting is closely related to the model complexity and the related bias-variance trade-off.\index{overfitting}  We will introduce these concepts now. First, let us point out that prediction error depends on the real value of the class label of the test case and predicted value. The test case label or value is not dependent on the prediction; the only thing that is variable here is the model. Therefore, if we could train multiple models with different data sets for the same problem, our predictions for the test set would vary. That means our prediction error would also vary. Now, with this setting we can talk about expected prediction error for a given machine learning model. This is the average error you would get for a test set if you were able to train multiple models. This expected prediction error can largely be decomposed into the variability of the predictions due to the model variability (variance) and the difference between the expected prediction values and the correct value of the response (bias). Formally, the expected prediction error, $E[Error]$ is decomposed as follows: 
+### 模型复杂度与偏差-方差权衡 {#model-complexity-and-bias-variance-trade-off}
+过拟合与欠拟合的情形与模型复杂度以及与之相关的偏差-方差权衡（bias-variance trade-off）密切相关。\index{overfitting} 我们现在来介绍这些概念。首先，让我们指出：预测误差取决于测试用例类别标签的真实值和预测值。测试用例的标签或取值并不依赖于预测；这里唯一可变的是模型。因此，如果我们能够用不同的数据集为同一个问题训练多个模型，我们对测试集的预测就会有所不同。这意味着我们的预测误差也会有所不同。现在，在这个设定下，我们可以谈论给定机器学习模型的期望预测误差（expected prediction error）。即如果你能训练多个模型，对一个测试集所能得到的平均误差。这个期望预测误差可以大致分解为：由模型变异导致的预测变异（方差，variance），以及期望预测值与响应变量正确值之间的差异（偏差，bias）。形式上，期望预测误差 $E[Error]$ 可分解如下：
 
 $$
  E[Error]=Bias^2 + Variance + \sigma_e^2
 $$
-Note that in the above equation $\sigma_e^2$ is the irreducible error. This is the noise term that cannot fundamentally be accounted for by any model. The bias is formally the difference between the expected prediction value and the correct response value, $Y$: $Bias=(Y-E[PredictedValue])$. The variance is simply the variability of the prediction values when we construct models multiple times with different training sets for the same problem: $Variance=E[(PredictedValue-E[PredictedValue])^2]$. Note that this value of the variance does not depend of the correct value of the test cases.
+注意，在上面的等式中，$\sigma_e^2$ 是不可约误差（irreducible error）。这是从根本上无法被任何模型解释的噪声项。偏差在形式上是期望预测值与正确响应值 $Y$ 之间的差异：$Bias=(Y-E[PredictedValue])$。方差则是指当我们用不同的训练集为同一问题多次构建模型时，预测值的变异程度：$Variance=E[(PredictedValue-E[PredictedValue])^2]$。注意，这个方差的取值并不依赖于测试用例的正确值。
 
-The models that have high variance are generally more complex models that have many knobs or parameters than can fit the training data well. These models, due to their flexibility, can fit training data too much that it creates poor prediction performance in a new data set. On the other hand, simple, less complex models do not have the flexibility to fit every data set that well, so they can avoid overfitting. However, they can underfit if they are not flexible enough to model or at least approximate the true relationship between predictors and the response variable. The bias term is mostly about the general model performance (expected or average value of predictions) that can be attributed to approximating a real-life problem with simpler models. These simple models can have less variability in their predictions, so the prediction error will be mostly composed of the bias term. 
+高方差的模型通常是更复杂的模型，它们拥有许多旋钮或参数，能够很好地拟合训练数据。这些模型由于其灵活性，可能把训练数据拟合得过头，从而在新数据集上产生很差的预测性能。另一方面，简单的、不那么复杂的模型不具备把每个数据集都拟合得很好的灵活性，因此可以避免过拟合。然而，如果它们不够灵活，无法对预测变量与响应变量之间的真实关系建模或至少近似它，它们就可能欠拟合。偏差项主要涉及模型的总体表现（预测的期望值或平均值），可以归因于用更简单的模型去近似现实问题。这些简单模型的预测变异可能更小，因此预测误差将主要由偏差项构成。
 
-In reality, there is always a trade-off between bias and variance (See Figure \@ref(fig:varBias)). Increasing the variance with complex models will decrease the bias, but that might overfit. Conversely, simple models will increase the bias at the expense of the model variance, and that might underfit. There is an optimal point for model complexity, a balance between overfitting and underfitting.\index{overfitting} \index{underfitting} In practice, there is no analytical way to find this optimal complexity. Instead we must use an accurate measure of prediction error and explore different levels of model complexity and choose the complexity level that minimizes the overall error. Another approach to this is to use "the one standard error rule". Instead of choosing the parameter that minimizes the error estimate, we can choose the simplest model whose error estimate is within one standard error of the best model (see Chapter 7 of [@friedman2001elements]). The rationale behind that is to choose a simple model with the hope that it would perform better in the unseen data since its performance is not different from the best model in a statistically significant way. You might see the option to choose the "one-standard-error" model in some machine learning packages.
+在现实中，偏差与方差之间总是存在权衡（见图 \@ref(fig:varBias)）。用复杂模型增大方差会降低偏差，但可能过拟合。相反，简单模型会以模型方差为代价增大偏差，而这可能欠拟合。模型复杂度存在一个最优点，即过拟合与欠拟合之间的平衡点。\index{overfitting} \index{underfitting} 在实践中，没有解析方法可以找到这个最优复杂度。我们必须转而使用对预测误差的准确度量，探索不同的模型复杂度水平，并选择使总体误差最小的复杂度水平。另一种做法是使用"一个标准误规则（one standard error rule）"。我们可以不选择使误差估计最小的参数，而是选择误差估计在最佳模型的一个标准误之内的最简单的模型（参见 [@friedman2001elements] 第 7 章）。其背后的理由是：由于它的表现与最佳模型没有统计显著差异，选择简单模型是希望它在未见过的数据上表现更好。你可能会在某些机器学习包中看到选择"一个标准误"模型的选项。
 
-```{r,varBias,fig.cap="Variance-bias trade-off visualized as components of total prediction error in relation to model complexity.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,varBias,fig.cap="方差-偏差权衡：作为总预测误差组成部分随模型复杂度变化的可视化。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/Variance-bias.png" )
 ```
 
-In our k-NN example\index{k-nearest neighbors (k-NN)}, lower $k$ values create a more flexible model. This might be counterintuitive, but as we have explained before having small $k$ values will fit the data in a very data-specific manner. It will probably not generalize well. Therefore in this respect, lower $k$ values will result in more complex models with high variance\index{model complexity}. On the other hand, higher $k$ values will result in less variance but higher bias. Figure \@ref(fig:kNNboundary) shows the decision boundary for two different k-NN models with $k=2$ and $k=12$. To be able to plot this in 2D we ran the model on principal component 1 and 2 of the training data set, and predicted the class label of many points in this 2D space. As you can see, $k=2$ creates a more variable model which tries aggressively to include all training samples in the correct class. This creates a high-variance model because the model could change drastically from dataset to dataset. On the other hand, setting $k=12$ creates a model with a smoother decision boundary. This model will have less variance since it considers many points for a decision, and therefore the decision boundary is smoother. 
+在我们的 k-NN 例子\index{k-nearest neighbors (k-NN)}中，较低的 $k$ 值会创建更灵活的模型。这可能有违直觉，但正如我们之前解释过的，较小的 $k$ 值会以一种非常针对具体数据的方式拟合数据，很可能泛化不佳。因此在这方面，较低的 $k$ 值会导致方差大\index{model complexity}、更复杂的模型。另一方面，较高的 $k$ 值会带来更小的方差但更高的偏差。图 \@ref(fig:kNNboundary) 展示了 $k=2$ 和 $k=12$ 两个不同 k-NN 模型的决策边界。为了能在二维平面上绘制它，我们在训练数据集的第 1 和第 2 主成分上运行模型，并预测这个二维空间中许多点的类别标签。正如你所看到的，$k=2$ 创建了一个多变的模型，它非常激进地试图把所有训练样本都归入正确的类别。这会创建一个高方差模型，因为该模型可能随数据集不同而发生剧烈变化。另一方面，把 $k$ 设为 12 会创建一个决策边界更平滑的模型。由于它在做决策时考虑许多点，这个模型的方差更小，因此决策边界更平滑。
 
 
-```{r,kNNboundary,fig.cap="Decision boundary for different k values in k-NN models. k=12 creates a smooth decision boundary and ignores certain data points on either side of the boundary. k=2 is less smooth and more variable.",fig.align = 'center',out.width='70%',echo=FALSE}
+```{r,kNNboundary,fig.cap="k-NN 模型中不同 k 值的决策边界。k=12 创建了平滑的决策边界，并忽略边界两侧的某些数据点。k=2 则不那么平滑，且更多变。",fig.align = 'center',out.width='70%',echo=FALSE}
 knitr::include_graphics("images/knnDecisionBoundPCA.png" )
 ```
 
-### Data split strategies for model tuning and testing
-The data split strategy is essential for accurate prediction of the test error. As we have seen in the model complexity/bias-variance discussion\index{model complexity}, estimating the prediction error is central for model tuning in order to find the model with the right complexity. Therefore, we will revisit this and show how to build and test models, and measure their prediction error in practice. 
+### 用于模型调参与测试的数据划分策略 {#data-split-strategies-for-model-tuning-and-testing}
+数据划分策略对于准确预测测试误差至关重要。正如我们在模型复杂度/偏差-方差的讨论中所看到的\index{model complexity}，估计预测误差是模型调参的核心，以便找到复杂度合适的模型。因此，我们将重温这一点，并展示在实践中如何构建和检验模型以及度量它们的预测误差。
 
-#### Training-validation-test
-This data split strategy creates three partitions of the dataset, training, validation, and test sets. In this strategy, the training set is used to train the data and the validation set is used to tune the model to the best possible model. The final partition, "test", is only used for the final test and should not be used to tune the model. This is regarded as the real-world prediction error for your model. This strategy works when you have a lot of data to do a three-way split. The test set we used above is most likely too small to measure the prediction error with just using a test set. In such cases, bootstrap or cross-validation should yield more stable results. 
+#### 训练-验证-测试 {#training-validation-test}
+这种数据划分策略把数据集分成三部分：训练集、验证集和测试集。在这一策略中，训练集用于训练数据，验证集用于把模型调到尽可能好。最后一部分"测试集"只用于最终测试，不应被用来调参。它被视为你的模型在真实世界中的预测误差。当你有足够多的数据可以做三路划分时，这种策略才可行。我们上面使用的测试集很可能太小，仅凭一个测试集难以度量预测误差。在这种情况下，bootstrap 或交叉验证应该能给出更稳定的结果。
 
-#### Cross-validation 
-A more realistic approach when you do not have a lot of data to do the three-way split is cross-validation. You can use\index{cross-validation} cross-validation in the model-tuning phase as well, instead of going with a single train-validation split. As with the three-way split, the final prediction error could be estimated with the test set. In other words, we can separate 80% of the data for model building with cross-validation, and the final model performance will be measured on the test set.
+#### 交叉验证 {#cross-validation-1}
+当你没有足够多的数据做三路划分时，交叉验证是一种更现实的做法。你也可以在模型调参阶段使用交叉验证\index{cross-validation}，而不是采用单一的训练-验证划分。与三路划分一样，最终的预测误差可以用测试集来估计。换句话说，我们可以把 80% 的数据用于结合交叉验证的模型构建，而最终的模型性能将在测试集上度量。
 
-We have already split our glioma dataset into training and test sets. Now, we will show how to run a k-NN \index{k-nearest neighbors (k-NN)}model with cross-validation using the `caret::train()` function. This function will use cross-validation to train models for different $k$ values. Every $k$ value will be trained and tested with cross-validation to estimate prediction performance for each $k$. We will then plot the cross-validation error and the resulting plot is shown in Figure \@ref(fig:kknCv).
-```{r, kknCv,eval=TRUE,out.width='60%',fig.width=5,fig.cap="Cross-validated estimate of prediction error of k in k-NN models."}
+我们已经把胶质瘤数据集划分为训练集和测试集。现在，我们将展示如何使用 `caret::train()` 函数运行带交叉验证的 k-NN \index{k-nearest neighbors (k-NN)}模型。该函数将使用交叉验证为不同的 $k$ 值训练模型。每个 $k$ 值都会通过交叉验证进行训练和测试，以估计每个 $k$ 的预测性能。然后我们将绘制交叉验证误差，得到的图形如图 \@ref(fig:kknCv) 所示。
+```{r, kknCv,eval=TRUE,out.width='60%',fig.width=5,fig.cap="k-NN 模型中 k 的预测误差的交叉验证估计。"}
 set.seed(17)
-# this method controls everything about training
-# we will just set up 10-fold cross validation
+# 该方法控制训练的一切
+# 我们只设置 10 折交叉验证
 trctrl <- trainControl(method = "cv",number=10)
 
-# we will now train k-NN model
-knn_fit <- train(subtype~., data = training, 
+# 我们现在训练 k-NN 模型
+knn_fit <- train(subtype~., data = training,
                  method = "knn",
                  trControl=trctrl,
                  tuneGrid = data.frame(k=1:12))
 
-# best k value by cross-validation accuracy
+# 交叉验证准确率给出的最佳 k 值
 knn_fit$bestTune
 
-# plot k vs prediction error
+# 绘制 k 与预测误差的关系
 plot(x=1:12,1-knn_fit$results[,2],pch=19,
      ylab="prediction error",xlab="k")
 lines(loess.smooth(x=1:12,1-knn_fit$results[,2],degree=2),
       col="#CC0000")
 
 ```
-Based on Figure \@ref(fig:kknCv) the cross-validation accuracy reveals that $k=5$ is the best $k$ value. On the other hand, we can also try bootstrap resampling and check the prediction error that way. We will again use the `caret::trainControl()` function to do the bootstrap sampling and estimate OOB-based error. However, for a small number of samples like we have in our example, the difference between the estimated and the true value of the prediction error can be large. Below we show how to use bootstrapping for the k-NN model.
-```{r knnboot,eval=FALSE,out.width='60%',fig.width=5,fig.cap="bootstrap estimate of Prediction error of k in k-NN models"}
+基于图 \@ref(fig:kknCv)，交叉验证准确率显示 $k=5$ 是最佳的 $k$ 值。另一方面，我们也可以尝试 bootstrap 重抽样，并以那种方式检查预测误差。我们将再次使用 `caret::trainControl()` 函数进行 bootstrap 抽样并估计基于 OOB 的误差。然而，对于像我们例子中这样少量的样本，预测误差的估计值与其真实值之间的差异可能很大。下面我们展示如何在 k-NN 模型上使用 bootstrap。
+```{r knnboot,eval=FALSE,out.width='60%',fig.width=5,fig.cap="k-NN 模型中 k 的预测误差的 bootstrap 估计"}
 set.seed(17)
-# this method controls everything about training
-# we will just set up 100 bootstrap samples and for each 
-# bootstrap OOB samples to test the error
+# 该方法控制训练的一切
+# 我们只设置 100 个 bootstrap 样本，并且对每个
+# bootstrap 的 OOB 样本检验误差
 trctrl <- trainControl(method = "boot",number=20,
                        returnResamp="all")
 
-# we will now train k-NN model
-knn_fit <- train(subtype~., data = training, 
+# 我们现在训练 k-NN 模型
+knn_fit <- train(subtype~., data = training,
                  method = "knn",
                  trControl=trctrl,
                  tuneGrid = data.frame(k=1:12))
 
 ```
+## 变量重要性 {#variable-importance}
+机器学习模型的另一个重要用途，可能是弄清楚哪些变量对预测更重要。这类信息可以带来潜在的生物学见解，或者帮助设计更好的数据收集方法或实验。\index{variable importance}
 
+变量重要性度量可以分为两类：依赖于模型的与不依赖于模型的。许多机器学习方法自带内置的变量重要性度量。这些度量或许能把预测变量之间的相关结构纳入重要性的计算。而模型无关的方法无法使用任何模型内部的数据。我们将在下面介绍一些模型无关的策略。模型相关的重要性度量将在我们介绍带有内置变量重要性度量的机器学习方法时提及。
 
-## Variable importance
-Another important purpose of machine learning models could be to learn which variables are more important for the prediction. This information could lead to potential biological insights or could help design better data collection methods or experiments.\index{variable importance}
+变量重要性的一种简单方法是对预测变量与响应变量做相关分析或统计检验，以检验预测变量与响应变量之间的关联。可以按这些关联的强度对变量排序。对于分类问题，可以通过对预测变量做阈值划分来计算 ROC 曲线，并为每个变量计算一个 AUC。可以依据这些值对变量排序。然而，这些方法完全忽略了变量在其他变量存在时的表现。`caret::filterVarImp()` 函数实现了其中一些策略。
 
-Variable importance metrics can be separated into two groups: those that are model dependent and those that are not. Many machine-learning methods come with built-in variable importance measures. These may be able to incorporate the correlation structure between the predictors into the importance calculation. Model-independent methods are not able to use any internal model data. We will go over some model-independent strategies below. The model-dependent importance measures will be mentioned when we introduce machine learning methods that have built-in variable importance measures.
-
-One simple method for variable importance is to correlate or apply statistical tests to test the association of the predictor variable with the response variable. Variables can be ranked based on the strength of those associations. For classification problems, ROC curves can be computed by thresholding the predictor variable, and for each variable an AUC can be computed. The variables can be ranked based on these values. However, these methods completely ignore how variables would behave in the presence of other variables. The `caret::filterVarImp()` function implements some of these strategies.
-
-If a variable is important for prediction, removing that variable before model training will cause a drop in performance. With this understanding, we can remove the variables one by one and train models without them and rank them by the loss of performance. The most important variables must cause the largest loss of performance. This strategy requires training and testing models as many times as the number of predictor variables. This will consume a lot of time. A related but more practical approach has been put forward to measure variable importance in a model-independent manner but without re-training [@dalex; @mcr]. In this case, instead of removing the variables at training, variables are permuted at the test phase. The loss in prediction performance is calculated by comparing the labels/values from the original response variable to the labels/values obtained by running the permuted test data through the model. This is called "variable dropout loss". In this case, we are not really dropping out variables, but by permuting them, we destroy their relationship to the response variable. The dropout loss is compared to the "worst case" scenario where the response variable is permuted and compared against the original response variables, which is called "baseline loss". The algorithm ranks the variables by their variable dropout loss or by their ratio of variable dropout to baseline loss. Both quantities are proportional but the second one contains information about the baseline loss.
+如果某个变量对预测很重要，那么在模型训练前移除该变量会导致性能下降。基于这一认识，我们可以逐个移除变量、训练没有它们的模型，并按性能损失对它们排序。最重要的变量必然造成最大的性能损失。这种策略需要训练和测试模型的次数与预测变量的个数相同。这会消耗大量时间。一种相关但更实用的方法被提出，用于以模型无关的方式度量变量重要性，且无需重新训练 [@dalex; @mcr]。在这种情况下，不是在训练时移除变量，而是在测试阶段对变量进行置换。预测性能的损失通过比较原始响应变量的标签/取值与把置换后的测试数据输入模型所得到的标签/取值来计算。这被称为"变量丢弃损失（variable dropout loss）"。在这里，我们并没有真正丢弃变量，而是通过置换破坏了它们与响应变量的关系。丢弃损失会与"最坏情形"进行比较：即把响应变量本身置换后与原始响应变量比较，这被称为"基线损失（baseline loss）"。该算法按变量的变量丢弃损失、或按变量丢弃损失与基线损失之比来对变量排序。这两个量是成比例的，但后者包含关于基线损失的信息。
 \index{variable importance}
-Below, we run the `DALEX::explain()` function to do the permutation drop-out strategy for the variables. The function needs the machine learning model, and new data and its labels to do the permutation-based dropout strategy. In this case, we are feeding the function with the data we used for training. 
-For visualization we can use the `DALEX::feature_importance()` function which plots the loss. Although, in this case we are not plotting the results. In the following sections, we will discuss method-specific variable importance measures.
-```{r dalex,eval=FALSE,out.width='50%',fig.cap="Variable importance as loss from variable drop out."}
+下面，我们运行 `DALEX::explain()` 函数来对变量执行置换丢弃策略。该函数需要机器学习模型，以及用于置换的数据及其标签。在这里，我们向该函数输入的是我们用于训练的数据。
+对于可视化，我们可以使用 `DALEX::feature_importance()` 函数来绘制损失。不过在本例中，我们并不绘制结果。在接下来的几节中，我们将讨论特定于方法的变量重要性度量。
+```{r dalex,eval=FALSE,out.width='50%',fig.cap="变量重要性：变量丢弃造成的损失。"}
 library(DALEX)
 set.seed(102)
-# do permutation drop-out
-explainer_knn<- DALEX::explain(knn_fit, 
-                               label="knn", 
-                               data =training[,-1], 
+# 执行置换丢弃
+explainer_knn<- DALEX::explain(knn_fit,
+                               label="knn",
+                               data =training[,-1],
                                y = as.numeric(training[,1]))
 
 viknn=feature_importance(explainer_knn,n_sample=50,type="difference")
@@ -490,44 +479,44 @@ plot(viknn)
 
 ```
 
-Although the variable drop-out strategy will still be slow if you have a lot of variables, the upside is that you can use any black-box model as long as you have access to the model to run new predictions. Later sections in this chapter will show methods with built-in variable importance metrics, since these are calculated during training it comes with less of an additional compute cost.
+尽管如果变量很多，变量丢弃策略仍然会很慢，但它的优点是：只要你能访问模型以运行新的预测，你就可以使用任何黑箱模型。本章后面的几节将展示带有内置变量重要性度量的方法，由于这些度量是在训练过程中计算的，因此额外的计算代价较小。
 
-## How to deal with class imbalance 
-A common hurdle in many applications of machine learning on genomic data is the large class imbalance. The imbalance refers to relative difference in the sizes of the groups being classified. For example, if we had class imbalance in our example data set we could have much more CIMP samples in the training than noCIMP samples, or the other way around. Another example with severe class imbalance would be enhancer prediction [@enhancerImbalance]. Depending on which training data set you use, you can have a couple of hundred to thousands of positive examples for enhancer locations in the human genome. In either case, the negative set, "not enhancer", will overwhelm the training, because the human genome is 3 billion base-pairs long and most of that does not overlap with an enhancer annotation. In whatever strategy you pick to build a negative set, it will contain many more data points than the positive set. As we have mentioned in the model performance section above, if we have a severe imbalance in the class sizes, the training algorithm may get better accuracy just by calling everything one class. This will be evident in specificity and sensitivity metrics, and the related balanced accuracy metric. Below, we will discuss a couple of techniques that might help when the training set has class imbalance. 
+## 如何应对类别不平衡 {#how-to-deal-with-class-imbalance}
+在许多针对基因组数据的机器学习应用中，一个常见的障碍是严重的类别不平衡（class imbalance）。不平衡指的是被分类的各个组在规模上的相对差异。例如，如果我们的示例数据集存在类别不平衡，训练集中 CIMP 样本可能远多于 noCIMP 样本，或者相反。另一个类别不平衡严重的例子是增强子预测 [@enhancerImbalance]。取决于你使用哪种训练数据集，人类基因组中增强子位置的正例可能有几百到几千个。无论哪种情况，负例集合"非增强子"都会压倒训练过程，因为人类基因组长 30 亿个碱基对，其中大部分与增强子注释并不重叠。无论你采用何种策略构建负例集合，它包含的数据点都会远多于正例集合。正如我们在上面的模型性能一节中提到的，如果类别规模严重不平衡，训练算法只需把所有样本都判定为同一类就可能获得更好的准确率。这一点会体现在特异度和灵敏度指标以及相关的平衡准确率指标上。下面，我们将讨论几种在训练集存在类别不平衡时可能有帮助的技术。
 
-### Sampling for class balance
-If we think class imbalance is a problem based on looking at the relative sizes of the classes and relevant accuracy metrics of a model, there are a couple of things that might help. First, we can try sampling or "stratified" sampling when we are constructing our training set. This simply means that before training we can build the classification model with samples of the data so we have the same size classes. This could be down-sampling the classes with too many data points. For this purpose, you can simply use the `sample()` or `caret::downSample()` function and create your training set prior to modeling. In addition, the minority class could be up-sampled for the missing number of data points using sampling with replacement similar to bootstrap sampling with the `caret::upSample()` function. There are more advanced up-sampling methods such as the synthetic up-sampling method SMOTE [@smote]. In this method, each data point from the minority class is up-sampled synthetically by adding variability to the predictor variable vector from one of the k-nearest neighbors of the data point. Specifically, one neighbor is randomly chosen and the difference between predictor variables of the neighbor and the original data point is added to the original predictor variables after multiplying the difference values with a random number between $0$ and $1$. This creates synthetic data points that are similar to original data points but not identical. This method and other similar methods of synthetic sampling are available at [`smotefamily`](https://cran.r-project.org/web/packages/smotefamily/index.html) package \index{R Packages!\texttt{smotefamily}} in CRAN.
+### 通过抽样实现类别平衡 {#sampling-for-class-balance}
+如果通过观察各类别的相对规模以及模型的相关准确率指标，我们认为类别不平衡是个问题，那么有几件事可能会有所帮助。首先，我们可以在构建训练集时尝试抽样或"分层"抽样。这简单来说就是：在训练之前，我们可以用数据样本构建分类模型，使各类别规模相同。这可以是对数据点过多的类别进行下采样（down-sampling）。为此，你可以直接使用 `sample()` 或 `caret::downSample()` 函数，在建模之前创建你的训练集。此外，少数类也可以通过类似 bootstrap 的有放回抽样来上采样（up-sampling）以补足缺少的数据点，这可以使用 `caret::upSample()` 函数实现。还有更先进的上采样方法，例如合成上采样方法 SMOTE [@smote]。在该方法中，来自少数类的每个数据点都会被合成上采样：从该数据点的 K 最近邻中选取一个，把该邻居的预测变量向量与原数据点之间的差异乘以一个 $0$ 到 $1$ 之间的随机数，再叠加到原数据点的预测变量上。这样就创建出与原始数据点相似但不完全相同的合成数据点。该方法及其他类似的合成抽样方法可以在 CRAN 的 [`smotefamily`](https://cran.r-project.org/web/packages/smotefamily/index.html) 包\index{R Packages!\texttt{smotefamily}}中找到。
 
-In addition to the strategies above, some methods can do sampling during training to cope with the effects of class imbalance. For example, random forests has a sampling step during training, and this step can be altered to do stratified sampling. We will be introducing random forests later in the chapter. 
+除了上述策略之外，某些方法可以在训练过程中进行抽样以应对类别不平衡的影响。例如，随机森林在训练过程中有一个抽样步骤，这一步骤可以改为分层抽样。我们将在本章后面介绍随机森林。
 
-However, even if we are doing the sampling on the training set to avoid problems, the test set proportions should have original class label proportions to evaluate the performance in a real-world situation. 
-
-
-### Altering case weights
-For some methods, we can use different case weights proportional to the imbalance suffered by the minority class. This means cases from the minority class will have higher case weights, which causes an effect as if we are up-sampling the minority class. Logistic regression-based methods and boosting methods are examples of algorithms that can utilize case weights, both of which will be introduced later.
-
-### Selecting different classification score cutoffs
-Another simple approach for dealing with class imbalance is to select a prediction score cutoff that minimizes the excess true positives or false positives depending on the direction of the class imbalance. This can simply be done using ROC curves. For example, the classical prediction cutoff for a  2-class classification problems is 0.5. We can alter this cutoff to optimize sensitivity and specificity. 
+然而，即便我们在训练集上做抽样以避免问题，测试集的类别比例仍应保持原始类别标签的比例，以便在真实世界情境下评估性能。
 
 
-## Dealing with correlated predictors 
-Highly correlated predictors can lead to collinearity issues and this can greatly increase the model variance, especially in the context of regression. In some cases, there could be relationships between multiple predictor variables and this is called multicollinearity. Having correlated variables will result in unnecessarily complex models with more than necessary predictor variables. From a data collection point of view, spending time and money for collecting correlated variables could be a waste of effort. In terms of linear regression or the models that are based on regression, the collinearity problem is more severe because it creates unstable models where statistical inference becomes difficult or unreliable. On the other hand, correlation between variables may not be a problem for the predictive performance if the correlation structure in the training and the future tests data sets are the same. However, more often, correlated structures within the training set might lead to overfitting.
+### 改变个案权重 {#altering-case-weights}
+对于某些方法，我们可以使用与少数类所遭受的不平衡成正比的不同个案权重（case weight）。这意味着来自少数类的个案将拥有更高的个案权重，其效果等同于我们对少数类进行了上采样。基于逻辑斯蒂回归的方法和提升（boosting）方法都是能够利用个案权重的算法示例，两者都将在后面介绍。
 
-Here are couple of things to do if collinearity \index{collinearity} is a problem:
-
-- We can do PCA on the training data, which creates new variables removing the collinearity between them. We can then train models on these new dimensions. The downside is that it is harder to interpret these variables. They are now linear combinations of original variables. The variable importance would be harder to interpret.
-
-- As we have already shown in the data preprocessing section, we can try variable filtering and reduce the number of correlated variables. However, this may not address the multicollinearity issue where linear combinations of variables might be correlated while they are not directly correlated themselves.
-
-- Method-specific techniques such as regularization \index{regularization}can decrease the effects of collinearity. Regularization, as we will see in the later chapter, is a technique that is used to prevent overfitting and it can also dampen the effects of collinearity. In addition, decision-tree-based methods could suffer less from the effects of collinearity. 
+### 选择不同的分类分数 cutoff {#selecting-different-classification-score-cutoffs}
+应对类别不平衡的另一个简单方法是：根据类别不平衡的方向，选择一个使多余的真阳性或假阳性最小化的预测分数 cutoff。这可以简单地用 ROC 曲线来完成。例如，二分类问题的经典预测 cutoff 是 0.5。我们可以改变这个 cutoff 来优化灵敏度与特异度。
 
 
-## Trees and forests: Random forests in action
+## 处理相关的预测变量 {#dealing-with-correlated-predictors}
+高度相关的预测变量会导致共线性（collinearity）问题，这会大大增加模型方差，尤其是在回归的情境下。在某些情况下，多个预测变量之间可能存在关系，这被称为多重共线性（multicollinearity）。变量相关会导致模型不必要地复杂、预测变量多于必要。从数据收集的角度看，花费时间和金钱去收集相关的变量可能是徒劳的。就线性回归或基于回归的模型而言，共线性问题更为严重，因为它会造成不稳定的模型，使统计推断变得困难或不可靠。另一方面，如果训练集和未来测试数据集中的相关结构相同，变量之间的相关性可能并不影响预测性能。然而，更常见的情况是，训练集内部的相关结构可能导致过拟合。
 
-### Decision trees
-Decision trees are a popular method for various machine learning tasks mostly because their interpretability is very high. A decision tree is a series of filters on the predictor variables. The series of filters end up in a class prediction. Each filter is a binary yes/no question, which creates bifurcations in the series of filters thus leading to a treelike structure. The filters are dependent on the type of predictor variables. If the variables are categorical, such as gender, then the filters could be "is gender female" type of questions. If the variables are continuous, such as gene expression, the filter could be "is PIGX expression larger than 210?". Every point where we filter samples based on these questions are called "decision nodes". The tree-fitting algorithm finds the best variables at decision nodes depending on how well they split the samples into classes after the application of the decision node. Decision trees handle both categorical and numeric predictor variables, they are easy to interpret, and they can deal with missing variables. Despite their advantages, decision trees tend to overfit if they are grown very deep and can learn irregular patterns.
+如果共线性 \index{collinearity} 是个问题，可以采取以下几种做法：
+
+- 我们可以对训练数据做 PCA，这会创建新变量并消除它们之间的共线性。然后我们可以在这些新维度上训练模型。缺点是这些变量更难解释：它们现在是原始变量的线性组合，变量重要性也更难解释。
+
+- 正如我们在数据预处理一节中已经展示的，我们可以尝试变量过滤，减少相关变量的数量。然而，这可能无法解决多重共线性问题，即变量的线性组合之间可能相关，而它们彼此之间并不直接相关。
+
+- 特定于方法的技术（如正则化 \index{regularization}）可以减弱共线性的影响。正如我们将在后面章节中看到的，正则化是一种用于防止过拟合的技术，它也能抑制共线性的影响。此外，基于决策树的方法受共线性影响可能较小。
+
+
+## 树与森林：随机森林实战 {#trees-and-forests-random-forests-in-action}
+
+### 决策树 {#decision-trees}
+决策树（decision tree）是各种机器学习任务中的常用方法，主要原因是它的可解释性非常高。决策树是对预测变量的一系列过滤器。这一系列过滤最终得到一个类别预测。每个过滤器都是一个二元的"是/否"问题，它在过滤序列中产生分叉，从而形成树状结构。过滤器取决于预测变量的类型。如果变量是分类型的，例如性别，过滤器可以是"性别是否为女性"这类问题。如果变量是连续型的，例如基因表达，过滤器可以是"PIGX 表达量是否大于 210？"。我们基于这些问题对样本进行过滤的每个位置都被称为"决策节点（decision node）"。树拟合算法会根据决策节点在应用之后把样本划分到各个类别的效果好坏，找出决策节点上最佳的变量。决策树既能处理分类型预测变量也能处理数值型预测变量，它们易于解释，并且可以处理缺失变量。尽管有这些优点，决策树如果生长得很深就容易过拟合，并且可能学到不规则的模式。
 \index{decision tree}
-There are many variants of tree-based machine learning algorithms. However, most algorithms construct decision nodes in a top down manner. They select the best variables to use in decision nodes based on how homogeneous the sample sets are after the split. One measure of homogeneity is "Gini impurity". This measure is calculated for each subset after the split and later summed up as a weighted average. For a decision node that splits the data perfectly in a two-class problem, the gini impurity will be $0$, and for a node that splits the data into a subset that has 50% class A and 50% class B the impurity will be $0.5$. Formally, the gini impurity, ${I}_{G}(p)$, of a set of samples with known class labels for $K$ classes is the following, where $p_{i}$ is the probability of observing class $i$ in the subset:
+基于树的机器学习算法有许多变体。然而，大多数算法都以自顶向下的方式构建决策节点。它们根据划分后样本集合的同质性程度来选择用于决策节点的最佳变量。同质性的一种度量是"基尼不纯度（Gini impurity）"。该度量在划分后对每个子集计算，之后再以加权平均的方式求和。对于一个在二分类问题中完美划分数据的决策节点，基尼不纯度将是 $0$；而对于把数据划分成一个含 50% 类别 A 和 50% 类别 B 的子集的节点，不纯度将是 $0.5$。形式上，对于含有 $K$ 个类别且类别标签已知的一组样本，其基尼不纯度 ${I}_{G}(p)$ 如下，其中 $p_{i}$ 是在该子集中观察到类别 $i$ 的概率：
 
 $$
 {\displaystyle {I}_{G}(p)=\sum _{i=1}^{K}p_{i}(1-p_{i})=\sum _{i=1}^{K}p_{i}-\sum _{i=1}^{K}{p_{i}}^{2}=1-\sum _{i=1}^{K}{p_{i}}^{2}}
@@ -537,81 +526,78 @@ $$
 
 
 
-For example, if a subset of data after split has 75% class A and 25% class B for that subset, the impurity would be $1-(0.75^2+0.25^2)=0.375$. If the other subset had 5% class A and 95% class B, its impurity would be $1-(0.95^2+0.05^2)=0.095$. If the subset sizes after the split were equal, total weighted impurity would be $0.5*0.375+0.5*0.095= 0.235$. These calculations will be done for each potential variable and the split, and every node will be constructed based on gini impurity decrease. If the variable is continuous, the cutoff value will be decided based on the best impurity. For example, gene expression values will have splits such as "PIGX expression < 2.1". Here $2.1$ is the cutoff value that produces the best impurity. There are other homogeneity measures, however gini impurity is the one that is used for random forests, which we will introduce next.
+例如，如果划分后的某个数据子集包含 75% 的类别 A 和 25% 的类别 B，其不纯度将是 $1-(0.75^2+0.25^2)=0.375$。如果另一个子集有 5% 的类别 A 和 95% 的类别 B，其不纯度将是 $1-(0.95^2+0.05^2)=0.095$。如果划分后两个子集的大小相等，总的加权不纯度将是 $0.5*0.375+0.5*0.095= 0.235$。这些计算会对每个候选变量和划分进行，每个节点都将基于基尼不纯度的下降来构建。如果变量是连续型的，cutoff 值将根据最佳不纯度来确定。例如，基因表达值会有诸如 "PIGX expression < 2.1" 的划分。这里 $2.1$ 就是产生最佳不纯度的 cutoff 值。还有其他同质性度量，但基尼不纯度是随机森林所使用的度量，我们接下来将介绍随机森林。
 
 
-### Trees to forests
-Random forests are devised to counter the shortcomings of decision trees. They are simply ensembles of decision trees. Each tree is trained with a different randomly selected part of the data with randomly selected predictor variables. The goal of introducing randomness is to reduce the variance of the model so it does not overfit, at the expense of a small increase in the bias and some loss of interpretability. This strategy generally boosts the performance of the final model.\index{random forest}
+### 从树到森林 {#trees-to-forests}
+随机森林（random forest）的设计是为了弥补决策树的不足。它们就是决策树的集成（ensemble）。每棵树都用数据中随机选取的一部分以及随机选取的预测变量来训练。引入随机性的目的是降低模型的方差，使其不过拟合，代价是偏差略有增加以及可解释性有所损失。这种策略通常会提升最终模型的性能。\index{random forest}
 
-The random forests algorithm tries to decorrelate the trees so that they learn different things about the data. It does this by selecting a random subset of variables. If one or a few predictor variables are very strong predictors for the response variable, these features will be selected in many of the trees, causing them to become correlated. Random subsampling of predictor variables ensures that not always the best predictors overall are selected for every tree and, the model does
-have a chance to learn other features of the data.
+随机森林算法试图让各棵树之间去相关，使它们从数据中学到不同的东西。它通过选择一个随机变量子集来做到这一点。如果一个或少数几个预测变量是响应变量的非常强的预测因子，这些特征会在许多树中被选中，导致这些树变得相关。对预测变量进行随机子抽样可以确保并非每棵树都选中总体上最好的预测变量，从而让模型
+有机会学习数据的其他特征。
 
-Another sampling method introduced when building random forest models is bootstrap resampling before constructing each tree. This brings the advantage of out-of-the-bag (OOB) error prediction. In this case, the prediction error can be estimated for training samples that were OOB, meaning they were not used in the training, for some percentage of the trees. The prediction error for each sample can be estimated from the trees where that sample was OOB. OOB estimates claimed to be a good alternative to cross-validation estimated errors [@breiman2001random].
+构建随机森林模型时引入的另一种抽样方法是在构建每棵树之前进行 bootstrap 重抽样。这带来了袋外（OOB）误差预测的优点。在这种情况下，可以对那些 OOB 的训练样本（即对一定比例的树而言未参与训练的样本）估计预测误差。每个样本的预测误差可以从该样本为 OOB 的那些树来估计。据称 OOB 估计是交叉验证误差估计的一个不错的替代 [@breiman2001random]。
 
-```{r,RFcartoon,fig.cap="Random forest concept. Individual decision trees are built with sampling strategies. Votes from each tree define the final class.",fig.align = 'center',out.width='70%',echo=FALSE}
+```{r,RFcartoon,fig.cap="随机森林的概念。每棵决策树通过不同的抽样策略构建。来自每棵树的投票决定了最终的类别。",fig.align = 'center',out.width='70%',echo=FALSE}
 knitr::include_graphics("images/ml-random-forest-features.png" )
 ```
 
 
-For demonstration purposes, we will use the `caret` \index{R Packages!\texttt{caret}}package interface to the `ranger` random forest package\index{R Packages!\texttt{ranger}}. This is a fast implementation of the original random forest algorithm. For random forests, we have two critical arguments. One of the most critical arguments for random forest is the number of predictor variables to sample in each split of the tree. This parameter controls the independence between the trees, and as explained before, this limits overfitting. Below, we are going to fit a random forest model to our tumor subtype problem. We will set `mtry=100` and not perform the training procedure to find the best `mtry` value for simplicity. However, it is good practice
-to run the model with cross-validation and let it pick the best parameters based on the cross-validation performance. It defaults to the square root of number of predictor variables. Another variable we can tune is the minimum node size of terminal nodes in the trees (`min.node.size`). This controls the depth of the trees grown. Setting this to larger numbers might cost a small loss in accuracy but the algorithm will run faster.
-```{r,RFex,fig.cap="description",fig.align = 'center',out.width='70%'}
+为了便于演示，我们将使用 `caret` \index{R Packages!\texttt{caret}}包中面向 `ranger` 随机森林包\index{R Packages!\texttt{ranger}}的接口。这是原始随机森林算法的一个快速实现。对于随机森林，我们有两个关键参数。其中最关键的参数之一是在树的每次划分中要抽样的预测变量数量。该参数控制各棵树之间的独立性，如前所述，这限制了过拟合。下面，我们将为肿瘤亚型问题拟合一个随机森林模型。为简单起见，我们将设置 `mtry=100`，不执行寻找最佳 `mtry` 值的训练过程。然而，更好的做法是用交叉验证运行模型，让它根据交叉验证性能选择最佳参数。它的默认值是预测变量数量的平方根。我们可以调的另一个变量是树中终端节点的最小节点大小（`min.node.size`）。它控制所生长树的深度。把它设为更大的数字可能会带来少量准确率损失，但算法会运行得更快。
+```{r,RFex,fig.cap="描述",fig.align = 'center',out.width='70%'}
 set.seed(17)
 
-# we will do no resampling based prediction error
-# although it is advised to do so even for random forests
+# 我们将不做基于重抽样的预测误差估计
+# 尽管即便对随机森林也建议这样做
 trctrl <- trainControl(method = "none")
 
-# we will now train random forest model
-rfFit <- train(subtype~., 
-               data = training, 
+# 我们现在训练随机森林模型
+rfFit <- train(subtype~.,
+               data = training,
                method = "ranger",
                trControl=trctrl,
-               importance="permutation", # calculate importance
+               importance="permutation", # 计算重要性
                tuneGrid = data.frame(mtry=100,
                                      min.node.size = 1,
                                      splitrule="gini")
                )
-# print OOB error
+# 打印 OOB 误差
 rfFit$finalModel$prediction.error
 ```
 
-### Variable importance
-Random forests come with built-in variable importance metrics. One of the metrics is similar to the "variable dropout metric" where the predictor variables are permuted. In this case, OOB samples are used and the variables are permuted one at a time. Every time, the samples with the permuted variables are fed to the network and the decrease in accuracy is measured. Using this quantity, the variables can be ranked. \index{variable importance}
+### 变量重要性 {#variable-importance-1}
+随机森林自带内置的变量重要性度量。其中一种度量类似于"变量丢弃度量"：对预测变量进行置换。在这种情况下，使用的是 OOB 样本，并且变量一次只被置换一个。每次，把带有置换变量的样本输入网络并测量准确率的下降。利用这个量，可以对变量排序。 \index{variable importance}
 
-A less costly method with similar performance is to use gini impurity. Every time a variable is used in a tree to make a split, the gini impurity is less than the parent node. This method adds up these gini impurity decreases for each individual variable across the trees and divides it by the number of the trees in the forest. This metric is often consistent with the permutation importance measure [@breiman2001random]. Below, we are going to plot the permutation-based importance metric. This metric has been calculated during the run of the model above. We will use the `caret::varImp()` function to access the importance values and plot them using the `plot()` function; the result is shown in Figure \@ref(fig:RFvarImp). 
+一种代价更低且性能相近的方法是使用基尼不纯度。每当一个变量在树中被用于划分时，其基尼不纯度都低于父节点。该方法把每个变量在各棵树中的这些基尼不纯度下降累加起来，再除以森林中树的数量。这一度量通常与置换重要性度量一致 [@breiman2001random]。下面，我们将绘制基于置换的重要性度量。该度量已在上面的模型运行过程中计算出来。我们将使用 `caret::varImp()` 函数获取重要性取值，并用 `plot()` 函数绘制它们；结果如图 \@ref(fig:RFvarImp) 所示。
 
-```{r,RFvarImp,fig.cap="Top 10 important variables based on permutation-based method for the random forest classification.",fig.align = 'center',out.width='50%'}
+```{r,RFvarImp,fig.cap="基于置换方法得到的随机森林分类前 10 个重要变量。",fig.align = 'center',out.width='50%'}
 plot(varImp(rfFit),top=10)
 ```
+## 逻辑斯蒂回归与正则化 {#logistic-regression-and-regularization}
+逻辑斯蒂回归 \index{logistic regression} 是一种统计方法，用于基于预测变量对二分类型的响应变量建模。虽然它最初是为两类或二值响应问题设计的，但该方法可以推广到多类问题。然而，我们的示例肿瘤样本数据是一个二值响应或两类问题，因此本章不会深入探讨多类情形。
 
-
-## Logistic regression and regularization
-Logistic regression \index{logistic regression} is a statistical method that is used to model a binary response variable based on predictor variables. Although initially devised for two-class or binary response problems, this method can be generalized to multiclass problems. However, our example tumor sample data is a binary response or two-class problem, therefore we will not go into the  multiclass case in this chapter.
-
-Logistic regression is very similar to linear regression as a concept and it can be thought of as a "maximum likelihood estimation" problem where we are trying to find statistical parameters that maximize the likelihood of the observed data being sampled from the statistical distribution of interest. This is also very related to the general cost/loss function approach we see in supervised machine learning algorithms. In the case of binary response variables, the simple linear regression model, such as $y_i \sim \beta _{0}+\beta _{1}x_i$, would be a poor choice because it can easily generate values outside of the $0$ to $1$ boundary. What we need is a
-model that restricts the lower bound of the prediction to zero and an upper
-bound to $1$. The first thing towards this requirement is to formulate the problem differently. If $y_i$ can only be $0$ or $1$, we can formulate $y_i$ as a realization of a random variable that can take the values one and zero with probabilities $p_i$ and $1-{p_i}$, respectively. This random variable follows the Bernoulli distribution, and instead of predicting the binary variable we can formulate the problem as $p_i \sim \beta _{0}+\beta _{1}x_i$. However, our initial problem still stands, simple linear regression will still result in values that are beyond $0$ and $1$ boundaries. A model that satisfies the boundary requirement is the logistic equation shown below.
+从概念上讲，逻辑斯蒂回归与线性回归非常相似，它可以被看作一个"最大似然估计（maximum likelihood estimation）"问题：我们试图找到使观测数据从所关注的统计分布中被抽取出来的似然最大的统计参数。这也与我们在有监督机器学习算法中看到的一般代价/损失函数方法密切相关。对于二值响应变量，简单线性回归模型（例如 $y_i \sim \beta _{0}+\beta _{1}x_i$）会是一个糟糕的选择，因为它很容易产生超出 $0$ 到 $1$ 边界的值。我们需要的是
+一个把预测的下界限制为零、把上界限制为 $1$ 的
+模型。朝着这个要求迈进的第一步是用不同的方式表述问题。如果 $y_i$ 只能取 $0$ 或 $1$，我们可以把 $y_i$ 表述为一个随机变量的实现，该随机变量分别以概率 $p_i$ 和 $1-{p_i}$ 取值 1 和 0。这个随机变量服从伯努利分布，于是我们可以不预测二值变量，而是把问题表述为 $p_i \sim \beta _{0}+\beta _{1}x_i$。然而，我们最初的问题依然存在：简单线性回归仍会产生超出 $0$ 和 $1$ 边界的值。满足边界要求的模型是下面展示的逻辑斯蒂方程。
 
 $$
 {\displaystyle p_i={\frac {e^{(\beta _{0}+\beta _{1}x_i)}}{1+e^{(\beta _{0}+\beta_{1}x_i)}}}}
 $$
 
-This equation can be linearized by the following transformation
+通过下面的变换，这个方程可以被线性化
 
 $$
 {\displaystyle \operatorname{logit} (p_i)=\ln \left({\frac {p_i}{1-p_i}}\right)=\beta _{0}+\beta _{1}x_i}
 $$
-The left-hand side is termed the logit, which stands for “logistic unit". It is also known as the log odds. In this case, our model will produce values on the log scale and with the logistic equation above, we can transform the values to the $0-1$ range. Now, the question remains: "What are the best parameter estimates for our training set". Within the maximum likelihood framework\index{maximum likelihood estimation} we have touched upon in Chapter \@ref(stats), the best parameter estimates are the ones that maximize the likelihood of the statistical model actually producing the observed data. You can think of this fitting as a probability distribution to an observed data set. The parameters of the probability distribution should maximize the likelihood that the observed data came from the distribution in question. If we were using a Gaussian distribution we would change the mean and variance parameters until the observed data was more plausible to be drawn from that specific Gaussian distribution. 
+等式左边被称为 logit，代表"逻辑斯蒂单位（logistic unit）"。它也被称为对数几率（log odds）。在这种情况下，我们的模型将在对数尺度上产生取值，借助上面的逻辑斯蒂方程，我们可以把这些值变换回 $0-1$ 范围。现在问题依然存在："对于我们训练集的最佳参数估计是什么"。在我们在第 \@ref(stats) 章中触及的最大似然框架\index{maximum likelihood estimation}内，最佳参数估计是使统计模型实际产生观测数据的似然最大的那些估计。你可以把这种拟合看作是为一个观测数据集拟合概率分布。概率分布的参数应当最大化观测数据来自所讨论分布的似然。如果我们使用的是高斯分布，我们会不断调整均值和方差参数，直到观测数据更可能来自那个特定的高斯分布。
 
-In logistic regression, \index{logistic regression}the response variable is modeled with a binomial distribution or its special case Bernoulli distribution. The value of each response variable, $y_i$, is 0 or 1, and we need to figure out parameter $p_i$ values that could generate such a distribution of 0s and 1s. If we can find the best $p_i$ values for each tumor sample $i$, we would be maximizing the log-likelihood function of the model over the observed data. The maximum log-likelihood function for our binary response variable case is shown as Equation \@ref(eq:logLik). 
+在逻辑斯蒂回归中， \index{logistic regression}响应变量是用二项分布或其特殊情形伯努利分布来建模的。每个响应变量 $y_i$ 的取值为 0 或 1，我们需要找出能产生这样一种 0 和 1 分布的参数 $p_i$ 值。如果我们能为每个肿瘤样本 $i$ 找到最佳的 $p_i$ 值，我们就是在观测数据上最大化模型的对数似然函数。对于我们的二值响应变量情形，最大对数似然函数如式 \@ref(eq:logLik) 所示。
 
 \begin{equation}
  \operatorname{\ln} (L)=\sum_{i=1}^N\bigg[{\ln(1-p_i)+y_i\ln \left({\frac {p_i}{1-p_i}}\right)\bigg]}
  (\#eq:logLik)
 \end{equation}
 
-In order to maximize this equation we have to find optimum $p_i$ values which are dependent on parameters $\beta_0$ and $\beta_1$, and also dependent on the  values of predictor variables $x_i$. We can rearrange the equation replacing $p_i$ with the logistic equation. In addition, many optimization functions minimize rather than maximize. Therefore, we will be using negative log likelihood, which is also called  the "log loss" or "logistic loss" function. The function below is the "log loss" function. We substituted $p_i$ with the logistic equation and simplified the expression.
+为了最大化这个等式，我们必须找到最优的 $p_i$ 值，它依赖于参数 $\beta_0$ 和 $\beta_1$，也依赖于预测变量 $x_i$ 的取值。我们可以代入逻辑斯蒂方程替换 $p_i$ 来重新整理该等式。此外，许多优化函数是求最小值而非最大值。因此，我们将使用负对数似然，它也被称为"对数损失（log loss）"或"逻辑斯蒂损失（logistic loss）"函数。下面的函数就是"对数损失"函数。我们把 $p_i$ 替换为逻辑斯蒂方程并简化了表达式。
 
 \begin{equation}
 \operatorname L_{log}=-{\ln}(L)=-\sum_{i=1}^N\bigg[-{\ln(1+e^{(\beta _{0}+\beta _{1}x_i)})+y_i \left(\beta _{0}+\beta _{1}x_i\right)\bigg]}
@@ -619,156 +605,154 @@ In order to maximize this equation we have to find optimum $p_i$ values which ar
 \end{equation}
 
 
-Now, let us see how this works in practice. First, as in the example above we will use one predictor variable, the expression of one gene to classify tumor samples to "CIMP" and "noCIMP" subtypes. We will be using PDPN gene expression, which was one of the most important variables in our random forest model. We will use the formula interface in `caret`, where we will supply the names of the response and predictor variables in a formula. In this case, we will be using a core R function, `glm()`, from the `stats` package.\index{R Packages!\texttt{stats}} "glm" stands for generalized linear models, and it is the main interface for different types of regression 
-in R. 
-```{r, logReg1,out.width='60%',fig.width=5,fig.cap="Sigmoid curve for prediction of subtype based on one predictor variable."}
+现在，让我们看看这在实践中如何运作。首先，与上面的例子一样，我们将使用一个预测变量——某个基因的表达量——来把肿瘤样本分类为 "CIMP" 和 "noCIMP" 亚型。我们将使用 PDPN 基因的表达量，它是我们的随机森林模型中最重要的变量之一。我们将使用 `caret` 的公式接口，即在公式中提供响应变量和预测变量的名称。在本例中，我们将使用来自 `stats` 包\index{R Packages!\texttt{stats}}的核心 R 函数 `glm()`。"glm" 代表广义线性模型（generalized linear models），它是 R 中进行各类回归
+的主要接口。
+```{r, logReg1,out.width='60%',fig.width=5,fig.cap="基于单一预测变量预测亚型的 S 形曲线。"}
 
-# fit logistic regression model
-# method and family defines the type of regression
-# in this case these arguments mean that we are doing logistic
-# regression
-lrFit = train(subtype ~ PDPN,  
+# 拟合逻辑斯蒂回归模型
+# method 和 family 定义回归的类型
+# 在本例中，这些参数意味着我们在做逻辑斯蒂回归
+lrFit = train(subtype ~ PDPN,
                data=training, trControl=trainControl("none"),
                method="glm", family="binomial")
 
-# create data to plot the sigmoid curve
+# 创建用于绘制 S 形曲线的数据
 newdat <- data.frame(PDPN=seq(min(training$PDPN),
                                max(training$PDPN),len=100))
 
-# predict probabilities for the simulated data
+# 为模拟数据预测概率
 newdat$subtype = predict(lrFit, newdata=newdat, type="prob")[,1]
 
-# plot the sigmoid curve and the training data
-plot(ifelse(subtype=="CIMP",1,0) ~ PDPN, 
+# 绘制 S 形曲线与训练数据
+plot(ifelse(subtype=="CIMP",1,0) ~ PDPN,
      data=training, col="red4",
      ylab="subtype as 0 or 1", xlab="PDPN expression")
 lines(subtype ~ PDPN, newdat, col="green4", lwd=2)
 ```
 
-Figure \@ref(fig:logReg1) shows the sigmoidal curve that is fitted by the logistic regression. "noCIMP" subtype has higher expression of the PDPN gene than the "CIMP" subtype. In other words, the higher the values of PDPN, the more likely that the tumor sample will be classified as "noCIMP". We can also assess the performance of our model with the test set and the training set. Let us try to do that again with the `caret::predict()` and `caret::confusionMatrix()` functions. 
+图 \@ref(fig:logReg1) 展示了由逻辑斯蒂回归拟合出的 S 形曲线。"noCIMP" 亚型的 PDPN 基因表达量高于 "CIMP" 亚型。换句话说，PDPN 的取值越高，肿瘤样本就越可能被分类为 "noCIMP"。我们还可以用测试集和训练集来评估模型的性能。让我们再次使用 `caret::predict()` 和 `caret::confusionMatrix()` 函数来做这件事。
 ```{r confusionLR2}
 
-# training accuracy 
+# 训练准确率
 class.res=predict(lrFit,training[,-1])
 confusionMatrix(training[,1],class.res)$overall[1]
 
-# test accuracy 
+# 测试准确率
 class.res=predict(lrFit,testing[,-1])
 confusionMatrix(testing[,1],class.res)$overall[1]
 
 ```
-The test accuracy\index{accuracy} is slightly worse than the training accuracy. Overall this is not as good as k-NN\index{k-nearest neighbors (k-NN)}, but remember we used only one predictor variable. We have thousands of genes as predictor variables. Now we will try to use all of them in the classification problem. After fitting the model, we will check training and test accuracy. We fit the model again with the `caret::train()` function.
+测试准确率\index{accuracy}略差于训练准确率。总体而言，它不如 k-NN\index{k-nearest neighbors (k-NN)}，但请记住我们只用了一个预测变量。我们有成千上万个基因可作为预测变量。现在我们将在分类问题中尝试使用所有这些变量。拟合模型之后，我们将检查训练准确率和测试准确率。我们再次使用 `caret::train()` 函数拟合模型。
 ```{r logRegMulti, warning=FALSE,message=FALSE}
-lrFit2 = train(subtype ~ .,  
-                data=training, 
-                # no model tuning with sampling
+lrFit2 = train(subtype ~ .,
+                data=training,
+                # 不带抽样的模型调参
                 trControl=trainControl("none"),
                 method="glm", family="binomial")
 
-# training accuracy 
+# 训练准确率
 class.res=predict(lrFit2,training[,-1])
 confusionMatrix(training[,1],class.res)$overall[1]
 
-# test accuracy 
+# 测试准确率
 class.res=predict(lrFit2,testing[,-1])
 confusionMatrix(testing[,1],class.res)$overall[1]
 
-  
+
 ```
-Training accuracy is $1$, so training error is $0$, and nothing is misclassified in the training set. However, test accuracy/error is close to terrible. It does only little better than a random guess. If we randomly assigned class labels we would get 0.5 accuracy. The test set accuracy is 0.55 despite the 100% training accuracy. This is because the model overfits to the training data. There are too many variables in the model. The number of predictor variables is ~6.5 times more than the number of samples. The excess of predictor variables makes the model very flexible (high variance), and this leads to overfitting.
+训练准确率是 $1$，因此训练误差为 $0$，训练集中没有任何样本被误分类。然而，测试准确率/误差则接近于糟糕。它只比随机猜测好一点点。如果我们随机分配类别标签，会得到 0.5 的准确率。尽管训练准确率是 100%，测试集准确率却只有 0.55。这是因为模型对训练数据过拟合了。模型中的变量太多了。预测变量的数量约为样本数量的 6.5 倍。过多的预测变量使模型非常灵活（高方差），这导致了过拟合。
 
-### Regularization in order to avoid overfitting
-If \index{regularization}we can limit the flexibility of the model, this might help with performance on the unseen, new data sets. Generally, any modification of the learning method to improve performance on the unseen datasets is called regularization. We need regularization to introduce bias to the model and to decrease the variance. This can be achieved by modifying the loss function with a penalty term which effectively shrinks the estimates of the coefficients. Therefore these types of methods within the framework of regression are also called "shrinkage" methods or "penalized regression" methods.\index{overfitting} 
+### 用正则化避免过拟合 {#regularization-in-order-to-avoid-overfitting}
+如果 \index{regularization} 我们能限制模型的灵活性，这可能有助于模型在未见过的、新的数据集上的表现。一般来说，对学习方法所做的、旨在提高其在未见数据集上性能的任何修改都被称为正则化（regularization）。我们需要正则化来给模型引入偏差并降低方差。这可以通过在损失函数中加入一个惩罚项来实现，该惩罚项会有效地收缩系数的估计。因此，回归框架内的这类方法也被称为"收缩（shrinkage）"方法或"惩罚回归（penalized regression）"方法。\index{overfitting}
 
-One way to ensure shrinkage is to add the penalty term, $\lambda\sum{\beta_j}^2$, to the loss function. This penalty term is also known as the L2 norm or L2 penalty. It is calculated as the square root of the sum of the squared vector values. This term will help shrink the coefficients in the regression towards zero. The new loss function is as follows, where $j$ is the number of parameters/coefficients in the model and $L_{log}$ is the log loss function in Eq. \@ref(eq:llog).
+确保收缩的一种方法是把惩罚项 $\lambda\sum{\beta_j}^2$ 加入损失函数。这个惩罚项也被称为 L2 范数或 L2 惩罚。它计算为向量取值平方和的平方根。这一项将帮助把回归中的系数向零收缩。新的损失函数如下，其中 $j$ 是模型中参数/系数的编号，$L_{log}$ 是式 \@ref(eq:llog) 中的对数损失函数。
 
 \begin{equation}
 L_{log}+\lambda\sum_{j=1}^p{\beta_j}^2
 (\#eq:L2norm)
 \end{equation}
 
-This penalized loss function is called "ridge regression" [@hoerl1970ridge].\index{ridge regression} When we add the penalty, the only way the optimization procedure keeps the overall loss function minimum is to assign smaller values to the coefficients. The $\lambda$ parameter controls how much emphasis is given to the penalty term. The higher the $\lambda$ value, the more coefficients in the regression will be pushed towards zero. However, they will never be exactly zero. This is not desirable if we want the model to select important variables. A small modification to the penalty is to use the absolute values of $B_j$ instead of squared values. This penalty is called the "L1 norm" or "L1 penalty". The regression method that uses the L1 penalty is known as "Lasso regression"\index{lasso regression} [@tibshirani1996regression].
+这个带惩罚的损失函数被称为"岭回归（ridge regression）" [@hoerl1970ridge]。\index{ridge regression}当我们加上惩罚时，优化过程要保持总损失函数最小，唯一的办法就是给系数赋予更小的值。$\lambda$ 参数控制惩罚项被赋予多大程度的权重。$\lambda$ 值越高，回归中就会有越多的系数被推向零。然而，它们永远不会恰好为零。如果我们希望模型挑选重要变量，这并不理想。对惩罚的一个小改动是使用 $B_j$ 的绝对值代替平方值。这个惩罚被称为"L1 范数"或"L1 惩罚"。使用 L1 惩罚的回归方法被称为"Lasso 回归"\index{lasso regression} [@tibshirani1996regression]。
 
 $$
 L_{log}+\lambda\sum_{j=1}^p{|\beta_j}|
 $$
-However, the L1 penalty tends to pick one variable at random when predictor variables are correlated. In this case, it looks like one of the variables is not important although it might still have predictive power. The Ridge regression on the other hand shrinks coefficients of correlated variables towards each other, keeping all of them. It has been shown that both Lasso and Ridge regression have their drawbacks and advantages [@friedman2010regularization]. More recently, a method called "elastic net" \index{elastic net}was proposed to include the best of both worlds [@zou2005regularization]. This method uses both L1 and L2 penalties. The equation below shows the modified loss function by this penalty. As you can see the $\lambda$ parameter still controls the weight that is given to the penalty. This time the additional parameter $\alpha$ controls the weight given to L1 or L2 penalty and it is a value between 0 and 1. 
+然而，当预测变量相关时，L1 惩罚倾向于随机挑出其中一个变量。在这种情况下，看起来某个变量不重要，尽管它可能仍有预测能力。而岭回归则会把相关变量的系数彼此相近地收缩，把它们都保留下来。已有研究表明，Lasso 和岭回归各有其缺点和优点 [@friedman2010regularization]。最近，一种被称为"弹性网络（elastic net）" \index{elastic net}的方法被提出，以兼取两者之长 [@zou2005regularization]。该方法同时使用 L1 和 L2 惩罚。下面的等式展示了经该惩罚修改后的损失函数。如你所见，$\lambda$ 参数仍然控制赋予惩罚的权重。这一次，附加参数 $\alpha$ 控制赋予 L1 或 L2 惩罚的权重，它是 0 到 1 之间的一个值。
 $$
 L_{log}+\lambda\sum_{j=1}^p{(\alpha\beta_j^2+(1-\alpha)|\beta_j}|)
 $$
 
-We have now got the concept behind regularization and we can see how it works in practice. We are going to use elastic net on our tumor subtype prediction problem. We will let cross-validation select the best $\lambda$ and we will fix the $\alpha$ parameter at $0.5$.
+我们现在已经掌握了正则化背后的概念，可以看看它在实践中如何起作用。我们将在肿瘤亚型预测问题上使用弹性网络。我们将让交叉验证来选择最佳的 $\lambda$，并把 $\alpha$ 参数固定为 $0.5$。
 ```{r}
 set.seed(17)
 library(glmnet)
 
-# this method controls everything about training
-# we will just set up 10-fold cross validation
+# 该方法控制训练的一切
+# 我们只设置 10 折交叉验证
 trctrl <- trainControl(method = "cv",number=10)
 
-# we will now train elastic net model
-# it will try
-enetFit <- train(subtype~., data = training, 
+# 我们现在训练弹性网络模型
+# 它会尝试
+enetFit <- train(subtype~., data = training,
                  method = "glmnet",
                  trControl=trctrl,
-                 # alpha and lambda parameters to try
+                 # 要尝试的 alpha 和 lambda 参数
                  tuneGrid = data.frame(alpha=0.5,
                                        lambda=seq(0.1,0.7,0.05)))
 
-# best alpha and lambda values by cross-validation accuracy
+# 交叉验证准确率给出的最佳 alpha 和 lambda 值
 enetFit$bestTune
 
-# test accuracy 
+# 测试准确率
 class.res=predict(enetFit,testing[,-1])
 confusionMatrix(testing[,1],class.res)$overall[1]
 
 ```
-As you can see regularization worked, the tuning step selected $\lambda=1$, and we were able to get a satisfactory test set accuracy with the best model.
+如你所见，正则化奏效了，调参步骤选择了 $\lambda=1$，我们用最佳模型获得了令人满意的测试集准确率。
 
 
-### Variable importance 
-The variable importance\index{variable importance} of the penalized regression, especially for lasso and elastic net, is more or less out of the box. As discussed, these methods will set regression coefficients for irrelevant variables to zero. This provides a system for selecting important variables but it does not necessarily provide a way to rank them. Using the size of the regression coefficients is a way to rank predictor variables, however if the data is not normalized, you will get different scales for different variables. In our case, we normalized the data and we know that the variables have the same scale before they went into the training. We can use this fact and rank them based on the regression coefficients. The `caret::varImp()` function uses the coefficients to rank the variables from the elastic net model. Below, were going to plot the top 10 important variables which are normalized to the importance of the most important variable.
-```{r varImpEnet,out.width='60%',fig.width=5,fig.cap="Variable importance metric for elastic net. This metric uses regression coefficients as importance."}
+### 变量重要性 {#variable-importance-2}
+惩罚回归的变量重要性\index{variable importance}，尤其是 lasso 和弹性网络，基本上是现成的。如前所述，这些方法会把无关变量的回归系数设为零。这提供了一套挑选重要变量的机制，但不一定提供对它们排序的方法。使用回归系数的大小是给预测变量排序的一种方式，但如果数据没有归一化，不同变量会得到不同的尺度。在我们的例子中，我们对数据做了归一化，并且知道变量在进入训练之前具有相同的尺度。我们可以利用这一事实，根据回归系数对它们排序。`caret::varImp()` 函数使用系数对弹性网络模型中的变量排序。下面，我们将绘制前 10 个重要变量，它们已按最重要变量的重要性进行了归一化。
+```{r varImpEnet,out.width='60%',fig.width=5,fig.cap="弹性网络的变量重要性度量。该度量使用回归系数作为重要性。"}
 plot(varImp(enetFit),top=10)
 ```
 
 
 ```{block2, glmnetHastie, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- Lecture by Trevor Hastie on regularized regression. You probably need to understand the basics of regression and its terminology to follow this. However, the lecture is not very heavy on math. https://youtu.be/BU2gjoLPfDc
+- Trevor Hastie 关于正则化回归的讲座。你需要理解回归的基础知识及其术语才能跟上。不过，这个讲座并不涉及太重的数学。https://youtu.be/BU2gjoLPfDc
 
 ```
+## 其他有监督算法 {#other-supervised-algorithms}
+为了完整性，我们接下来将再介绍几个其他的有监督算法，但不会那么详细。这些算法与我们上面介绍的其他算法一样流行，对计算基因组学感兴趣的人会在该领域中看到它们被用于解决不同的问题。这些算法同样符合优化代价/损失函数的一般框架。然而，构建代价函数的途径以及代价函数本身在每种情况下都各不相同。
 
-## Other supervised algorithms
-We will next introduce a couple of other supervised algorithms for completeness but in less detail. These algorithms are also as popular as the others we introduced above and people who are interested in computational genomics see them used in the field for different problems. These algorithms also fit to the general framework of optimization of a cost/loss function. However, the approaches to the construction of the cost function and the cost function itself are different in each case.
 
+### 梯度提升 {#gradient-boosting}
+梯度提升（gradient boosting）是一种使用决策树集成进行预测的模型，与随机森林类似。然而，决策树是按顺序依次加入的，因此这些模型也被称为"多重可加回归树（Multiple Additive Regression Trees，MART）" [@friedman2003mart]。除此之外，你还会在文献中看到类似的方法被称为"梯度提升机（Gradient boosting machines，GBM）"[@friedman2001gbm] 或"提升回归树（Boosted regression trees，BRT）" [@elith2008brt]。
 
-### Gradient boosting 
-Gradient boosting is a prediction model that uses an ensemble of decision trees similar to random forest. However, the decision trees are added sequentially, which is why these models are also called "Multiple Additive Regression Trees (MART)" [@friedman2003mart]. Apart from this, you will see similar methods called "Gradient boosting machines (GBM)"[@friedman2001gbm] or "Boosted regression trees (BRT)" [@elith2008brt] in the literature. 
-
-Generally, "boosting" \index{gradient boosting} refers to an iterative learning approach where each new model tries to focus on data points where the previous ensemble of simple models did not predict well. Gradient boosting is an improvement over that, where each new model tries to focus on the residual errors (prediction error for the current ensemble of models) of the previous model. Specifically in gradient boosting, the simple models are trees.  As in random forests, many trees are grown but in this case, trees are sequentially grown and each tree focuses on fixing the shortcomings of the previous trees. Figure \@ref(fig:GBMcartoon) shows this concept.  One of the most widely used algorithms for gradient boosting is `XGboost` which stands for "extreme gradient boosting" [@chen2016xgboost]. Below we will demonstrate how to use this on our problem. `XGboost`\index{R Packages!\texttt{XGboost}} as well as other gradient boosting methods has many parameters to regularize and optimize the complexity of the model. Finding the best parameters for your problem might take some time. However, this flexibility comes with benefits; methods depending on `XGboost` have won many machine learning competitions [@chen2016xgboost]. 
-```{r,GBMcartoon,fig.cap="Gradient boosting machines concept. Individual decision trees are built sequentially in order to fix the errors from the previous trees.",fig.align = 'center',out.width='70%',echo=FALSE}
+一般来说，"提升（boosting）" \index{gradient boosting} 指的是一种迭代学习方法：每个新模型都试图专注于之前由简单模型组成的集成预测得不好的数据点。梯度提升是对它的改进：每个新模型都试图专注于上一个模型的残差误差（当前模型集成的预测误差）。具体到梯度提升，简单模型就是树。与随机森林一样，会生长很多树，但在这种情况下，树是按顺序依次生长的，每棵树都专注于修正之前那些树的不足之处。图 \@ref(fig:GBMcartoon) 展示了这一概念。梯度提升中使用最广泛的算法之一是 `XGboost`，它代表"极端梯度提升（extreme gradient boosting）" [@chen2016xgboost]。下面我们将演示如何把它用于我们的问题。`XGboost`\index{R Packages!\texttt{XGboost}}与其他梯度提升方法一样，有许多用于正则化和优化模型复杂度的参数。为你的问题找到最佳参数可能需要一些时间。然而，这种灵活性带来了好处：依赖 `XGboost` 的方法已经赢得了许多机器学习竞赛 [@chen2016xgboost]。
+```{r,GBMcartoon,fig.cap="梯度提升机的概念。逐棵依次构建决策树，以修正之前那些树的误差。",fig.align = 'center',out.width='70%',echo=FALSE}
 knitr::include_graphics("images/ml-GBM-features.png" )
 ```
 
-The most important parameters are number of trees (`nrounds`),  tree depth (`max_depth`), and learning rate or shrinkage (`eta`). Generally, the more trees we have, the better the algorithm will learn because each tree tries to fix classification errors that the previous tree ensemble could not perform. Having too many trees might cause overfitting. However, the learning rate parameter,  eta, combats that by shrinking the contribution of each new tree. This can be set to lower values if you have many trees. You can either set a large number of trees and then tune the model with the learning rate parameter or set the learning rate low, say to $0.01$ or $0.1$ and tune the number of trees. Similarly, tree depth also controls for overfitting. The deeper the tree, the more usually it will overfit. This has to be tuned as well; the default is at 6. You can try to explore a range around the default. Apart from these, as in random forests, you can subsample the training data and/or the predictive variables. These strategies can also help you counter overfitting.  
+最重要的参数是树的数量（`nrounds`）、树深度（`max_depth`）以及学习率或收缩率（`eta`）。一般来说，树越多，算法学得越好，因为每棵树都试图修正之前的树集成没能完成的分类任务。树太多可能导致过拟合。不过，学习率参数 eta 可以通过收缩每棵新树的贡献来对抗这一点。如果你有很多树，可以把它设为较小的值。你既可以设置大量的树，然后用学习率参数对模型调参，也可以把学习率设低，比如 $0.01$ 或 $0.1$，然后对树的数量调参。类似地，树深度也控制过拟合。树越深，通常越容易过拟合。这也需要调参；默认值为 6。你可以在默认值附近的一个范围内探索。除此之外，与随机森林一样，你可以对训练数据和/或预测变量进行子抽样。这些策略也能帮助你对抗过拟合。
 
-We are now going to use `XGboost` with the caret package on our cancer subtype classification problem. We are going to try different learning rate parameters. In this instance, we also subsample the dataset before we train each tree. The "subsample" parameter controls this and we set this to be 0.5, which means that before we train a tree we will sample 50% of the data and use only that portion to train the tree.
+现在我们将在癌症亚型分类问题上结合 caret 包使用 `XGboost`。我们将尝试不同的学习率参数。在本例中，我们还在训练每棵树之前对数据集进行子抽样。"subsample" 参数控制这一点，我们把它设为 0.5，这意味着在训练一棵树之前，我们会抽取 50% 的数据，并只用这一部分数据来训练该树。
 ```{r,xgboost}
 library(xgboost)
 set.seed(17)
 
-# we will just set up 5-fold cross validation
+# 我们只设置 5 折交叉验证
 trctrl <- trainControl(method = "cv",number=5)
 
-# we will now train elastic net model
-# it will try
-gbFit <- train(subtype~., data = training, 
+# 我们现在训练弹性网络模型
+# 它会尝试
+gbFit <- train(subtype~., data = training,
                  method = "xgbTree",
                  trControl=trctrl,
-                 # paramters to try
+                 # 要尝试的参数
                  tuneGrid = data.frame(nrounds=200,
                                        eta=c(0.05,0.1,0.3),
                                        max_depth=4,
@@ -776,49 +760,49 @@ gbFit <- train(subtype~., data = training,
                                        colsample_bytree=1,
                                        subsample=0.5,
                                        min_child_weight=1))
-                                       
 
-# best parameters by cross-validation accuracy
+
+# 交叉验证准确率给出的最佳参数
 gbFit$bestTune
 ```
 
-Similar to random forests, we can estimate the variable importance for gradient boosting using the improvement in gini impurity or other performance-related metrics every time a variable is selected in a tree. Again, the `caret::varImp()` function can be used to plot the importance metrics.
+与随机森林类似，我们可以利用每次在树中选中某个变量时基尼不纯度或其他与性能相关的指标的改进，来估计梯度提升的变量重要性。同样，可以使用 `caret::varImp()` 函数来绘制重要性度量。
 
 ```{block2, xgboostMore, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- More background on gradient boosting and XGboost: (https://xgboost.readthedocs.io/en/latest/tutorials/model.html). This explains the cost/loss function and regularization in more detail.
-- Lecture on Gradient boosting and random forests by Trevor Hastie: (https://youtu.be/wPqtzj5VZus)
+- 关于梯度提升和 XGboost 的更多背景知识：(https://xgboost.readthedocs.io/en/latest/tutorials/model.html)。这里更详细地解释了代价/损失函数和正则化。
+- Trevor Hastie 关于梯度提升和随机森林的讲座：(https://youtu.be/wPqtzj5VZus)
 
 ```
 
 
-### Support Vector Machines (SVM)
-Support vector machines (SVM) \index{Support vector machines (SVM)} were popularized in the 90s due the efficiency and the performance of the algorithm [@boser1992svm]. The algorithm works by identifying the optimal decision boundary that separates the data points into different groups (or classes), and then predicts the class of new observations based on this separation boundary. Depending on the situation, the different groups might be separable by a linear straight line or by a non-linear boundary line or plane. If you review k-NN decision boundaries in Figure \@ref(fig:kNNboundary), you can see that the decision boundary is not linear. SVM can deal with linear or non-linear decision boundaries. 
+### 支持向量机（SVM） {#support-vector-machines-svm}
+支持向量机（support vector machine，SVM） \index{Support vector machines (SVM)} 在 90 年代因其算法的高效与性能而流行起来 [@boser1992svm]。该算法的工作方式是：识别出把数据点划分为不同组（或类）的最优决策边界，然后基于这个分离边界预测新观测的类别。视情况而定，不同的组可能可以用一条线性直线分开，也可能需要非线性的边界线或平面。如果你回顾图 \@ref(fig:kNNboundary) 中 k-NN 的决策边界，你会看到决策边界不是线性的。SVM 可以处理线性或非线性的决策边界。
 
-First, SVM can map the data to higher dimensions where the decision boundary can be linear. This is achieved by applying certain mathematical functions, called "kernel functions", to the predictor variable space. For example, a second-degree polynomial can be applied to predictor variables which creates new variables and in this new space the problem is linearly separable. Figure \@ref(fig:SVMcartoon) demonstrates this concept where points in feature space are mapped to quadratic space where linear separation is possible.
-```{r,SVMcartoon,fig.cap="Support vector machine concept. With the help of a kernel function,points in feature space are mapped to higher dimensions where linear separation is possible.",fig.align = 'center',out.width='80%',echo=FALSE}
+首先，SVM 可以把数据映射到更高的维度，使决策边界可以是线性的。这是通过把某些数学函数（称为"核函数（kernel function）"）应用到预测变量空间来实现的。例如，可以对预测变量应用二次多项式，这会创建新变量，在这个新空间中问题是线性可分的。图 \@ref(fig:SVMcartoon) 演示了这一概念：特征空间中的点被映射到二次空间，在那里可以进行线性分离。
+```{r,SVMcartoon,fig.cap="支持向量机的概念。借助核函数，特征空间中的点被映射到更高的维度，在那里可以进行线性分离。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/kernelSVM.png" )
 ```
 
 
-Second, SVM not only tries to find a decision boundary, but tries to find the boundary with the largest buffer zone on the sides of the boundary. Having a boundary with a large buffer or "margin", as it is formally called, will perform better for the new data points not used in the model training (margin is marked in Figure \@ref(fig:SVMcartoon) ). In addition, SVM calculates the decision boundary with some error toleration. As we have seen it may not always be possible to find a linear boundary that perfectly separates the classes. SVM tolerates some degree of error, as in data points on the wrong side of the decision boundary. 
+其次，SVM 不仅试图找到一条决策边界，还试图找到两侧具有最大缓冲区的边界。拥有一个带有大缓冲区（正式名称为"间隔（margin）"）的边界，对于未参与模型训练的新数据点会有更好的表现（间隔在图 \@ref(fig:SVMcartoon) 中标出）。此外，SVM 在计算决策边界时允许一定的误差容忍。正如我们所看到的，未必总能找到一条能完美区分类别的线性边界。SVM 容忍一定程度的误差，例如位于决策边界错误一侧的数据点。
 
-Another important feature of the algorithm is that SVM decides on the decision boundary by only relying on the "landmark" data points, formally known as "support vectors". These are points that are closest to the decision boundary and harder to classify. By keeping track of such points only for decision boundary creation, the computational complexity of the algorithm is reduced. However, this depends on the margin or the buffer zone. If we have a large margin then there are many landmark points. The extent of the margin is also related to the variance-bias trade-off. If the allowed margin is small the classification will try to find a boundary that makes fewer errors in the training set therefore might overfit. If the margin is larger, it will tolerate more errors in the training set and might generalize better. Practically, this is controlled by the "C" or "Cost" parameter in the SVM example we will show below. Another important choice we will make is the kernel function. Below we use the radial basis kernel function. This function provides an extra predictor dimension where the problem is linearly separable. The model we will use has only one parameter, which is "C". It is recommended that $C$ is in the form of $2^k$ where $k$ is in the range of -5 and 15 [@hsu2003practical]. Another parameter that can be tuned is related to the radial basis function called "sigma". A smaller sigma means less bias and more variance, while a larger sigma means less variance and more bias. Again, exponential sequences are recommended for tuning that [@hsu2003practical]. We will set it to 1 for demonstration purposes below. 
+该算法的另一个重要特征是，SVM 仅依靠"地标"数据点（正式名称为"支持向量（support vectors）"）来确定决策边界。这些点是离决策边界最近、更难分类的点。只为创建决策边界而记录这些点，降低了算法的计算复杂度。然而，这取决于间隔或缓冲区的大小。如果间隔很大，那么就会有很多地标点。间隔的大小也与方差-偏差权衡有关。如果允许的间隔较小，分类会试图找到一条在训练集上犯更少错误的边界，因此可能过拟合。如果间隔更大，它会容忍训练集中更多的误差，并且可能泛化得更好。在实践中，这由我们将在下面展示的 SVM 示例中的 "C" 或 "Cost" 参数控制。我们要做的另一个重要选择是核函数。下面我们使用径向基核函数。该函数提供了一个额外的预测维度，使问题线性可分。我们将使用的模型只有一个参数，即 "C"。建议 $C$ 取 $2^k$ 的形式，其中 $k$ 在 -5 到 15 的范围内 [@hsu2003practical]。另一个可以调的参数与径向基函数有关，称为 "sigma"。较小的 sigma 意味着更小的偏差和更大的方差，而较大的 sigma 意味着更小的方差和更大的偏差。同样，建议用指数序列来对它调参 [@hsu2003practical]。下面为了演示，我们把它设为 1。
 ```{r, SVMcode}
-#svm code here
+#svm 代码在这里
 library(kernlab)
 set.seed(17)
 
-# we will just set up 5-fold cross validation
+# 我们只设置 5 折交叉验证
 trctrl <- trainControl(method = "cv",number=5)
 
-# we will now train elastic net model
-# it will try
-svmFit <- train(subtype~., data = training, 
-                # this SVM used radial basis function
-                 method = "svmRadial", 
+# 我们现在训练弹性网络模型
+# 它会尝试
+svmFit <- train(subtype~., data = training,
+                # 该 SVM 使用径向基函数
+                 method = "svmRadial",
                  trControl=trctrl,
                 tuneGrid=data.frame(C=c(0.25,0.5,1),
                                     sigma=1))
@@ -827,144 +811,141 @@ svmFit <- train(subtype~., data = training,
 
 ```{block2, svmMore, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- MIT lecture by Patrick Winston on SVM: https://youtu.be/_PwhiWxHK8o. This lecture explains the concept with some mathematical background. It is not hard to follow. You should be able to follow this if you know what vectors are and if you have some knowledge on derivatives and basic algebra. 
-- Online demo for SVM: (https://cs.stanford.edu/people/karpathy/svmjs/demo/). You can play with sigma and C parameters for radial basis SVM and see how they affect the decision boundary.
+- Patrick Winston 在 MIT 关于 SVM 的讲座：https://youtu.be/_PwhiWxHK8o。该讲座带有一些数学背景来解释这一概念。跟随起来并不难。如果你知道向量是什么，并且对导数和基础代数有一些了解，你应该能看懂这个讲座。
+- SVM 的在线演示：(https://cs.stanford.edu/people/karpathy/svmjs/demo/)。你可以调整径向基 SVM 的 sigma 和 C 参数，看看它们如何影响决策边界。
 
 ```
 
-### Neural networks and deep versions of it  
-Neural networks \index{neural network} are another popular machine learning method which is recently regaining popularity. The earlier versions of the algorithm were popularized in the 80s and 90s. The advantage of neural networks is like SVM, they can model non-linear decision boundaries. The basic idea of neural networks is to combine the predictor variables in order to model the response variable as a non-linear function. In a neural network, input variables pass through several layers that combine the variables and transform those combinations and recombine outputs depending on how many layers the network has. In the conceptual example in Figure \@ref(fig:neuralNetDiagram) the input nodes receive predictor variables and make linear combinations of them in the form of $\sum ( w_ixi +b)$. Simply put, the variables are multiplied with weights and summed up. This is what we call "linear combination". These quantities are further fed into another layer called the hidden layer where an activation function is applied on the sums. And these results are further fed into an output node which outputs class probabilities assuming we are working on a classification algorithm. There could be many more hidden layers that will even further combine the output from hidden layers before them. The algorithm in the end also has a cost function similar to the logistic regression  cost function, but it now has to estimate all the weight parameters: $w_i$. This is a more complicated problem than logistic regression because of the number of parameters to be estimated but neural networks are able to fit complex functions due their parameter space flexibility as well.
+### 神经网络及其深度版本 {#neural-networks-and-deep-versions-of-it}
+神经网络（neural network） \index{neural network} 是另一种流行的机器学习方法，近来重新受到欢迎。该算法的早期版本在 80 年代和 90 年代得到推广。神经网络的优点与 SVM 类似：它们可以建模非线性的决策边界。神经网络的基本思想是组合预测变量，以便把响应变量建模为一个非线性函数。在神经网络中，输入变量会经过若干层，这些层组合变量、变换这些组合，并根据网络的层数重新组合输出。在图 \@ref(fig:neuralNetDiagram) 的概念示例中，输入节点接收预测变量，并以 $\sum ( w_ixi +b)$ 的形式对它们做线性组合。简单来说，就是把变量与权重相乘再求和。这就是我们所说的"线性组合"。这些量进一步被送入称为隐藏层（hidden layer）的另一层，在那里对求和结果施加激活函数。这些结果进一步被送入一个输出节点，假设我们在做分类算法，它输出类别概率。还可以有更多隐藏层，进一步组合它们之前的隐藏层的输出。该算法最终也有一个类似于逻辑斯蒂回归代价函数的代价函数，但它现在必须估计所有的权重参数：$w_i$。由于需要估计的参数数量众多，这是一个比逻辑斯蒂回归更复杂的问题，但神经网络也因其参数空间的灵活性而能够拟合复杂的函数。
 
-```{r,neuralNetDiagram,fig.cap="Diagram for a simple neural network, their combinations pass through hidden layers and are combined again for the output. Predictor variables are fed to the network and weights are adjusted to optimize the cost function.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,neuralNetDiagram,fig.cap="一个简单神经网络的示意图，变量的组合经过隐藏层，并再次组合后产生输出。预测变量被输入网络，通过调整权重来优化代价函数。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/neuralNetDiagram.png" )
 ```
 
-In a practical sense, the number of nodes in the hidden layer (size) and some regularization on the weights can be applied to control for overfitting. This is called the calculated (decay) parameter controls for overfitting. 
+在实际操作层面，可以用隐藏层中的节点数量（size）以及对权重施加的某种正则化来控制过拟合。这就是被称为衰减（decay）的参数，它控制过拟合。
 
-We will train a simple neural network on our cancer data set. In this simple example, the network architecture is somewhat fixed. We can only the choose number of nodes (denoted by "size") in the hidden layer and a regularization parameter (denoted by "decay"). Increasing the number of nodes in the hidden layer or in other implementations increasing the number of the hidden layers, will help model non-linear relationships but can overfit. One way to combat that is to limit the number of nodes in the hidden layer; another way is to regularize the weights. The decay parameter does just that, it penalizes the loss function by $decay(weigths^2)$. In the example below, we try 1 or 2 nodes in the hidden layer in the interest of simplicity and run-time. In addition, we set `decay=0`, which will correspond to not doing any regularization. 
+我们将在癌症数据集上训练一个简单的神经网络。在这个简单的例子中，网络架构在某种程度上是固定的。我们只能选择隐藏层中的节点数（用 "size" 表示）和一个正则化参数（用 "decay" 表示）。增加隐藏层的节点数，或在其他实现中增加隐藏层的数量，有助于建模非线性关系，但可能过拟合。对抗这一点的一种方法是限制隐藏层中的节点数；另一种方法是对权重进行正则化。decay 参数正是这样做的：它以 $decay(weigths^2)$ 惩罚损失函数。在下面的例子中，出于简单性和运行时间的考虑，我们尝试隐藏层中有 1 或 2 个节点。此外，我们设置 `decay=0`，这相当于不做任何正则化。
 ```{r, nnet, eval=FALSE}
-#nnet code here
+#nnet 代码在这里
 library(nnet)
 set.seed(17)
 
-# we will just set up 5-fold cross validation
+# 我们只设置 5 折交叉验证
 trctrl <- trainControl(method = "cv",number=5)
 
-# we will now train neural net model
-# it will try
-nnetFit <- train(subtype~., data = training, 
+# 我们现在训练神经网络模型
+# 它会尝试
+nnetFit <- train(subtype~., data = training,
                  method = "nnet",
                  trControl=trctrl,
                  tuneGrid=data.frame(size=1:2,decay=0
                                       ),
-                 # this is maximum number of weights
-                 # needed for the nnet method
-                 MaxNWts=2000) 
+                 # 这是 nnet 方法所需的最大权重数
+                 MaxNWts=2000)
 ```
 
-The example we used above is a bit outdated. The modern "deep" neural networks provide much more flexibility in the number of nodes, number of layers and regularization options. In many areas, especially computer vision deep neural networks are the state-of-the-art [@lecun2015deep]. These modern implementations of neural networks are available in R via the `keras`\index{R Packages!\texttt{keras}} package and can also be trained via the `caret`\index{R Packages!\texttt{caret}} package with the similar interface we have shown until now.
+我们上面使用的例子有点过时。现代的"深度"神经网络在节点数量、层数和正则化选项方面提供了大得多的灵活性。在许多领域，尤其是计算机视觉领域，深度神经网络是最先进的技术 [@lecun2015deep]。神经网络的这些现代实现可以通过 `keras`\index{R Packages!\texttt{keras}}包在 R 中使用，也可以通过 `caret`\index{R Packages!\texttt{caret}}包、用我们到目前为止展示的类似接口进行训练。
 
 ```{block2, DL, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- Deep neural networks in R: (https://keras.rstudio.com/). There are examples and background information on deep neural networks.
-- Online demo for neural networks: (https://cs.stanford.edu/~karpathy/svmjs/demo/demonn.html). You can see the effect of the number of hidden layers and number of nodes on the decision boundary.
+- R 中的深度神经网络：(https://keras.rstudio.com/)。其中有深度神经网络的示例和背景信息。
+- 神经网络的在线演示：(https://cs.stanford.edu/~karpathy/svmjs/demo/demonn.html)。你可以看到隐藏层数量和节点数量对决策边界的影响。
 
 ```
 
 
-### Ensemble learning
-Ensemble learning \index{ensemble learning}models are simply combinations of different machine learning models. By now, we already introduced the concept of ensemble learning in random forests and gradient boosting. However, this concept can be generalized to combining all kinds of different models. "Random forests" is an ensemble of the same type of models, decision trees. We can also have ensembles of different types of models. For example, we can combine random forest, k-NN and elastic net models, and make class predictions based on the votes from those different models. Below, we are showing how to do this. We are going to get predictions for three different models on the test set, use majority voting to decide on the class label, and then check performance using `caret::confusionMatrix()`.
+### 集成学习 {#ensemble-learning}
+集成学习（ensemble learning） \index{ensemble learning} 模型简单来说就是不同机器学习模型的组合。到目前为止，我们已经通过随机森林和梯度提升介绍了集成学习的概念。然而，这个概念可以推广到组合各种不同的模型。"随机森林"是同一类型模型（决策树）的集成。我们也可以拥有不同类型模型的集成。例如，我们可以组合随机森林、k-NN 和弹性网络模型，并基于这些不同模型的投票做出类别预测。下面，我们展示如何做到这一点。我们将在测试集上获得三个不同模型的预测，使用多数投票来决定类别标签，然后用 `caret::confusionMatrix()` 检查性能。
 ```{r, simpleEnsembl}
-# predict with k-NN model
+# 使用 k-NN 模型预测
 knnPred=as.character(predict(knnFit,testing[,-1],type="class"))
-# predict with elastic Net model
+# 使用弹性网络模型预测
 enetPred=as.character(predict(enetFit,testing[,-1]))
-# predict with random forest model
+# 使用随机森林模型预测
 rfPred=as.character(predict(rfFit,testing[,-1]))
 
-# do voting for class labels
-# code finds the most frequent class label per row
+# 对类别标签进行投票
+# 代码找出每行中出现次数最多的类别标签
 votingPred=apply(cbind(knnPred,enetPred,rfPred),1,
                  function(x) names(which.max(table(x))))
 
-# check accuracy
+# 检查准确率
 confusionMatrix(data=testing[,1],
                 reference=as.factor(votingPred))$overall[1]
 
 ```
 
-In the test set, we were able to obtain perfect accuracy after voting. More complicated and accurate ways to build ensembles exist. We could also use the mean of class probabilities instead of voting for final class predictions. We can even combine models in a regression-based scheme to assign weights to the votes or to the predicted class probabilities of each model. In these cases, the prediction performance of the ensembles can also be tested with sampling techniques such as cross-validation. You can think of this as another layer of optimization or modeling for combining results from different models. We will not pursue this further in this chapter but packages such as [`caretEnsemble`](https://cran.r-project.org/web/packages/caretEnsemble/), [`SuperLearner`](https://cran.r-project.org/web/packages/SuperLearner/index.html) or [`mlr`](https://mlr.mlr-org.com/) can combine models in various ways described above. \index{R Packages!\texttt{caretEnsemble}}
+在测试集上，投票之后我们获得了完美的准确率。构建集成还有更复杂、更准确的方式。我们也可以使用类别概率的均值而不是投票来得到最终的类别预测。我们甚至可以在基于回归的方案中组合模型，为每个模型的投票或预测类别概率分配权重。在这些情况下，集成的预测性能也可以用交叉验证等抽样技术来检验。你可以把这看作是为组合不同模型的结果而进行的又一层优化或建模。我们不会在本章中进一步探讨这个问题，但诸如 [`caretEnsemble`](https://cran.r-project.org/web/packages/caretEnsemble/)、[`SuperLearner`](https://cran.r-project.org/web/packages/SuperLearner/index.html) 或 [`mlr`](https://mlr.mlr-org.com/) 这样的包可以用上述各种方式组合模型。 \index{R Packages!\texttt{caretEnsemble}}
 \index{R Packages!\texttt{SuperLearner}}
 \index{R Packages!\texttt{mlr}}
+## 预测连续变量：用机器学习做回归 {#predicting-continuous-variables-regression-with-machine-learning}
+到目前为止，我们只考虑了能帮助我们预测类别标签的方法。然而，我们展示的所有方法也可以用来预测连续变量。在这种情况下，这些方法将尝试优化预测，其中误差通常表现为误差平方和（sum of squared errors，SSE）的形式：$SSE=\sum (Y-f(X))^2$，其中 $Y$ 是连续的响应变量，$f(X)$ 是机器学习模型的输出。 \index{sum of squared errors (SSE)}
 
+在本节中，我们将展示如何把一个有监督学习方法用于回归。我们之前在分类情境中介绍的所有方法也都可以做回归。从技术上讲，这只是代价函数形式的一个简单改变，优化步骤仍然试图优化代价函数的参数。在许多情况下，如果你的响应变量是数值型的，`caret` 包中的方法会自动进行回归。
 
-## Predicting continuous variables: Regression with machine learning
-Until now, we only considered methods that can help us predict class labels. However, all the methods we have shown can also be used to predict continuous variables. In this case, the methods will try to optimize the prediction in error which is usually in the form of the sum of squared errors (SSE): $SSE=\sum (Y-f(X))^2$, where $Y$ is the continuous response variable and $f(X)$ is the outcome of the machine learning model. \index{sum of squared errors (SSE)}
+### 应用案例：从 DNA 甲基化预测年龄 {#use-case-predicting-age-from-dna-methylation}
+我们将使用另一个带有连续响应变量的数据集来演示随机森林回归。这次我们将尝试从个体的 DNA 甲基化 \index{DNA methylation} 水平预测其年龄。甲基化是一种 DNA 修饰，与基因调控和细胞状态有关。我们在第 \@ref(intro) 章和第 \@ref(bsseq) 章中深入介绍过 DNA 甲基化，不过现在我们只需要知道：人类基因组中大约有 2400 万个 CpG 二核苷酸。它们的甲基化状态可以用定量实验测量，取值介于 0 和 1 之间。如果为 0，说明样本中所有细胞里该 CpG 都未甲基化；如果为 1，说明样本中所有细胞里该 CpG 都被甲基化。已有研究表明，甲基化可以预测样本来源个体的年龄 [@numata2012dna; @horvath2013dna]。现在，我们将用一个包含数百个个体、其年龄以及约 27000 个 CpG 甲基化值的数据集来检验这一点。我们首先读取文件并构建训练集。
 
-In this section, we are going to show how to use a supervised learning method for regression. All the methods we have introduced previously in the context of classification can also do regression. Technically, this is just a simple change in the  cost function format and the optimization step still tries to optimize the parameters of the cost function. In many cases, if your response variable is numeric, methods in the `caret` package will automatically apply regression. 
-
-### Use case: Predicting age from DNA methylation
-We will demonstrate random forest regression using a different data set which has a continuous response variable. This time we are going to try to predict the age of individuals from their DNA methylation \index{DNA methylation} levels. Methylation is a DNA modification which has implications in gene regulation and cell state. We have introduced DNA methylation in depth in Chapters \@ref(intro) and  \@ref(bsseq), however for now, what we need to know is that there are about 24 million CpG dinucleotides in the human genome. Their methylation status can be measured with quantitative assays and the value is between 0 and 1. If it is 0, the CpG is not methylated in any of the cells in the sample, and if it is 1, the CpG is methylated in all the cells of the sample. It has been shown that methylation is predictive of the age of the individual that the sample is taken from [@numata2012dna; @horvath2013dna]. Now, we will try to test that with a data set containing hundreds of individuals, their age, and methylation values for ~27000 CpGs. We first read in the files and construct a training set.
-
-### Reading and processing the data
-Let us first read in the data. When we run the summary and histogram we see that the methylation values are between $0$ and $1$ and there are $108$ samples (see Figure \@ref(fig:readMethAge) ). Typically, methylation values have bimodal distribution. In this case many of them have values around $0$ and the second-most frequent value bracket is around $0.9$.   
-```{r, readMethAge,out.width='60%',fig.width=4.5,fig.cap="Histogram of methylation values in the training set for age prediction."}
-# file path for CpG methylation and age
+### 读取和处理数据 {#reading-and-processing-the-data}
+让我们首先读入数据。当我们运行 summary 和直方图时，可以看到甲基化取值介于 $0$ 和 $1$ 之间，并且共有 $108$ 个样本（见图 \@ref(fig:readMethAge) ）。通常，甲基化取值呈双峰分布。在本例中，许多取值集中在 $0$ 附近，第二常见的取值区间在 $0.9$ 附近。
+```{r, readMethAge,out.width='60%',fig.width=4.5,fig.cap="用于年龄预测的训练集中甲基化取值的直方图。"}
+# CpG 甲基化与年龄的文件路径
 fileMethAge=system.file("extdata",
                       "CpGmeth2Age.rds",
                       package="compGenomRData")
 
-# read methylation-age table
+# 读取甲基化-年龄表
 ameth=readRDS(fileMethAge)
 dim(ameth)
 summary(ameth[,1:3])
-# plot histogram of methylation values
+# 绘制甲基化取值的直方图
 hist(unlist(ameth[,-1]),border="white",
       col="cornflowerblue",main="",xlab="methylation values")
 ```
 
-There are $~27000$ predictor variables. We can remove the ones that have low variation across samples. In this case, the methylation values are between $0$ and $1$. The CpGs that have low variation are not likely to have any association with age; they could simply be technical variation of the experiment. We will remove CpGs that have less than 0.1 standard deviation.
+共有 $~27000$ 个预测变量。我们可以移除那些在样本间变异较低的变量。在本例中，甲基化取值介于 $0$ 和 $1$ 之间。变异较低的 CpG 不太可能与年龄有任何关联；它们可能只是实验中的技术性变异。我们将移除标准差小于 0.1 的 CpG。
 ```{r, readMethAgeremove}
 ameth=ameth[,c(TRUE,matrixStats::colSds(as.matrix(ameth[,-1]))>0.1)]
 dim(ameth)
 ```
 
-### Running random forest regression 
-Now we can use random forest regression to predict the age from methylation values. We are then going to plot the predicted vs. observed ages and see how good our predictions are. The resulting plots are shown in Figure \@ref(fig:predictAge). \index{random forest regression}
+### 运行随机森林回归 {#running-random-forest-regression}
+现在我们可以使用随机森林回归，从甲基化取值预测年龄。接下来我们将绘制预测年龄与观测年龄的对比图，看看我们的预测有多好。得到的图形如图 \@ref(fig:predictAge) 所示。 \index{random forest regression}
 
-```{r, predictAge, fig.width=11,out.width='80%', fig.cap="Observed vs. predicted age (Left). Residual plot showing that for older people the error increases (Right)."}
+```{r, predictAge, fig.width=11,out.width='80%', fig.cap="观测年龄与预测年龄（左）。残差图显示对年龄更大的人误差增大（右）。"}
 
 set.seed(18)
 
 par(mfrow=c(1,2))
 
-# we are not going to do any cross-validation
-# and rely on OOB error
+# 我们不打算做任何交叉验证
+# 而是依赖 OOB 误差
 trctrl <- trainControl(method = "none")
 
-# we will now train random forest model
-rfregFit <- train(Age~., 
-               data = ameth, 
+# 我们现在训练随机森林模型
+rfregFit <- train(Age~.,
+               data = ameth,
                method = "ranger",
                trControl=trctrl,
-               # calculate importance
-               importance="permutation", 
+               # 计算重要性
+               importance="permutation",
                tuneGrid = data.frame(mtry=50,
                                      min.node.size = 5,
                                      splitrule="variance")
                )
-# plot Observed vs OOB predicted values from the model
+# 绘制观测值与模型 OOB 预测值
 plot(ameth$Age,rfregFit$finalModel$predictions,
      pch=19,xlab="observed Age",
      ylab="OOB predicted Age")
 mtext(paste("R-squared",
             format(rfregFit$finalModel$r.squared,digits=2)))
 
-# plot residuals
+# 绘制残差
 plot(ameth$Age,(rfregFit$finalModel$predictions-ameth$Age),
      pch=18,ylab="residuals (predicted-observed)",
      xlab="observed Age",col="blue3")
@@ -972,53 +953,53 @@ abline(h=0,col="red4",lty=2)
 
 ```
 
-In this instance, we are using OOB errors and $R^2$ value which shows how the model performs on OOB samples. The model can capture the general trend and it has acceptable OOB performance. It is not perfect as it makes errors on average close to 10 years when predicting the age, and the errors are more severe for older people (Figure \@ref(fig:predictAge)). This could be due to having fewer older people to model or missing/inadequate predictor variables. However, everything we discussed in classification applies here. We had even fewer data points than the classification problem, so we did not do a split for a test data set. However, this should also be done for regression problems, especially when we are going to compare the performance of different models or want to have a better idea of the real-world performance of our model. We might also be interested in which variables are most important as in the classification problem; we can use the `caret:varImp()` function to get access to random-forest-specific variable importance metrics.
+在本例中，我们使用的是 OOB 误差和 $R^2$ 值，它们显示了模型在 OOB 样本上的表现。模型能够捕捉总体趋势，其 OOB 性能是可以接受的。它并不完美，因为在预测年龄时平均误差接近 10 岁，而且对年龄更大的人误差更严重（图 \@ref(fig:predictAge)）。这可能是因为可用于建模的老年人样本较少，或者缺少/不足以提供好的预测变量。然而，我们在分类中讨论的所有内容在这里同样适用。我们的数据点比分类问题还要少，所以我们没有为测试数据集做划分。然而，对于回归问题也应该这样做，尤其是当我们要比较不同模型的性能，或者想更清楚地了解模型在真实世界中的表现时。我们也可能像在分类问题中一样，对哪些变量最重要感兴趣；我们可以使用 `caret:varImp()` 函数获取随机森林特有的变量重要性度量。
 
 
-## Exercises
+## 练习题 {#exercises-3}
 
-### Classification 
-For this set of exercises we will be using the gene expression and patient annotation data from the glioblastoma patient. You can read the data as shown below:
+### 分类 {#classification}
+对于这组练习，我们将使用胶质母细胞瘤患者的基因表达数据和患者注释数据。你可以如下所示读取数据：
 ```{r,readMLdataEx,eval=FALSE}
 library(compGenomRData)
-# get file paths
+# 获取文件路径
 fileLGGexp=system.file("extdata",
                       "LGGrnaseq.rds",
                       package="compGenomRData")
 fileLGGann=system.file("extdata",
                       "patient2LGGsubtypes.rds",
                       package="compGenomRData")
-# gene expression values
+# 基因表达值
 gexp=readRDS(fileLGGexp)
 
-# patient annotation
+# 患者注释
 patient=readRDS(fileLGGann)
 
 ```
 
-1. Our first task is to not use any data transformation and do classification. Run the k-NN classifier on the data without any transformation or scaling. What is the effect on classification accuracy for k-NN predicting the CIMP and noCIMP status of the patient? [Difficulty: **Beginner**]
+1. 我们的第一个任务是不使用任何数据变换就进行分类。在没有做任何变换或缩放的数据上运行 k-NN 分类器。这对 k-NN 预测患者 CIMP 与 noCIMP 状态的分类准确率有什么影响？[难度：**初级**]
 
-2. Bootstrap resampling can be used to measure the variability of the prediction error. Use bootstrap resampling with k-NN for the prediction accuracy. How different is it from cross-validation for different $k$s? [Difficulty: **Intermediate**]
+2. bootstrap 重抽样可用于度量预测误差的变异度。结合 k-NN 使用 bootstrap 重抽样来考察预测准确率。对于不同的 $k$，它与交叉验证的结果有多大差异？[难度：**中级**]
 
-3. There are a number of ways to get variable importance for a classification problem. Run random forests on the classification problem above. Compare the variable importance metrics from random forest and the one obtained from DALEX. How many variables are the same in the top 10? [Difficulty: **Advanced**]
+3. 获得分类问题变量重要性的方法有很多种。在上面的分类问题上运行随机森林。比较随机森林给出的变量重要性度量与从 DALEX 得到的度量。前 10 个变量中有多少是相同的？[难度：**高级**]
 
-4. Come up with a unified importance score by normalizing importance scores from random forests and DALEX, followed by taking the average of those scores. [Difficulty: **Advanced**]
+4. 通过对来自随机森林和 DALEX 的重要性得分进行归一化，然后取这些得分的平均值，构造一个统一的重要性得分。[难度：**高级**]
 
-### Regression
-For this set of problems we will use the regression data set where we tried to predict the age of the sample from the methylation values. The data can be loaded as shown below: 
+### 回归 {#regression}
+对于这组问题，我们将使用回归数据集，我们曾尝试用甲基化值来预测样本的年龄。数据可以如下所示加载：
 ```{r, readMethAgeex,eval=FALSE}
-# file path for CpG methylation and age
+# CpG 甲基化与年龄的文件路径
 fileMethAge=system.file("extdata",
                       "CpGmeth2Age.rds",
                       package="compGenomRData")
 
-# read methylation-age table
+# 读取甲基化-年龄表
 ameth=readRDS(fileMethAge)
 ```
 
-1. Run random forest regression and plot the importance metrics. [Difficulty: **Beginner**]
+1. 运行随机森林回归并绘制重要性度量。[难度：**初级**]
 
-2. Split 20% of the methylation-age data as test data and run elastic net regression on the training portion to tune parameters and test it on the test portion. [Difficulty: **Intermediate**] 
+2. 把甲基化-年龄数据的 20% 划分为测试数据，在训练部分上运行弹性网络回归以调参，并在测试部分上进行检验。[难度：**中级**]
 
-3. Run an ensemble model for regression using the **caretEnsemble** or **mlr** package and compare the results with the elastic net and random forest model. Did the test accuracy increase?
-**HINT:** You need to install these extra packages and learn how to use them in the context of ensemble models. [Difficulty: **Advanced**] 
+3. 使用 **caretEnsemble** 或 **mlr** 包构建用于回归的集成模型，并将结果与弹性网络模型和随机森林模型进行比较。测试准确率提高了吗？
+**提示：** 你需要安装这些额外的包，并学习如何在集成模型的情境下使用它们。[难度：**高级**]

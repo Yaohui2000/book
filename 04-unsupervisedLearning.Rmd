@@ -1,9 +1,9 @@
-# Exploratory Data Analysis with Unsupervised Machine Learning {#unsupervisedLearning}
-In this chapter, we will focus on using some of the machine learning techniques to explore genomics data. The goals of data exploration are usually many. Generally, we want to understand how the variables in our data set relate to each other and how the samples defined by those variables relate to each other. These points of information can be used to generate a hypothesis, find outliers \index{outliers}in the samples or identify sample groups that need more data points. In this chapter, we will focus on two main classes of techniques: "clustering" and "dimension reduction". We will show how to use these techniques and how to visualize them using R. As these techniques are fundamental for data analysis, we will see more of their use cases in Chapters \@ref(rnaseqanalysis), \@ref(chipseq), \@ref(bsseq) and \@ref(multiomics).
+# 用无监督机器学习进行探索性数据分析 {#unsupervisedLearning}
+在本章中，我们将重点介绍如何利用一些机器学习技术来探索基因组学数据。数据探索的目标通常有很多。一般来说，我们想了解数据集中的变量之间如何相互关联，以及由这些变量定义的样本之间如何相互关联。这些信息点可用于提出假设、发现样本中的异常值\index{outliers}，或识别需要更多数据点的样本分组。在本章中，我们将聚焦于两大类技术：“聚类（clustering）”与“降维（dimension reduction）”。我们将展示如何使用这些技术，以及如何用 R 对它们进行可视化。由于这些技术是数据分析的基础，我们将在第 \@ref(rnaseqanalysis) 章、第 \@ref(chipseq) 章、第 \@ref(bsseq) 章和第 \@ref(multiomics) 章中看到它们更多的应用场景。
 
 ```{r setupML, include=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       warning = FALSE,
                       cache     = TRUE,
@@ -13,15 +13,15 @@ knitr::opts_chunk$set(echo      = TRUE,
 
 ```
 
-## Clustering: Grouping samples based on their similarity 
+## 聚类：基于相似性对样本分组 {#clustering-grouping-samples-based-on-their-similarity}
 
-In genomics, we would very frequently want to assess how our samples relate to each other. Are our replicates similar to each other? Do the samples from the same treatment group have similar genome-wide signals? Do the patients with similar diseases have similar gene expression profiles?
-Take the last question for example. We need to define a distance or similarity metric between patients' expression profiles and use that metric to find groups of patients that are more similar to each other than the rest of the patients. This, in essence, is the general idea behind clustering. We need a distance metric and a method to utilize that distance metric to find self-similar groups. Clustering is a ubiquitous procedure in bioinformatics as well as any field that deals with high-dimensional data. It is very likely that every genomics paper containing multiple samples has some sort of clustering. Due to this ubiquity and general usefulness, it is an essential technique to learn. 
+在基因组学中，我们经常想要评估样本之间如何相互关联。我们的重复样本（replicates）彼此相似吗？来自同一处理组的样本是否具有相似的全基因组信号？患有相似疾病的患者是否具有相似的基因表达谱？
+以最后一个问题为例。我们需要在患者的表达谱之间定义一种距离或相似性度量，并利用该度量找出彼此之间比与其他患者更相似的患者分组。从本质上讲，这就是聚类背后的总体思想。我们需要一个距离度量（distance metric），以及一种利用该距离度量来寻找自相似分组的方法。聚类在生物信息学以及任何处理高维数据的领域中都是一种无处不在的操作。每一篇包含多个样本的基因组学论文几乎都含有某种形式的聚类。由于这种普遍性和总体实用性，它是一门值得学习的必备技术。
 
 
-### Distance metrics
+### 距离度量 {#distance-metrics}
 
-The first required step for clustering is the distance metric. This is simply a measurement of how similar gene expressions are to each other. There are many options for distance metrics and the choice of the metric is quite important for clustering. Consider a simple example where we have four patients and expression of three genes measured in Table \@ref(tab:expTable). Which patients look similar to each other based on their gene expression profiles \index{gene expression}? 
+聚类的第一个必要步骤是距离度量。它只是对基因表达之间相似程度的一种测量。距离度量有很多种选择，而度量的选择对聚类相当重要。考虑一个简单的例子：我们有四位患者，并测量了三个基因的表达，见第 \@ref(tab:expTable) 表。基于基因表达谱 \index{gene expression}，哪些患者看起来彼此相似？
 
 ```{r expTable,echo=FALSE}
 df=data.frame(
@@ -32,14 +32,14 @@ df=data.frame(
   )
 knitr::kable(
   df,
-  caption = 'Gene expressions from patients', 
+  caption = 'Gene expressions from patients',
   booktabs = FALSE
 )
 ```
 
-It may not be obvious from the table at first sight, but if we plot the gene expression profile for each patient (shown in Figure \@ref(fig:expPlot)), we will see that expression profiles of patient 1 and patient 2 are more similar to each other than patient 3 or patient 4. 
+初看之下，仅凭这张表可能并不明显，但如果我们为每位患者绘制基因表达谱（如图 \@ref(fig:expPlot) 所示），就会看到患者 1 和患者 2 的表达谱比患者 3 或患者 4 的表达谱彼此更为相似。
 
-```{r expPlot,echo=FALSE,out.width='50%',fig.cap="Gene expression values for different patients. Certain patients have gene expression values that are similar to each other."}
+```{r expPlot,echo=FALSE,out.width='50%',fig.cap="不同患者的基因表达值。某些患者的基因表达值彼此相似。"}
 
 library(ggplot2)
 df2=tidyr::gather(cbind(patient=rownames(df),df),key="gene",value="expression",IRX4,PAX6,OCT4)
@@ -47,47 +47,47 @@ ggplot(df2, aes(gene,expression, fill = patient)) + geom_bar(stat = "identity", 
 
 ```
 
-But how can we quantify what we see? A simple metric for distance between gene expression vectors between a given patient pair is the sum of the absolute difference between gene expression values. This can be formulated as follows: $d_{AB}={\sum _{i=1}^{n}|e_{Ai}-e_{Bi}|}$, where $d_{AB}$ is the distance between patients A and B, and the $e_{Ai}$ and $e_{Bi}$ are expression values of the $i$th gene for patients A and B. This distance metric is called the **"Manhattan distance"** or **"L1 norm"**. \index{Manhattan distance}
+但我们如何量化所看到的现象呢？对于给定的一对患者，其基因表达向量之间距离的一个简单度量是基因表达值之差的绝对值之和。其公式如下：$d_{AB}={\sum _{i=1}^{n}|e_{Ai}-e_{Bi}|}$，其中 $d_{AB}$ 是患者 A 与患者 B 之间的距离，$e_{Ai}$ 和 $e_{Bi}$ 分别是患者 A 和患者 B 第 $i$ 个基因的表达值。这一距离度量称为**“曼哈顿距离（Manhattan distance）”**或**“L1 范数（L1 norm）”**。 \index{Manhattan distance}
 \index{L1 norm}
 
-Another distance metric uses the sum of squared distances and takes the square root of resulting value; this metric can be formulated as: $d_{AB}={{\sqrt {\sum _{i=1}^{n}(e_{Ai}-e_{Bi})^{2}}}}$. This distance is called **"Euclidean Distance"** or **"L2 norm"**. This is usually the default distance metric for many clustering algorithms. Due to the squaring operation, values that are very different get higher contribution to the distance. Due to this, compared to the Manhattan distance, it can be affected  more by outliers\index{outliers}. But, generally if the outliers are rare, this distance metric works well.
+另一种距离度量使用距离的平方和并取结果的平方根；该度量可表示为：$d_{AB}={{\sqrt {\sum _{i=1}^{n}(e_{Ai}-e_{Bi})^{2}}}}$。这种距离称为**“欧氏距离（Euclidean Distance）”**或**“L2 范数（L2 norm）”**。它通常是许多聚类算法的默认距离度量。由于平方运算的存在，差异很大的值对距离的贡献更大。因此，与曼哈顿距离相比，它更容易受到异常值\index{outliers}的影响。不过一般来说，如果异常值很少见，这一距离度量效果良好。
 
-The last metric we will introduce is the **"correlation distance"**. This is simply $d_{AB}=1-\rho$, where $\rho$ is the Pearson correlation coefficient between two vectors; in our case those vectors are gene expression profiles of patients. Using this distance the gene expression vectors that have a similar pattern will have a small distance, whereas when the vectors have different patterns they will have a large distance. In this case, the linear correlation between vectors matters, although the scale of the vectors might be different.\index{correlation distance}
+我们要介绍的最后一个度量是**“相关距离（correlation distance）”**。它就是 $d_{AB}=1-\rho$，其中 $\rho$ 是两个向量之间的 Pearson 相关系数；在我们的例子中，这些向量就是患者的基因表达谱。使用这种距离时，具有相似模式的基因表达向量之间距离较小，而当向量具有不同模式时距离较大。在这种情况下，重要的是向量之间的线性相关，尽管向量的尺度可能不同。\index{correlation distance}
 
-Now let's see how we can calculate these distances in R. First, we have our gene expression per patient table. 
+现在让我们看看如何在 R 中计算这些距离。首先，我们有每位患者的基因表达表。
 ```{r dists1}
 df
 ```
-Next, we calculate the distance metrics using the `dist()` function and `1-cor()` expression. 
+接下来，我们使用 `dist()` 函数和 `1-cor()` 表达式来计算这些距离度量。
 ```{r distMethodChp4}
 dist(df,method="manhattan")
 dist(df,method="euclidean")
-as.dist(1-cor(t(df))) # correlation distance
+as.dist(1-cor(t(df))) # 相关距离
 
 ```
 
 
-#### Scaling before calculating the distance
-Before we proceed to the clustering, there is one more thing we need to take care of. Should we normalize our data? The scale of the vectors in our expression matrix can affect the distance calculation. Gene expression tables might have some sort of normalization, so the values are in comparable scales. But somehow, if a gene's expression values are on a much higher scale than the other genes, that gene will affect the distance more than others when using Euclidean or Manhattan distance. If that is the case we can scale the variables. The traditional way of scaling variables is to subtract their mean, and divide by their standard deviation, this operation is also called "standardization". If this is done on all genes, each gene will have the same effect on distance measures. The decision to apply scaling ultimately depends on our data and what you want to achieve. If the gene expression values are previously normalized between patients, having genes that dominate the distance metric could have a biological meaning and therefore it may not be desirable to further scale variables. In R, the standardization is done via the `scale()` function. Here we scale the gene expression values.\index{scaling}
+#### 计算距离之前对变量进行缩放 {#scaling-before-calculating-the-distance}
+在继续聚类之前，还有一件事需要处理。我们应该对数据进行归一化吗？表达矩阵中向量的尺度会影响距离的计算。基因表达表可能已经过某种归一化（normalization），因此数值处于可比较的尺度上。但有时，如果某个基因的表达值尺度远高于其他基因，那么在使用欧氏距离或曼哈顿距离时，该基因对距离的影响就会大于其他基因。如果是这种情况，我们可以对变量进行缩放（scaling）。缩放变量的传统做法是减去其均值再除以其标准差，这一操作也称为“标准化（standardization）”。如果对所有基因都这样做，每个基因对距离度量的影响就相同了。是否应用缩放最终取决于我们的数据以及你想实现的目标。如果基因表达值此前已经在患者之间做过归一化，那么某些基因主导距离度量可能具有生物学意义，因此可能不希望再对变量进一步缩放。在 R 中，标准化通过 `scale()` 函数完成。这里我们对基因表达值进行缩放。\index{scaling}
 ```{r scaling}
 df
 scale(df)
 ```
 
 
-### Hierarchical clustering
-This is one of the most ubiquitous clustering algorithms. Using this algorithm you can see the relationship of individual data points and relationships of clusters. This is achieved by successively joining small clusters to each other based on the inter-cluster distance. Eventually, you get a tree structure or a dendrogram that shows the relationship between the individual data points and clusters. The height of the dendrogram is the distance between clusters. Here we can show how to use this on our toy data set from four patients. The base function in R to do hierarchical clustering in `hclust()`. Below, we apply that function on Euclidean distances between patients. The resulting clustering tree or dendrogram is shown in Figure \@ref(fig:expPlot).\index{clustering!hierarchical clustering}
-```{r toyClust,fig.cap="Dendrogram of distance matrix",out.width='50%'}
+### 层次聚类 {#hierarchical-clustering}
+这是最常用的聚类算法之一。使用该算法，你既可以看到各个数据点之间的关系，也可以看到簇之间的关系。这是通过基于簇间距离依次合并小簇来实现的。最终，你会得到一个树形结构或树状图（dendrogram），它展示了各个数据点与簇之间的关系。树状图的高度就是簇之间的距离。这里我们可以在来自四位患者的玩具数据集上演示如何使用它。R 中进行层次聚类的基础函数是 `hclust()`。下面，我们在患者之间的欧氏距离上应用该函数。得到的聚类树或树状图如图 \@ref(fig:expPlot) 所示。\index{clustering!hierarchical clustering}
+```{r toyClust,fig.cap="距离矩阵的树状图",out.width='50%'}
 d=dist(df)
 hc=hclust(d,method="complete")
 plot(hc)
 ```
-In the above code snippet, we have used the `method="complete"` argument without explaining it. The `method` argument defines the criteria that directs how the sub-clusters are merged. During clustering, starting with single-member clusters, the clusters are merged based on the distance between them. There are many different ways to define distance between clusters, and based on which definition you use, the hierarchical clustering results change. So the `method` argument controls that. There are a couple of values this argument can take; we list them and their description below:
+在上面的代码片段中，我们使用了 `method="complete"` 参数但没有对它进行解释。`method` 参数定义了指导子簇如何合并的准则。在聚类过程中，从单成员簇开始，簇之间根据它们之间的距离进行合并。定义簇间距离的方式有很多种，而你使用哪种定义会改变层次聚类的结果。`method` 参数正是控制这一点的。该参数可以取以下几个值；我们在下面列出它们及其说明：
 
-- **"complete"** stands for "Complete Linkage" and the distance between two clusters is defined as the largest distance between any members of the two clusters. 
-- **"single"** stands for "Single Linkage" and the distance between two clusters is defined as the smallest distance between any members of the two clusters. 
-- **"average"** stands for "Average Linkage" or more precisely the UPGMA (Unweighted Pair Group Method with Arithmetic Mean) method. In this case, the distance between two clusters is defined as the average distance between any members of the two clusters. 
-- **"ward.D2"** and **"ward.D"** stands for different implementations of Ward's minimum variance method. This method aims to find compact, spherical clusters by selecting clusters to merge based on the change in the cluster variances. The clusters are merged if the increase in the combined variance over the sum of the cluster-specific variances is the minimum compared to alternative merging operations.
+- **“complete”**代表“完全连锁（Complete Linkage）”，两个簇之间的距离定义为两簇任意成员之间的最大距离。
+- **“single”**代表“单连锁（Single Linkage）”，两个簇之间的距离定义为两簇任意成员之间的最小距离。
+- **“average”**代表“平均连锁（Average Linkage）”，更准确地说是 UPGMA（非加权算术平均对组法，Unweighted Pair Group Method with Arithmetic Mean）方法。在这种情况下，两个簇之间的距离定义为两簇任意成员之间的平均距离。
+- **“ward.D2”**和**“ward.D”**代表 Ward 最小方差法的不同实现。该方法通过根据簇方差的变化来选择要合并的簇，从而寻找紧凑的球形簇。当合并后的总方差相对于各簇自身方差之和的增量在所有备选合并方式中最小时，这两个簇才会被合并。
 
 ```{r setupData,eval=FALSE,echo=FALSE}
 library(leukemiasEset)
@@ -99,19 +99,19 @@ saveRDS(mat,"leukemiaExpression.rds")
 mat=readRDS("leukemiaExpressionSubset.rds")
 ```
 
-In real life, we would get expression profiles from thousands of genes and we will typically have many more patients than our toy example. One such data set is gene expression values from 60 bone marrow samples of patients with one of the four main types of leukemia (ALL, AML, CLL, CML) or no-leukemia controls. We trimmed that data set down to the top 1000 most variable genes to be able to work with it more easily, since genes that are not very variable do not contribute much to the distances between patients. We will now use this data set to cluster the patients and display the values as a heatmap and a dendrogram. The heatmap shows the expression values of genes across patients in a color coded manner. The heatmap function, `pheatmap()`, that we will use performs the clustering as well. The matrix that contains gene expressions has the genes in the rows and the patients in the columns. Therefore, we will also use a column-side color code to mark the patients based on their leukemia type. For the hierarchical clustering, we will use Ward's method designated by the `clustering_method` argument to the `pheatmap()` function. The resulting heatmap is shown in Figure \@ref(fig:heatmap1). \index{heatmap}
+在现实生活中，我们会得到来自数千个基因的表达谱，而且患者的数量通常也远多于玩具示例。其中一个数据集是来自 60 份骨髓样本的基因表达值，这些患者患有四种主要白血病类型（ALL、AML、CLL、CML）之一，或者是非白血病对照。我们将该数据集裁剪至变异度最高的前 1000 个基因，以便更容易处理，因为变异不大的基因对患者之间距离的贡献不大。现在我们将使用这个数据集对患者进行聚类，并以热图（heatmap）和树状图的形式展示这些值。热图以颜色编码的方式展示基因在各患者中的表达值。我们将使用的热图函数 `pheatmap()` 同样会执行聚类。包含基因表达的矩阵以基因为行、患者为列。因此，我们还将使用列侧的颜色编码，根据白血病类型来标记患者。对于层次聚类，我们将使用 Ward 方法，通过 `pheatmap()` 函数的 `clustering_method` 参数来指定。得到的热图如图 \@ref(fig:heatmap1) 所示。 \index{heatmap}
 
-```{r heatmap1,eval=TRUE,out.width='50%',fig.cap="Heatmap of gene expression values from leukemia patients. Each column represents a patient. Columns are clustered using gene expression and color coded by disease type: ALL, AML, CLL, CML or no-leukemia "}
+```{r heatmap1,eval=TRUE,out.width='50%',fig.cap="白血病患者基因表达值的热图。每一列代表一位患者。各列基于基因表达进行聚类，并按疾病类型进行颜色编码：ALL、AML、CLL、CML 或非白血病 "}
 library(pheatmap)
 expFile=system.file("extdata","leukemiaExpressionSubset.rds",
                     package="compGenomRData")
 mat=readRDS(expFile)
 
-# set the leukemia type annotation for each sample
+# 为每个样本设置白血病类型注释
 annotation_col = data.frame(
                     LeukemiaType =substr(colnames(mat),1,3))
 rownames(annotation_col)=colnames(mat)
-  
+
 
 pheatmap(mat,show_rownames=FALSE,show_colnames=FALSE,
          annotation_col=annotation_col,
@@ -119,41 +119,41 @@ pheatmap(mat,show_rownames=FALSE,show_colnames=FALSE,
          clustering_distance_cols="euclidean")
 ```
 
-As we can observe in the heatmap, each cluster has a distinct set of expression values. The main clusters almost perfectly distinguish the leukemia types. Only one CML patient is clustered as a non-leukemia sample. This could mean that gene expression profiles are enough to classify leukemia type. More detailed analysis and experiments are needed to verify that, but by looking at this exploratory analysis we can decide where to focus our efforts next.
+从热图中可以观察到，每个簇都有一组独特的表达值。主要的簇几乎完美地区分了白血病类型。只有一位 CML 患者被聚类为非白血病样本。这可能意味着基因表达谱足以对白血病类型进行分类。要验证这一点还需要更详细的分析和实验，但通过观察这一探索性分析，我们可以决定下一步将精力集中在哪里。
 
-#### Where to cut the tree ?
-The example above seems like a clear-cut example where we can pick clusters from the dendrogram by eye. This is mostly due to Ward's method, where compact clusters are preferred. However, as is usually the case, we do not have patient labels and it would be difficult to tell which leaves (patients) in the dendrogram we should consider as part of the same cluster. In other words, how deep we should cut the dendrogram so that every patient sample still connected via the remaining sub-dendrograms constitute clusters. The `cutree()` function provides the functionality to output either desired number of clusters or clusters obtained from cutting the dendrogram at a certain height. Below, we will cluster the patients with hierarchical clustering using the default method "complete linkage" and cut the dendrogram at a certain height. In this case, you will also observe that, changing from Ward's distance to complete linkage had an effect on clustering. Now the two clusters that are defined by Ward's distance are closer to each other and harder to separate from each other, shown in Figure \@ref(fig:hclustNcut).
-```{r hclustNcut,out.width='50%',fig.cap="Dendrogram of Leukemia patients clustered by hierarchical clustering. Rectangles show the cluster we will get if we cut the tree at `height=80`."}
+#### 在哪里切割树？ {#where-to-cut-the-tree}
+上面的例子看起来是一个一目了然的例子，我们可以凭肉眼从树状图中挑出簇。这主要归功于 Ward 方法，它倾向于产生紧凑的簇。然而，通常情况下我们并没有患者标签，因此很难判断树状图中的哪些叶子（患者）应当被视为同一个簇的一部分。换句话说，我们应该把树状图切到多深，才能使仍通过剩余子树状图相连的每一位患者样本构成一个个簇。`cutree()` 函数提供了相应的功能：既可以输出指定数量的簇，也可以输出在某一高度切割树状图所得到的簇。下面，我们将使用默认方法“完全连锁（complete linkage）”进行层次聚类来对患者聚类，并在某一高度切割树状图。在这种情况下，你还会观察到，从 Ward 距离换成完全连锁对聚类产生了影响。原本由 Ward 距离定义的两个簇现在彼此更接近，也更难分开，如图 \@ref(fig:hclustNcut) 所示。
+```{r hclustNcut,out.width='50%',fig.cap="通过层次聚类得到的白血病患者树状图。矩形显示在 `height=80` 处切割树将得到的簇。"}
 hcl=hclust(dist(t(mat)))
 plot(hcl,labels = FALSE, hang= -1)
 rect.hclust(hcl, h = 80, border = "red")
-clu.k5=cutree(hcl,k=5) # cut tree so that there are 5 clusters
+clu.k5=cutree(hcl,k=5) # 切割树，使得有 5 个簇
 
-clu.h80=cutree(hcl,h=80) # cut tree/dendrogram from height 80
-table(clu.k5) # number of samples for each cluster
+clu.h80=cutree(hcl,h=80) # 从高度 80 处切割树/树状图
+table(clu.k5) # 每个簇的样本数
 ```
 
-Apart from the arbitrary values for the height or the number of clusters, how can we define clusters more systematically? As this is a general question, we will show how to decide the optimal number of clusters later in this chapter. 
+除了随意设定高度或簇数之外，我们还能如何更系统地定义簇呢？由于这是一个一般性问题，我们将在本章后面展示如何确定最优簇数。
 
 
 
 
-### K-means clustering
-Another very common clustering algorithm is k-means. This method divides or partitions the data points, our working example patients, into a pre-determined, "k" number of clusters \index{clustering!k-means} [@hartigan1979algorithm]. Hence, these types of methods are generally called "partitioning" methods. The algorithm is initialized with randomly chosen $k$ centers or centroids. In a sense, a centroid is a data point with multiple values. In our working example, it is a hypothetical patient with gene expression values. But in the initialization phase, those gene expression values are chosen randomly within the boundaries of the gene expression distributions from real patients. As the next step in the algorithm, each patient is assigned to the closest centroid, and in the next iteration, centroids are set to the mean of values of the genes in the cluster. This process of setting centroids and assigning patients to the clusters repeats itself until the sum of squared distances to cluster centroids is minimized. 
+### K 均值聚类 {#k-means-clustering}
+另一种非常常见的聚类算法是 K 均值（k-means）。该方法将数据点——即我们工作示例中的患者——划分成预先确定的“k”个簇 \index{clustering!k-means} [@hartigan1979algorithm]。因此，这类方法通常被称为“划分（partitioning）”方法。该算法以随机选取的 $k$ 个中心或质心（centroid）进行初始化。从某种意义上说，质心是一个具有多个取值的数据点。在我们的工作示例中，它是一个具有基因表达值的假想患者。但在初始化阶段，这些基因表达值是在来自真实患者的基因表达分布的边界范围内随机选取的。算法的下一步是将每位患者分配到最近的质心；在下一次迭代中，质心被设置为簇内各基因取值的均值。这一设置质心并将患者分配到簇的过程不断重复，直到到各簇质心的平方距离之和达到最小为止。
 
-As you might see, the cluster algorithm starts with random initial centroids. This feature might yield different results for each run of the algorithm. We will now show how to use the k-means method on the gene expression data set. We will use `set.seed()` for reproducibility. In the wild, you might want to run this algorithm multiple times to see if your clustering results are stable.
+如你所见，该聚类算法以随机初始化的质心开始。这一特性可能导致算法每次运行的结果不同。现在我们将展示如何在基因表达数据集上使用 K 均值方法。我们将使用 `set.seed()` 以保证可重复性。在实际工作中，你可能希望多次运行该算法，以查看聚类结果是否稳定。
 
 ```{r kmeans}
 set.seed(101)
 
-# we have to transpore the matrix t()
-# so that we calculate distances between patients
-kclu=kmeans(t(mat),centers=5)  
+# 我们必须对矩阵进行转置 t()
+# 以便计算患者之间的距离
+kclu=kmeans(t(mat),centers=5)
 
-# number of data points in each cluster
+# 每个簇中的数据点数
 table(kclu$cluster)
 ```
-Now let us check the percentage of each leukemia type in each cluster. We can visualize this as a table. Looking at the table below, we see that each of the 5 clusters predominantly represents one of the 4 leukemia types or the control patients without leukemia.
+现在让我们检查每个簇中各白血病类型所占的比例。我们可以用表格将其可视化。观察下面的表格可以看到，5 个簇中的每一个都主要代表 4 种白血病类型之一或无白血病的对照患者。
 ```{r type2kclu}
 type2kclu = data.frame(
                     LeukemiaType =substr(colnames(mat),1,3),
@@ -163,11 +163,11 @@ table(type2kclu)
 
 ```
 
-Another related and maybe more robust algorithm is called **"k-medoids"** clustering [@reynolds2006clustering]. The procedure is almost identical to k-means clustering with a couple of differences. \index{clustering!k-medoids} In this case, centroids chosen are real data points in our case patients, and the metric we are trying to optimize in each iteration is based on the Manhattan distance to the centroid. In k-means this was based on the sum of squared distances, so Euclidean distance. Below we show how to use the k-medoids clustering function `pam()` \index{clustering!pam} from the `cluster` package.\index{R Packages!\texttt{cluster}}
+另一种相关且可能更稳健的算法称为**“K 中心点（k-medoids）”**聚类 [@reynolds2006clustering]。其过程与 K 均值聚类几乎相同，仅有几处差异。 \index{clustering!k-medoids} 在这种情况下，所选的质心是真实的数据点（在我们的例子中即患者），而且我们在每次迭代中试图优化的度量基于到质心的曼哈顿距离。在 K 均值中，它基于平方距离之和，也就是欧氏距离。下面我们展示如何使用来自 `cluster` 包的 K 中心点聚类函数 `pam()` \index{clustering!pam}。\index{R Packages!\texttt{cluster}}
 ```{r kmed}
-kmclu=cluster::pam(t(mat),k=5) #  cluster using k-medoids
+kmclu=cluster::pam(t(mat),k=5) # 使用 k-medoids 聚类
 
-# make a data frame with Leukemia type and cluster id
+# 构建一个包含白血病类型和簇 id 的数据框
 type2kmclu = data.frame(
                     LeukemiaType =substr(colnames(mat),1,3),
                     cluster=kmclu$cluster)
@@ -175,91 +175,90 @@ type2kmclu = data.frame(
 table(type2kmclu)
 ```
 
-We cannot visualize the clustering from partitioning methods with a tree like we did for hierarchical clustering. Even if we can get the distances between patients the algorithm does not return the distances between clusters out of the box. However, if we had a way to visualize the distances between patients in 2 dimensions we could see how patients and clusters relate to each other. It turns out that there is a way to compress between patient distances to a 2-dimensional plot. There are many ways to do this, and we introduce these dimension-reduction methods including the one we will use later in this chapter. For now, we are going to use a method called "multi-dimensional scaling" and plot the patients in a 2D plot color coded by their cluster assignments shown in Figure \@ref(fig:kmeansmds). We will explain this method in more detail in the [Multi-dimensional scaling] section below.
+我们无法像层次聚类那样用树来可视化划分方法得到的聚类。即使我们能得到患者之间的距离，该算法也不会直接返回簇之间的距离。然而，如果我们有办法在二维中可视化患者之间的距离，就能看到患者和簇之间如何相互关联。事实证明，确实有一种方法可以把患者间的距离压缩到二维图上。实现这一点的方法有很多，我们将在本章后面介绍这些降维方法，其中包括我们稍后要使用的方法。现在，我们将使用一种称为“多维缩放（multi-dimensional scaling）”的方法，在二维图中绘制患者，并按其簇分配结果进行颜色编码，如图 \@ref(fig:kmeansmds) 所示。我们将在下文的[多维缩放]一节中更详细地解释这一方法。
 
-```{r, kmeansmds,out.width='50%',fig.cap="K-means cluster memberships are shown in a multi-dimensional scaling plot"}
-# Calculate distances
+```{r, kmeansmds,out.width='50%',fig.cap="多维缩放图上展示的 K 均值簇成员关系"}
+# 计算距离
 dists=dist(t(mat))
 
-# calculate MDS
+# 计算 MDS
 mds=cmdscale(dists)
 
-# plot the patients in the 2D space
+# 在二维空间中绘制患者
 plot(mds,pch=19,col=rainbow(5)[kclu$cluster])
 
-# set the legend for cluster colors
+# 设置簇颜色的图例
 legend("bottomright",
        legend=paste("clu",unique(kclu$cluster)),
        fill=rainbow(5)[unique(kclu$cluster)],
        border=NA,box.col=NA)
 ```
 
-The plot we obtained shows the separation between clusters. However, it does not do a great job showing the separation between clusters 3 and 4, which represent CML and "no leukemia" patients. We might need another dimension to properly visualize that separation. In addition, those two clusters were closely related in the hierarchical clustering as well. 
+我们得到的图展示了簇之间的分离情况。然而，它并不能很好地展示簇 3 与簇 4 之间的分离，这两者分别代表 CML 和“无白血病”患者。我们可能需要另一个维度才能恰当地可视化这种分离。此外，这两个簇在层次聚类中也是密切相关的。
 
-### How to choose "k", the number of clusters
-Up to this point, we have avoided the question of selecting optimal number of clusters. How do we know where to cut our dendrogram or which k to choose ? 
-First of all, this is a difficult question. Usually, clusters have different granularity. Some clusters are tight and compact and some are wide, and both these types of clusters can be in the same data set. When visualized, some large clusters may look like they may have sub-clusters. So should we consider the large cluster as one cluster or should we consider the sub-clusters as individual clusters? There are some metrics to help but there is no definite answer. We will show a couple of them below.
+### 如何选择“k”，即簇的数量 {#how-to-choose-k-the-number-of-clusters}
+到目前为止，我们一直回避了选择最优簇数的问题。我们如何知道应该在哪里切割树状图，或者应该选择哪个 k？
+首先，这是一个困难的问题。通常，簇具有不同的粒度。有些簇又紧又致密，有些则很宽泛，而这两种类型的簇可以出现在同一个数据集中。在可视化时，一些大的簇看起来可能还含有子簇。那么我们是应该把大簇当作一个簇，还是把子簇当作独立的簇？有一些指标可以提供帮助，但并没有确定的答案。我们将在下面展示其中几个。
 
-#### Silhouette 
-One way to determine the quality of the clustering is to measure the expected self-similar nature of the points in a set of clusters. The silhouette value does just that and it is a measure of how similar a data point is to its own cluster  compared to other clusters [@rousseeuw1987silhouettes]. The silhouette value ranges from -1 to +1, where values that are positive indicate that the data point is well matched to its own cluster, if the value is zero it is a borderline case, and if the value is minus it means that the data point might be mis-clustered because it is more similar to a neighboring cluster. If most data points have a high value, then the clustering is appropriate. Ideally, one can create many different clusterings with each with a different $k$ parameter indicating the number of clusters, and assess their appropriateness using the average 
-silhouette values. In R, silhouette values are referred to as silhouette widths in the documentation.\index{silhouette}
+#### 轮廓系数 {#silhouette}
+确定聚类质量的一种方法是测量一组簇中数据点所期望表现出的自相似特性。轮廓系数（silhouette value）正是做这件事的，它衡量的是相对于其他簇而言，一个数据点与其自身簇的相似程度 [@rousseeuw1987silhouettes]。轮廓系数的取值范围为 -1 到 +1：正值表示该数据点与其自身簇匹配良好；值为零则属于边界情况；值为负意味着该数据点可能被错误聚类，因为它与邻近簇更相似。如果大多数数据点的值都很高，那么该聚类就是合适的。理想情况下，可以用不同的 $k$ 参数（表示簇的数量）创建许多不同的聚类结果，再用平均轮廓系数来评估它们的适当性。在 R 中，文档将轮廓系数称为轮廓宽度（silhouette widths）。\index{silhouette}
 
-A silhouette value is calculated for each data point. In our working example, each patient will get silhouette values showing how well they are matched to their assigned clusters. Formally this calculated as follows. For each data point $i$, we calculate ${\displaystyle a(i)}$, which denotes the average distance between $i$ and all other data points within the same cluster. This shows how well the point fits into that cluster. For the same data point, we also calculate ${\displaystyle b(i)}$, which denotes the lowest average distance of ${\displaystyle i}$ to all points in any other cluster, of which ${\displaystyle i}$ is not a member. The cluster with this lowest average $b(i)$ is the "neighboring cluster" of data point ${\displaystyle i}$ since it is the next best fit cluster for that data point. Then, the silhouette value for a given data point is $s(i) = \frac{b(i) - a(i)}{\max\{a(i),b(i)\}}$.
+每个数据点都会计算一个轮廓系数。在我们的工作示例中，每位患者都会得到一个轮廓系数，用以显示他们与所分配簇的匹配程度。形式上，其计算方式如下。对于每个数据点 $i$，我们计算 ${\displaystyle a(i)}$，它表示 $i$ 与同一簇内所有其他数据点之间的平均距离，反映了该点与该簇的契合程度。对于同一数据点，我们还要计算 ${\displaystyle b(i)}$，它表示 ${\displaystyle i}$ 到其他任一簇（${\displaystyle i}$ 不是其成员）中所有点的最小平均距离。具有这一最小平均值 $b(i)$ 的簇就是数据点 ${\displaystyle i}$ 的“邻近簇”，因为它是该数据点次优的归属簇。于是，给定数据点的轮廓系数为 $s(i) = \frac{b(i) - a(i)}{\max\{a(i),b(i)\}}$。
 
-As described, this quantity is positive when $b(i)$ is high and $a(i)$ is low, meaning that the data point $i$ is self-similar to its cluster. And the silhouette value, $s(i)$, is negative if it is more similar to its neighbors than its assigned cluster. 
+如上所述，当 $b(i)$ 较高而 $a(i)$ 较低时，该量为正值，这意味着数据点 $i$ 与其所在簇自相似。而如果数据点与其邻近簇比与所分配的簇更相似，则轮廓系数 $s(i)$ 为负值。
 
-In R, we can calculate silhouette values using the `cluster::silhouette()` function. Below, we calculate the silhouette values for k-medoids clustering with the `pam()` function with `k=5`. The resulting silhouette values are shown in Figure \@ref(fig:sill).
-```{r sill,out.width='50%',fig.cap="Silhouette values for k-medoids with `k=5`"}
+在 R 中，我们可以使用 `cluster::silhouette()` 函数计算轮廓系数。下面，我们使用带有 `k=5` 的 `pam()` 函数进行 K 中心点聚类并计算轮廓系数。得到的轮廓系数如图 \@ref(fig:sill) 所示。
+```{r sill,out.width='50%',fig.cap="`k=5` 时 K 中心点聚类的轮廓系数"}
 library(cluster)
 set.seed(101)
 pamclu=cluster::pam(t(mat),k=5)
 plot(silhouette(pamclu),main=NULL)
 ```
-Now, let us calculate the average silhouette value for different $k$ values and compare. We will use `sapply()` function to get average silhouette values across $k$ values between 2 and 7. Within `sapply()` there is an anonymous function that that does the clustering and calculates average silhouette values for each $k$. The plot showing average  silhouette values for different $k$ values is shown in Figure \@ref(fig:sillav).
-```{r sillav,out.width='40%',fig.cap="Average silhouette values for k-medoids clustering for `k` values between 2 and 7"}
+现在，让我们计算不同 $k$ 值下的平均轮廓系数并进行比较。我们将使用 `sapply()` 函数获得 2 到 7 之间各 $k$ 值的平均轮廓系数。在 `sapply()` 内部有一个匿名函数，它执行聚类并为每个 $k$ 计算平均轮廓系数。展示不同 $k$ 值下平均轮廓系数的图如图 \@ref(fig:sillav) 所示。
+```{r sillav,out.width='40%',fig.cap="`k` 取 2 到 7 时 K 中心点聚类的平均轮廓系数"}
 
 Ks=sapply(2:7,
-    function(i) 
+    function(i)
       summary(silhouette(pam(t(mat),k=i)))$avg.width)
 plot(2:7,Ks,xlab="k",ylab="av. silhouette",type="b",
      pch=19)
 ```
-In this case, it seems the best value for $k$ is 4. The k-medoids function `pam()` will usually cluster CML and "no Leukemia" cases together when `k=4`, which are also related clusters according to the hierarchical clustering we did earlier.
+在本例中，$k$ 的最佳值似乎是 4。当 `k=4` 时，K 中心点函数 `pam()` 通常会把 CML 和“无白血病”案例聚在一起，而根据我们之前所做的层次聚类，它们也是相关的簇。
 
-#### Gap statistic 
-As clustering aims to find self-similar data points, it would be reasonable to expect with the correct number of clusters the total within-cluster variation is minimized. Within-cluster variation for a single cluster can simply be defined as the sum of squares from the cluster mean, which in this case is the centroid we defined in the k-means algorithm. The total within-cluster variation is then the sum of within-cluster variations for each cluster. This can be formally defined as follows:\index{gap statistic}
+#### Gap 统计量 {#gap-statistic}
+由于聚类旨在寻找自相似的数据点，一个合理的期望是：当簇数正确时，总的簇内变异（within-cluster variation）达到最小。单个簇的簇内变异可以简单地定义为相对于簇均值的平方和，在这里簇均值即我们在 K 均值算法中定义的质心。总的簇内变异则是每个簇的簇内变异之和。它可以形式化地定义如下：\index{gap statistic}
 
 $\displaystyle W_k = \sum_{k=1}^K \sum_{\mathrm{x}_i \in C_k} (\mathrm{x}_i - \mu_k )^2$
 
-where $\mathrm{x}_i$ is a data point in cluster $k$, and $\mu_k$ is the cluster mean, and $W_k$ is the total within-cluster variation quantity we described. However, the problem is that the variation quantity decreases with the number of clusters. The more centroids we have, the smaller the distances to the centroids become. A more reliable approach would be somehow calculating the expected variation from a reference null distribution and compare that to the observed variation for each $k$. In the gap statistic approach, the expected distribution is calculated via sampling points from the boundaries of the original data and calculating within-cluster variation quantity for multiple rounds of sampling [@tibshirani2001estimating]. This way we have an expectation about the variability when there is no clustering, and then compare that expected variation to the observed within-cluster variation. The expected variation should also go down with the increasing number of clusters, but for the optimal number of clusters, the expected variation will be furthest away from observed variation. This distance is called the **"gap statistic"** and defined as follows:
-$\displaystyle \mathrm{Gap}_n(k) = E_n^*\{\log W_k\} - \log W_k$, where $E_n^*\{\log W_k\}$ is the expected variation in log-scale under a sample size $n$ from the reference distribution and $\log W_k$ is the observed variation. Our aim is to choose the $k$ number of clusters that maximizes $\mathrm{Gap}_n(k)$.
+其中 $\mathrm{x}_i$ 是簇 $k$ 中的一个数据点，$\mu_k$ 是簇均值，而 $W_k$ 就是我们前面描述的总簇内变异量。然而问题在于，该变异量会随簇数的增加而减小。质心越多，到质心的距离就越小。更可靠的做法是以某种方式从参考零分布（null distribution）计算出期望变异，并将其与每个 $k$ 对应的观测变异进行比较。在 gap 统计量方法中，期望分布是通过从原始数据的边界处采样数据点，并对多轮采样计算簇内变异量来得到的 [@tibshirani2001estimating]。这样，我们就得到了“不存在聚类结构时”变异的期望，然后将该期望变异与观测到的簇内变异进行比较。期望变异也应随簇数的增加而下降，但对于最优簇数，期望变异与观测变异之间的差距最大。这一距离称为**“gap 统计量（gap statistic）”**，定义如下：
+$\displaystyle \mathrm{Gap}_n(k) = E_n^*\{\log W_k\} - \log W_k$，其中 $E_n^*\{\log W_k\}$ 是在参考分布下样本量为 $n$ 时对数尺度上的期望变异，$\log W_k$ 是观测变异。我们的目标是选择使 $\mathrm{Gap}_n(k)$ 最大化的簇数 $k$。
 
-We can easily calculate the gap statistic with the `cluster::clusGap()` function. We will now use that function to calculate the gap statistic for our patient gene expression data. The resulting gap statistics are shown in Figure \@ref(fig:clusGap).
-```{r clusGap,out.width='50%',fig.cap="Gap statistic for clustering the leukemia dataset with k-medoids (pam) algorithm."}
+我们可以使用 `cluster::clusGap()` 函数轻松计算 gap 统计量。现在我们将使用该函数来计算患者基因表达数据的 gap 统计量。得到的 gap 统计量如图 \@ref(fig:clusGap) 所示。
+```{r clusGap,out.width='50%',fig.cap="用 K 中心点（pam）算法对白血病数据集聚类的 gap 统计量。"}
 library(cluster)
 set.seed(101)
-# define the clustering function
-pam1 <- function(x,k) 
+# 定义聚类函数
+pam1 <- function(x,k)
   list(cluster = pam(x,k, cluster.only=TRUE))
 
-# calculate the gap statistic
+# 计算 gap 统计量
 pam.gap= clusGap(t(mat), FUN = pam1, K.max = 8,B=50)
 
-# plot the gap statistic accross k values
+# 绘制不同 k 值下的 gap 统计量
 plot(pam.gap, main = "Gap statistic for the 'Leukemia' data")
 
 ```
 
-In this case, the gap statistic shows that $k=7$ is the best if we take the maximum value as the best. However, after $k=6$, the statistic has more or less a stable curve. This observation is incorporated into algorithms that can select the best $k$ value based on the gap statistic. A reasonable way is to take the simulation error (error bars in \@ref(fig:clusGap)) into account, and take the smallest $k$ whose gap statistic is larger or equal to the one of $k+1$ minus the simulation error. Formally written, we would pick the smallest $k$ satisfying the following condition: $\mathrm{Gap}(k) \geq \mathrm{Gap}(k+1) - s_{k+1}$, where  $s_{k+1}$ is the simulation error for $\mathrm{Gap}(k+1)$. 
+在本例中，如果我们把最大值当作最佳值，gap 统计量显示 $k=7$ 最好。然而，在 $k=6$ 之后，该统计量的曲线大体趋于平稳。这一观察已被纳入那些能够基于 gap 统计量选择最佳 $k$ 值的算法中。一种合理的做法是把模拟误差（\@ref(fig:clusGap) 中的误差条）考虑在内，选取满足其 gap 统计量大于或等于 $k+1$ 的 gap 统计量减去模拟误差的最小 $k$。形式化地写，我们会选择满足以下条件的最小 $k$：$\mathrm{Gap}(k) \geq \mathrm{Gap}(k+1) - s_{k+1}$，其中  $s_{k+1}$ 是 $\mathrm{Gap}(k+1)$ 的模拟误差。
 
-Using this procedure gives us $k=6$ as the optimum number of clusters. Biologically, we know that there are 5 main patient categories but this does not mean there are no sub-categories or sub-types for the cancers we are looking at. 
+使用这一流程得到 $k=6$ 作为最优簇数。从生物学上看，我们知道有 5 个主要的患者类别，但这并不意味着我们所研究的癌症不存在子类别或亚型。
 
 
-#### Other methods
-There are several other methods that provide insight into how many clusters. In fact, the package `NbClust` provides 30 different ways to determine the number of optimal clusters and can offer a voting mechanism to pick the best number. Below, we show how to use this function for some of the optimal number of cluster detection methods.\index{R Packages!\texttt{NbClust}}
+#### 其他方法 {#other-methods}
+还有其他一些方法可以提供关于簇数量的见解。事实上，`NbClust` 包提供了 30 种不同的方法来确定最优簇数，并可以提供投票机制来选出最佳数量。下面我们展示如何将该函数用于其中一些最优簇数检测方法。\index{R Packages!\texttt{NbClust}}
 ```{r nbclustall, eval=FALSE,echo=TRUE, cache=TRUE}
 library(NbClust)
-nb = NbClust(data=t(mat), 
+nb = NbClust(data=t(mat),
              distance = "euclidean", min.nc = 2,
         max.nc = 7, method = "kmeans",
         index=c("kl","ch","cindex","db","silhouette",
@@ -267,34 +266,34 @@ nb = NbClust(data=t(mat),
                 "gap","gamma","mcclain","gplus",
                 "tau","sdindex","sdbw"))
 
-table(nb$Best.nc[1,]) # consensus seems to be 3 clusters 
+table(nb$Best.nc[1,]) # 共识似乎是 3 个簇
 ```
 
-However, readers should keep in mind that clustering is an exploratory technique. If you have solid labels for your data points, maybe clustering is just a sanity check, and you should just do predictive modeling instead. However, in biology there are rarely solid labels and things have different granularity. Take the leukemia patients case we have been using for example, it is known that leukemia types have subtypes and those sub-types that have different mutation profiles and consequently have different molecular signatures. Because of this, it is not surprising that some optimal cluster number techniques will find more clusters to be appropriate. On the other hand, CML (chronic myeloid leukemia) is a slow progressing disease and maybe their molecular signatures are closer to "no leukemia" patients, so clustering algorithms may confuse the two depending on what granularity they are operating with. It is always good to look at the heatmaps after clustering, if you have meaningful self-similar data points, even if the labels you have do not agree that there can be different clusters, you can perform downstream analysis to understand the sub-clusters better. As we have seen, we can estimate the optimal number of clusters but we cannot take that estimation as the absolute truth. Given more data points or a different set of expression signatures, you may have different optimal clusterings, or the supposed optimal clustering might overlook previously known sub-groups of your data.
+然而，读者应当记住，聚类是一种探索性技术。如果你的数据点有可靠的标签，那么聚类也许只是一种合理性检查，你应该转而进行预测建模。但在生物学中很少存在可靠的标签，而且事物具有不同的粒度。以我们一直在使用的白血病患者为例，众所周知，白血病类型具有亚型，而这些亚型具有不同的突变谱，因而具有不同的分子特征（molecular signature）。因此，一些最优簇数方法发现更多的簇才合适也就不足为奇了。另一方面，CML（慢性髓系白血病）是一种进展缓慢的疾病，其分子特征可能更接近“无白血病”患者，因此聚类算法可能会混淆两者，这取决于算法运行时所采用的粒度。聚类之后查看热图总是有益的：只要你的数据点是有意义的自相似数据点，即使你手头的标签并不认同存在不同的簇，你也可以进行下游分析以更好地理解这些子簇。正如我们所看到的，我们可以估计最优簇数，但不能把这个估计当作绝对真理。如果给出更多数据点或另一组表达特征，你可能会得到不同的最优聚类，或者所谓的最优聚类可能会忽略数据中已知的亚群。
 
 
-## Dimensionality reduction techniques: Visualizing complex data sets in 2D
-In statistics, dimension reduction techniques are a set of processes for reducing the number of random variables by obtaining a set of principal variables. For example, in the context of a gene expression matrix across different patient samples, this might mean getting a set of new variables that cover the variation in sets of genes. This way samples can be represented by a couple of principal variables instead of thousands of genes. This is useful for visualization, clustering and predictive modeling.\index{dimensionality reduction}
+## 降维技术：在二维中可视化复杂数据集 {#dimensionality-reduction-techniques-visualizing-complex-data-sets-in-2d}
+在统计学中，降维（dimension reduction）技术是一类通过获得一组主变量来减少随机变量数量的过程。例如，在不同患者样本的基因表达矩阵这一背景下，这可能意味着获得一组新的变量来覆盖一组基因的变异。这样，样本就可以用少数几个主变量而不是数千个基因来表示。这对可视化、聚类和预测建模都很有用。\index{dimensionality reduction}
 
-### Principal component analysis 
-Principal component analysis (PCA)\index{principal component analysis (PCA)} is maybe the most popular technique to examine high-dimensional data. There are multiple interpretations of how PCA reduces dimensionality. We will first focus on geometrical interpretation, where this operation can be interpreted as rotating the original dimensions of the data. For this, we go back to our example gene expression data set. In this example, we will represent our patients with expression profiles of just two genes, CD33 (ENSG00000105383) and PYGL (ENSG00000100504). This way we can visualize them in a scatter plot (see Figure \@ref(fig:scatterb4PCA)). 
-```{r scatterb4PCA,out.width='60%',fig.width=5.5, fig.cap="Gene expression values of CD33 and PYGL genes across leukemia patients."}
+### 主成分分析 {#principal-component-analysis}
+主成分分析（principal component analysis，PCA）\index{principal component analysis (PCA)}也许是考察高维数据最流行的技术。关于 PCA 如何降维有多种解释。我们首先关注几何解释，在这种解释中，该操作可以被理解为旋转数据的原始维度。为此，我们回到示例基因表达数据集。在这个例子中，我们将只用两个基因——CD33（ENSG00000105383）和 PYGL（ENSG00000100504）——的表达谱来表示患者。这样我们就可以在散点图中将它们可视化（见图 \@ref(fig:scatterb4PCA)）。
+```{r scatterb4PCA,out.width='60%',fig.width=5.5, fig.cap="CD33 与 PYGL 基因在各白血病患者中的基因表达值。"}
 plot(mat[rownames(mat)=="ENSG00000100504",],
      mat[rownames(mat)=="ENSG00000105383",],pch=19,
      ylab="CD33 (ENSG00000105383)",
      xlab="PYGL (ENSG00000100504)")
 
 ```
-PCA rotates the original data space such that the axes of the new coordinate system point to the directions of highest variance of the data. The axes or new variables are termed principal components (PCs) and are ordered by variance: The first component, PC 1, represents the direction of the highest variance of the data. The direction of the second component, PC 2, represents the highest of the remaining variance orthogonal to the first component. This can be naturally extended to obtain the required number of components, which together span a component space covering the desired amount of variance. In our toy example with only two genes, the principal components are drawn over the original scatter plot and in the next plot we show the new coordinate system based on the principal components. We will calculate the PCA with the `princomp()` function; this function returns the new coordinates as well. These new coordinates are simply a projection of data over the new coordinates. We will decorate the scatter plots with eigenvectors showing the direction of greatest variation. Then, we will plot the new coordinates (the resulting plot is shown in Figure \@ref(fig:pcaRot)). These are automatically calculated by the `princomp()` function. Notice that we are using the `scale()` function when plotting coordinates and also before calculating the PCA. This function centers the data, meaning it subtracts the mean of each column vector from the elements in the vector. This essentially gives the columns a zero mean. It also divides the data by the standard deviation of the centered columns. These two operations help bring the data to a common scale, which is important for PCA not to be affected by different scales in the data.
-```{r pcaRot,out.width='60%',fig.width=8.5,fig.cap="Geometric interpretation of PCA finding eigenvectors that point to the direction of highest variance. Eigenvectors can be used as a new coordinate system."}
+PCA 对原始数据空间进行旋转，使新坐标系的轴指向数据方差最大的方向。这些轴或新变量被称为主成分（principal components，PCs），并按方差排序：第一个成分 PC 1 代表数据方差最大的方向；第二个成分 PC 2 的方向代表与第一个成分正交的剩余方差中最大的部分。这可以自然地扩展以获得所需数量的成分，它们共同张成一个覆盖所需方差量的成分空间。在我们只有两个基因的玩具示例中，主成分被绘制在原始散点图之上，而在下一幅图中，我们展示基于主成分的新坐标系。我们将使用 `princomp()` 函数计算 PCA；该函数也会返回新坐标。这些新坐标只是数据在新坐标上的投影。我们将用显示最大变异方向的特征向量（eigenvector）来装饰散点图，然后绘制新坐标（结果如图 \@ref(fig:pcaRot) 所示）。这些都由 `princomp()` 函数自动计算。注意，无论是在绘制坐标时，还是在计算 PCA 之前，我们都使用了 `scale()` 函数。该函数对数据进行中心化（centering），即从每个列向量的元素中减去该列向量的均值，这实质上使各列均值为零；它还会将数据除以中心化后各列的标准差。这两个操作有助于把数据带到共同的尺度上，这一点很重要，这样 PCA 就不会受数据中不同尺度的影响。
+```{r pcaRot,out.width='60%',fig.width=8.5,fig.cap="PCA 的几何解释：找到指向方差最大方向的特征向量。特征向量可以作为新的坐标系使用。"}
 par(mfrow=c(1,2))
 
-# create the subset of the data with two genes only
-# notice that we transpose the matrix so samples are 
-# on the columns
+# 仅用两个基因创建数据的子集
+# 注意我们对矩阵进行了转置，使样本
+# 位于列上
 sub.mat=t(mat[rownames(mat) %in% c("ENSG00000100504","ENSG00000105383"),])
 
-# ploting our genes of interest as scatter plots
+# 将我们感兴趣的基因绘制为散点图
 plot(scale(mat[rownames(mat)=="ENSG00000100504",]),
      scale(mat[rownames(mat)=="ENSG00000105383",]),
      pch=19,
@@ -303,176 +302,176 @@ plot(scale(mat[rownames(mat)=="ENSG00000100504",]),
      col=as.factor(annotation_col$LeukemiaType),
      xlim=c(-2,2),ylim=c(-2,2))
 
-# create the legend for the Leukemia types
+# 为白血病类型创建图例
 legend("bottomright",
        legend=unique(annotation_col$LeukemiaType),
        fill =palette("default"),
        border=NA,box.col=NA)
 
-# calculate the PCA only for our genes and all the samples
+# 只针对我们的基因和所有样本计算 PCA
 pr=princomp(scale(sub.mat))
 
 
-# plot the direction of eigenvectors
-# pr$loadings returned by princomp has the eigenvectors
-arrows(x0=0, y0=0, x1 = pr$loadings[1,1], 
+# 绘制特征向量的方向
+# princomp 返回的 pr$loadings 含有特征向量
+arrows(x0=0, y0=0, x1 = pr$loadings[1,1],
          y1 = pr$loadings[2,1],col="pink",lwd=3)
-arrows(x0=0, y0=0, x1 = pr$loadings[1,2], 
+arrows(x0=0, y0=0, x1 = pr$loadings[1,2],
          y1 = pr$loadings[2,2],col="gray",lwd=3)
 
 
-# plot the samples in the new coordinate system
+# 在新坐标系中绘制样本
 plot(-pr$scores,pch=19,
      col=as.factor(annotation_col$LeukemiaType),
      ylim=c(-2,2),xlim=c(-4,4))
 
-# plot the new coordinate basis vectors
-arrows(x0=0, y0=0, x1 =-2, 
+# 绘制新坐标的基向量
+arrows(x0=0, y0=0, x1 =-2,
          y1 = 0,col="pink",lwd=3)
-arrows(x0=0, y0=0, x1 = 0, 
+arrows(x0=0, y0=0, x1 = 0,
          y1 = -1,col="gray",lwd=3)
 
 
 ```
-As you can see, the new coordinate system is useful by itself. The X-axis, which represents the first component, separates the data along the lymphoblastic and myeloid leukemias.\index{principal component analysis (PCA)}
+如你所见，新坐标系本身就很有用。代表第一个成分的 X 轴将数据沿淋巴细胞性白血病与髓系白血病分离开来。\index{principal component analysis (PCA)}
 
-PCA in this case, is obtained by calculating eigenvectors of the covariance matrix via an operation called eigen decomposition. The covariance matrix is obtained by covariance of pairwise variables of our expression matrix, which is simply ${ \operatorname{cov} (X,Y)={\frac {1}{n}}\sum _{i=1}^{n}(x_{i}-\mu_X)(y_{i}-\mu_Y)}$, where $X$ and $Y$ are expression values of genes in a sample in our example. This is a measure of how things vary together, if highly expressed genes in sample A are also highly expressed in sample B and lowly expressed in sample A are also lowly expressed in sample B, then sample A and B will have positive covariance. If the opposite is true, then they will have negative covariance. This quantity is related to correlation, and as we saw in the previous chapter, correlation is standardized covariance. Covariance of variables can be obtained with the `cov()` function, and eigen decomposition of such a matrix will produce a set of orthogonal vectors that span the directions of highest variation. In 2D, you can think of this operation as rotating two perpendicular lines  together until they point to the directions where most of the variation in the data lies, similar to Figure \@ref(fig:pcaRot). An important intuition is that, after the rotation prescribed by eigenvectors is complete, the covariance between variables in this rotated dataset will be zero. There is a proper mathematical relationship between covariances of the rotated dataset and the original dataset. That's why operating on the covariance matrix is related to the rotation of the original dataset.
+在这种情况下，PCA 是通过一种称为特征分解（eigen decomposition）的运算计算协方差矩阵的特征向量而得到的。协方差矩阵由我们表达矩阵中成对变量之间的协方差得到，即 ${ \operatorname{cov} (X,Y)={\frac {1}{n}}\sum _{i=1}^{n}(x_{i}-\mu_X)(y_{i}-\mu_Y)}$，其中在我们的例子里 $X$ 和 $Y$ 是某一样本中基因的表达值。这是一种衡量事物如何共同变化的量：如果样本 A 中高表达的基因在样本 B 中也高表达，且样本 A 中低表达的基因在样本 B 中也低表达，那么样本 A 与 B 将具有正协方差（covariance）；反之，它们将具有负协方差。这个量与相关（correlation）有关，正如我们在上一章看到的，相关就是标准化后的协方差。变量的协方差可以用 `cov()` 函数获得，而对此类矩阵做特征分解会产生一组正交向量，它们张成变异最大的各个方向。在二维情形下，你可以把这个操作想象成让两条相互垂直的直线一起旋转，直到它们指向数据中大部分变异所在的方向，类似于图 \@ref(fig:pcaRot)。一个重要的直觉是：当特征向量所规定的旋转完成后，这个旋转后数据集中变量之间的协方差将为零。旋转后数据集的协方差与原始数据集的协方差之间存在确定的数学关系。这就是为什么对协方差矩阵的操作与原始数据集的旋转相关。
 
 ```{r eigenOnCovMat,eval=FALSE}
-cov.mat=cov(sub.mat) # calculate covariance matrix
+cov.mat=cov(sub.mat) # 计算协方差矩阵
 cov.mat
-eigen(cov.mat) # obtain eigen decomposition for eigen values and vectors
+eigen(cov.mat) # 进行特征分解以获得特征值和特征向量
 ```
 
-Eigenvectors and eigenvalues of the covariance matrix indicate the direction and the magnitude of variation of the data. In our visual example, the eigenvectors are so-called principal components. The eigenvector indicates the direction and the eigenvalues indicate the variation in that direction. Eigenvectors and values exist in pairs: every eigenvector has a corresponding eigenvalue and the eigenvectors are linearly independent from each other, which means they are orthogonal or uncorrelated as in our working example above. The eigenvectors are ranked by their corresponding eigenvalue, the higher the eigenvalue the more important the eigenvector is, because it explains more of the variation compared to the other eigenvectors. This feature of PCA makes the dimension reduction possible. We can sometimes display data sets that have many variables only in 2D or 3D because these top eigenvectors are sometimes enough to capture most of variation in the data. The `screeplot()` function takes the output of the `princomp()` or `prcomp()` functions as input and plots the variance explained by eigenvectors.
+协方差矩阵的特征向量和特征值分别指示数据变异的方向和幅度。在我们的可视化示例中，特征向量就是所谓的主成分。特征向量指示方向，而特征值指示该方向上的变异。特征向量与特征值成对出现：每个特征向量都有一个对应的特征值，而且特征向量之间彼此线性无关，也就是说它们是正交的或不相关的，正如上面工作示例中的情况。特征向量按其对应的特征值排序，特征值越高，该特征向量越重要，因为与其他特征向量相比，它解释了更多的变异。PCA 的这一特性使降维成为可能。有时我们可以在二维或三维中展示拥有许多变量的数据集，因为这些排在最前面的特征向量有时就足以捕捉数据中的大部分变异。`screeplot()` 函数以 `princomp()` 或 `prcomp()` 函数的输出为输入，并绘制由特征向量解释的方差。
 
-#### Singular value decomposition and principal component analysis
-A more common way to calculate PCA is through something called singular value decomposition (SVD). \index{singular value decomposition (SVD)}This results in another interpretation of PCA, which is called "latent factor" or "latent component" interpretation. In a moment, it \index{principal component analysis (PCA)} will be clearer what we mean by "latent factors". SVD is a matrix factorization or decomposition algorithm that decomposes an input matrix,$X$, to three matrices as follows: $\displaystyle \mathrm{X} = USV^T$. In essence, many matrices can be decomposed as a product of multiple matrices and we will come to other techniques later in this chapter. Singular value decomposition is shown in Figure \@ref(fig:SVDcartoon). $U$ is the matrix with eigenarrays on the columns and this has the same dimensions as the input matrix; you might see elsewhere the columns are called eigenassays. $S$ is the matrix that contains the singular values on the diagonal. The singular values are also known as eigenvalues and their square is proportional to explained variation by each eigenvector. Finally, the matrix $V^T$ contains the eigenvectors on its rows. Its interpretation is still the same. Geometrically, eigenvectors point to the direction of highest variance in the data. They are uncorrelated or geometrically orthogonal to each other. These interpretations are identical to the ones we made before. The slight difference is that the decomposition seems to output $V^T$, which is just the transpose of the matrix $V$. However, the SVD algorithms in R usually return the matrix $V$. If you want the eigenvectors, you either simply use the columns of matrix $V$ or rows of $V^T$. 
-```{r SVDcartoon,echo=FALSE,fig.align='center',out.width='60%',fig.cap="Singular value decomposition (SVD) explained in a diagram. "}
+#### 奇异值分解与主成分分析 {#singular-value-decomposition-and-principal-component-analysis}
+计算 PCA 更常见的方式是通过所谓的奇异值分解（singular value decomposition，SVD）。 \index{singular value decomposition (SVD)}这带来了对 PCA 的另一种解释，即“潜在因子（latent factor）”或“潜在成分（latent component）”解释。稍后，\index{principal component analysis (PCA)} “潜在因子”的含义会更加清楚。SVD 是一种矩阵分解（matrix factorization）或分解算法，它将输入矩阵 $X$ 分解为如下三个矩阵：$\displaystyle \mathrm{X} = USV^T$。本质上，许多矩阵都可以分解为多个矩阵的乘积，我们将在本章后面讨论其他技术。奇异值分解如图 \@ref(fig:SVDcartoon) 所示。$U$ 是以特征阵列（eigenarray）为列的矩阵，其维度与输入矩阵相同；在其他文献中你可能会看到这些列被称为特征 assay（eigenassay）。$S$ 是对角线上包含奇异值（singular value）的矩阵。奇异值也称为特征值（eigenvalue），其平方与每个特征向量所解释的变异成正比。最后，矩阵 $V^T$ 以行为特征向量。对它的解释仍然相同。在几何上，特征向量指向数据中方差最大的方向，它们彼此不相关或在几何上正交。这些解释与我们之前给出的解释完全一致。细微的差别在于，分解似乎输出的是 $V^T$，它只是矩阵 $V$ 的转置。然而，R 中的 SVD 算法通常返回矩阵 $V$。如果你想要特征向量，要么直接使用矩阵 $V$ 的列，要么使用 $V^T$ 的行。
+```{r SVDcartoon,echo=FALSE,fig.align='center',out.width='60%',fig.cap="用示意图解释奇异值分解（SVD）。 "}
 knitr::include_graphics("images/SVDcartoon.png")
 ```
-One thing that is new in Figure \@ref(fig:SVDcartoon) is the concept of eigenarrays. The eigenarrays, sometimes called eigenassays, represent the sample space and can be used to plot the relationship between samples rather than genes. In this way, SVD offers additional information than the PCA using the covariance matrix. It offers us a way to summarize both genes and samples. As we can project the gene expression profiles over the top two eigengenes and get a 2D representation of genes, but with the SVD, we can also project the samples over the top two eigenarrays and get a representation of samples in 2D scatter plot. The eigenvector could represent independent expression programs across samples, such as cell-cycle, if we had time-based expression profiles. However, there is no guarantee that each eigenvector will be biologically meaningful. Similarly each eigenarray represents samples with specific expression characteristics. For example, the samples that have a particular pathway activated might be correlated to an eigenarray returned by SVD. 
+图 \@ref(fig:SVDcartoon) 中新出现的一个概念是特征阵列（eigenarray）。特征阵列有时也称为特征 assay（eigenassay），它代表样本空间，可用于绘制样本之间（而非基因之间）的关系。这样，SVD 就比使用协方差矩阵的 PCA 提供了更多的信息。它为我们提供了一种同时概括基因与样本的方式。我们可以把基因表达谱投影到前两个特征基因（eigengene）上，得到基因的二维表示；而借助 SVD，我们还可以把样本投影到前两个特征阵列上，在二维散点图中得到样本的表示。如果我们有基于时间的表达谱，特征向量可能代表样本间独立的表达程序（expression program），比如细胞周期。然而，并不能保证每个特征向量都具有生物学意义。类似地，每个特征阵列代表具有特定表达特征的样本。例如，激活了某一特定通路的样本可能与 SVD 返回的某个特征阵列相关。
 
-Previously, in order to map samples to the reduced 2D space we had to transpose the genes-by-samples matrix before using the `princomp()` function. We will now first use SVD on the genes-by-samples matrix to get eigenarrays and use that to plot samples on the reduced dimensions. We will project the columns in our original expression data on eigenarrays and use the first two dimensions in the scatter plot. If you look at the code you will see that for the projection we use $U^T  X$ operation, which is just $S V^T$ if you follow the linear algebra. We will also perform the PCA this time with the `prcomp()` function on the transposed genes-by-samples matrix to get similar information, and plot the samples on the reduced coordinates.
+之前，为了把样本映射到降维后的二维空间，我们必须在使用 `princomp()` 函数之前先对“基因×样本”矩阵进行转置。现在，我们将先对“基因×样本”矩阵做 SVD 以得到特征阵列，并利用它们把样本绘制到降维后的维度上。我们将把原始表达数据中的列投影到特征阵列上，并在散点图中使用前两个维度。如果你查看代码，会看到投影使用的是 $U^T  X$ 运算——如果按照线性代数推演，它就是 $S V^T$。这一次我们还将使用 `prcomp()` 函数对转置后的“基因×样本”矩阵执行 PCA，以获得类似的信息，并把样本绘制在降维后的坐标上。
 
-```{r svd,out.width='65%',fig.width=8.5,fig.cap="SVD on the matrix and its transpose"}
+```{r svd,out.width='65%',fig.width=8.5,fig.cap="对矩阵及其转置做 SVD"}
 par(mfrow=c(1,2))
-d=svd(scale(mat)) # apply SVD
-assays=t(d$u) %*% scale(mat) # projection on eigenassays
+d=svd(scale(mat)) # 应用 SVD
+assays=t(d$u) %*% scale(mat) # 在特征 assay 上的投影
 plot(assays[1,],assays[2,],pch=19,
      col=as.factor(annotation_col$LeukemiaType))
 #plot(d$v[,1],d$v[,2],pch=19,
 #     col=annotation_col$LeukemiaType)
-pr=prcomp(t(mat),center=TRUE,scale=TRUE) # apply PCA on transposed matrix
+pr=prcomp(t(mat),center=TRUE,scale=TRUE) # 对转置矩阵应用 PCA
 
-# plot new coordinates from PCA, projections on eigenvectors
-# since the matrix is transposed eigenvectors represent 
+# 绘制来自 PCA 的新坐标（对特征向量的投影）
+# 由于矩阵被转置，特征向量代表的是样本
 plot(pr$x[,1],pr$x[,2],col=as.factor(annotation_col$LeukemiaType))
 
 ```
-As you can see in Figure \@ref(fig:svd), the two approaches yield separation of samples, although they are slightly different. The difference comes from the centering and scaling. In the first case, we scale and center columns and in the second case we scale and center rows since the matrix is transposed. If we do not do any scaling or centering we would get identical plots.
+如图 \@ref(fig:svd) 所示，两种方法都给出了样本的分离结果，尽管它们略有不同。差异来自中心化与缩放。第一种情况下我们对列进行缩放和中心化；第二种情况下由于矩阵被转置，我们对行进行缩放和中心化。如果不做任何缩放或中心化，我们会得到完全相同的图。
 
-##### Eigenvectors as latent factors/variables
-Finally, we can introduce the latent factor interpretation of PCA via SVD. As we have already mentioned, eigenvectors can also be interpreted as expression programs that are shared by several genes such as cell cycle expression program when measuring gene expression across samples taken in different time points. In this interpretation, linear combination of expression programs makes up the expression profile of the genes. Linear combination simply means multiplying the expression program with a weight and adding them up. Our $USV^T$ matrix multiplication can be rearranged to yield such an understanding, we can multiply eigenarrays $U$ with the diagonal eigenvalues $S$, to produce an m-by-n weights matrix called $W$, so $W=US$ and we can re-write the equation as just weights by eigenvectors matrix, $X=WV^T$ as shown in Figure \@ref(fig:SVDasWeigths).
-```{r SVDasWeigths,echo=FALSE,out.width='70%',fig.cap="Singular value decomposition (SVD) reorganized as multiplication of m-by-n weights matrix and eigenvectors "}
+##### 特征向量作为潜在因子/变量 {#eigenvectors-as-latent-factorsvariables}
+最后，我们可以通过 SVD 引入 PCA 的潜在因子解释。正如我们已经提到的，特征向量也可以被解释为由多个基因共享的表达程序，例如在不同时间点采样的样本上测量基因表达时的细胞周期表达程序。在这种解释下，表达程序的线性组合构成了基因的表达谱。线性组合就是把表达程序乘以一个权重再相加。我们的 $USV^T$ 矩阵乘法可以重新排列以得到这样的理解：我们可以用特征阵列 $U$ 与对角线上的特征值 $S$ 相乘，得到一个 m×n 的权重矩阵 $W$，即 $W=US$，于是我们可以把方程改写为权重矩阵乘以特征向量矩阵，$X=WV^T$，如图 \@ref(fig:SVDasWeigths) 所示。
+```{r SVDasWeigths,echo=FALSE,out.width='70%',fig.cap="奇异值分解（SVD）重排为 m×n 权重矩阵与特征向量的乘积 "}
 knitr::include_graphics("images/SVDasWeights.png")
 ```
-This simple transformation now makes it clear that indeed, if eigenvectors represent expression programs, their linear combination makes up individual gene expression profiles. As an example, we can show the linear combination of the first two eigenvectors can approximate the expression profile of a hypothetical gene in the gene expression matrix. Figure \@ref(fig:SVDlatentExample) shows eigenvector 1 and eigenvector 2 combined with certain weights in $W$ matrix can approximate gene expression pattern our example gene.
-```{r SVDlatentExample,echo=FALSE,fig.cap="Gene expression of a gene can be regarded as a linear combination of eigenvectors. "}
+这一简单的变换现在清楚地表明：如果特征向量代表表达程序，那么它们的线性组合确实构成了各个基因的表达谱。举个例子，我们可以展示前两个特征向量的线性组合可以近似基因表达矩阵中一个假想基因的表达谱。图 \@ref(fig:SVDlatentExample) 显示，特征向量 1 与特征向量 2 以 $W$ 矩阵中的某些权重组合后，可以近似我们示例基因的基因表达模式。
+```{r SVDlatentExample,echo=FALSE,fig.cap="一个基因的基因表达可以看作特征向量的线性组合。 "}
 knitr::include_graphics("images/SVDlatentExample.png")
 ```
-However, SVD does not care about biology. The eigenvectors are just obtained from the data with constraints of orthogonality and the direction of variation. There are examples of eigenvectors representing
-real expression programs but that does not mean eigenvectors will always be biologically meaningful. Sometimes a combination of them might make more sense in biology than single eigenvectors. This is also the same for the other matrix factorization techniques we describe below. 
+然而，SVD 并不在乎生物学。特征向量只是在对正交性和变异方向的约束下从数据中得到的。确实有特征向量代表
+真实表达程序的例子，但这并不意味着特征向量总是具有生物学意义。有时它们的组合在生物学上可能比单个特征向量更有意义。对于我们下面描述的其他矩阵分解技术也是如此。
 
 
-### Other matrix factorization methods for dimensionality reduction
-We must mention a few other techniques that are similar to SVD in spirit. Remember, we mentioned that every matrix can be decomposed to other matrices where matrix multiplication operations reconstruct the original matrix, which is in general called "matrix factorization"\index{matrix factorization}. In the case of SVD/PCA, the constraint is that eigenvectors/arrays are orthogonal, however, there are other decomposition algorithms with other constraints.
+### 其他用于降维的矩阵分解方法 {#other-matrix-factorization-methods-for-dimensionality-reduction}
+我们还必须提到几种在思想上与 SVD 类似的技术。请记住，我们曾提到每个矩阵都可以分解为其他矩阵，而矩阵乘法运算可以重构出原矩阵，这一般称为“矩阵分解（matrix factorization）”\index{matrix factorization}。在 SVD/PCA 的情形中，约束是特征向量/特征阵列是正交的，但还存在其他具有不同约束的分解算法。
 
-#### Independent component analysis (ICA)
-We will first start with independent component analysis (ICA)\index{Independent component analysis} which is an extension of PCA. ICA algorithm decomposes a given matrix $X$ as follows: $X=SA$ [@hyvarinen2013independent]. The rows of $A$ could be interpreted similar to the eigengenes and columns of $S$ could be interpreted as eigenarrays. These components are sometimes called metagenes and metasamples in the literature. Traditionally, $S$ is called the source matrix and $A$ is called mixing matrix. ICA is developed for a problem called "blind-source separation". In this problem, multiple microphones record sound from multiple instruments, and the task is to disentangle sounds from original instruments since each microphone is recording a combination of sounds. In this respect, the matrix $S$ contains the original signals (sounds from different instruments) and their linear combinations identified by the weights in $A$, and the product of $A$ and $S$ makes up the matrix $X$, which is the observed signal from different microphones. With this interpretation in mind, if the interest is strictly expression patterns that represent the hidden expression programs, we see that the genes-by-samples matrix is transposed to a samples-by-genes matrix, so that the columns of $S$ represent these expression patterns, here referred to as "metagenes", hopefully representing distinct expression programs (Figure \@ref(fig:ICAcartoon) ). \index{independent component analyis (ICA)}
-```{r ICAcartoon,echo=FALSE,fig.cap="Independent Component Analysis (ICA)"}
+#### 独立成分分析（ICA） {#independent-component-analysis-ica}
+我们首先从独立成分分析（independent component analysis，ICA）\index{Independent component analysis}开始，它是 PCA 的扩展。ICA 算法将给定矩阵 $X$ 分解为：$X=SA$ [@hyvarinen2013independent]。矩阵 $A$ 的行可以类似地理解为特征基因，而 $S$ 的列可以理解为特征阵列。这些成分在文献中有时被称为元基因（metagene）和元样本（metasample）。传统上，$S$ 被称为源矩阵（source matrix），$A$ 被称为混合矩阵（mixing matrix）。ICA 是为一个名为“盲源分离（blind-source separation）”的问题而发展起来的。在这个问题中，多个麦克风录制来自多种乐器的声音，任务是把声音从原始乐器中分离出来，因为每个麦克风录制的都是多种声音的组合。就此而言，矩阵 $S$ 包含原始信号（来自不同乐器的声音）以及由 $A$ 中的权重识别出的它们的线性组合，而 $A$ 与 $S$ 的乘积构成矩阵 $X$，即来自不同麦克风的观测信号。带着这种解释，如果我们关注的严格来说是代表隐藏表达程序的表达模式，那么我们会看到“基因×样本”矩阵被转置为“样本×基因”矩阵，这样 $S$ 的列就代表这些表达模式，在这里被称为“元基因”，希望它们代表不同的表达程序（图 \@ref(fig:ICAcartoon) ）。 \index{independent component analyis (ICA)}
+```{r ICAcartoon,echo=FALSE,fig.cap="独立成分分析（ICA）"}
 knitr::include_graphics("images/ICAcartoon.png")
 ```
 
 
-ICA requires that the columns of the $S$ matrix, the "metagenes" in our example above, are statistically independent. This is a stronger constraint than uncorrelatedness. In this case, there should be no relationship between non-linear transformation of the data either. There are different ways of ensuring this statistical indepedence and this is the main constraint when finding the optimal $A$ and $S$ matrices. The various ICA algorithms use different proxies for statistical independence, and the definition of that proxy is the main difference between many ICA algorithms. The algorithm we are going to use requires that metagenes or sources in the $S$ matrix are non-Gaussian (non-normal) as possible. Non-Gaussianity is shown to be related to statistical independence [@hyvarinen2013independent]. Below, we are using the `fastICA::fastICA()` function to extract 2 components and plot the rows of matrix $A$ which represents metagenes shown in Figure \@ref(fig:fastICAex). This way, we can visualize samples in a 2D plot. If we wanted to plot the relationship between genes we would use the columns of matrix $S$.
-```{r fastICAex, out.width='50%',fig.width=5,fig.cap="Leukemia gene expression values per patient on reduced dimensions by ICA."}
+ICA 要求 $S$ 矩阵的列（即上例中的“元基因”）在统计上是独立的。这是比不相关性更强的约束。在这种情况下，数据的非线性变换之间也不应存在关系。确保这种统计独立性的方法有多种，而这是寻找最优 $A$ 和 $S$ 矩阵时的主要约束。各种 ICA 算法使用不同的统计独立性代理指标，而对这一代理指标的定义正是许多 ICA 算法之间的主要差别。我们将要使用的算法要求 $S$ 矩阵中的元基因或源尽可能非高斯（非正态）。非高斯性已被证明与统计独立性相关 [@hyvarinen2013independent]。下面，我们使用 `fastICA::fastICA()` 函数提取 2 个成分，并绘制矩阵 $A$ 中代表元基因的行，如图 \@ref(fig:fastICAex) 所示。这样，我们就可以在二维图中可视化样本。如果我们想绘制基因之间的关系，则需要使用矩阵 $S$ 的列。
+```{r fastICAex, out.width='50%',fig.width=5,fig.cap="经 ICA 降维后每位患者的白血病基因表达值。"}
 library(fastICA)
-ica.res=fastICA(t(mat),n.comp=2) # apply ICA
+ica.res=fastICA(t(mat),n.comp=2) # 应用 ICA
 
-# plot reduced dimensions
+# 绘制降维结果
 plot(ica.res$S[,1],ica.res$S[,2],col=as.factor(annotation_col$LeukemiaType))
 ```
 
 
-#### Non-negative matrix factorization (NMF)
-Non-negative matrix factorization 
-\index{non-negative matrix factorization (NMF)}algorithms are series of algorithms that aim to decompose the matrix $X$ into the product of matrices $W$ and $H$, $X=WH$ (Figure \@ref(fig:NMFcartoon)) [@lee2001algorithms]. The constraint is that $W$ and $H$ must contain non-negative values, so must $X$. This is well suited for data sets that cannot contain negative values such as gene expression. This also implies additivity of components or latent factors. This is in line with the idea that expression pattern of a gene across samples is the weighted sum of multiple metagenes. Unlike ICA and SVD/PCA, the metagenes can never be combined in a subtractive way. In this sense, expression programs potentially captured by metagenes are combined additively.
+#### 非负矩阵分解（NMF） {#non-negative-matrix-factorization-nmf}
+非负矩阵分解（non-negative matrix factorization，NMF）
+\index{non-negative matrix factorization (NMF)}算法是一系列旨在将矩阵 $X$ 分解为矩阵 $W$ 与 $H$ 的乘积的算法，即 $X=WH$（图 \@ref(fig:NMFcartoon)）[@lee2001algorithms]。约束条件是 $W$ 和 $H$ 必须包含非负值，$X$ 也必须如此。这非常适合像基因表达这样不可能包含负值的数据集。这也意味着成分或潜在因子具有可加性。这与“一个基因在各样本中的表达模式是多个元基因的加权和”这一想法一致。与 ICA 和 SVD/PCA 不同，元基因永远不能以相减的方式组合。从这个意义上说，元基因可能捕捉到的表达程序是以相加的方式组合的。
 
 
-```{r NMFcartoon,echo=FALSE,fig.cap="Non-negative matrix factorization summary",out.width='70%'}
+```{r NMFcartoon,echo=FALSE,fig.cap="非负矩阵分解概览",out.width='70%'}
 knitr::include_graphics("images/NMFcartoon.png")
 ```
 
-The algorithms that compute NMF try to minimize the cost function $D(X,WH)$, which is the distance between $X$ and $WH$. The early algorithms just use the Euclidean distance, which translates to $\sum(X-WH)^2$; this is also known as the Frobenius norm and you will see in the literature it is written as :$\||X-WH||_{F}$.
-However, this is not the only distance metric; other distance metrics are also used in NMF algorithms. In addition, there could be other parameters to optimize that relates to sparseness of the $W$ and $H$ matrices. With sparse $W$ and $H$, each entry in the $X$ matrix is expressed as the sum of a small number of components. This makes the interpretation easier, if the weights are $0$ then there is no contribution from the corresponding factors.
+计算 NMF 的算法试图最小化代价函数 $D(X,WH)$，即 $X$ 与 $WH$ 之间的距离。早期算法只使用欧氏距离，它对应于 $\sum(X-WH)^2$；这也被称为 Frobenius 范数，在文献中你会看到它写作：$\||X-WH||_{F}$。
+然而这并非唯一的距离度量；NMF 算法也会使用其他距离度量。此外，还可能有其他与 $W$ 和 $H$ 矩阵的稀疏性相关的参数需要优化。当 $W$ 和 $H$ 稀疏时，$X$ 矩阵中的每个元素都被表示为少量成分之和。这使得解释更容易：如果权重为 $0$，则相应的因子没有贡献。
 
-Below, we are plotting the values of metagenes (rows of $H$) for components 1 and 3, shown in Figure \@ref(fig:nmfCode). In this context, these values can also be interpreted as the relationship between samples. If we wanted to plot the relationship between genes we would plot the columns of the $W$ matrix.
-```{r nmfCode,out.width='60%',fig.width=5,fig.cap="Leukemia gene expression values per patient on reduced dimensions by NMF. Components 1 and 3 is used for the plot."}
+下面我们绘制成分 1 和成分 3 的元基因取值（$H$ 的行），如图 \@ref(fig:nmfCode) 所示。在这一语境下，这些值也可以被解释为样本之间的关系。如果我们想绘制基因之间的关系，则应绘制 $W$ 矩阵的列。
+```{r nmfCode,out.width='60%',fig.width=5,fig.cap="经 NMF 降维后每位患者的白血病基因表达值。绘图使用了成分 1 和成分 3。"}
 library(NMF)
-res=NMF::nmf(mat,rank=3,seed="nndsvd") # nmf with 3 components/factors
-w <- basis(res) # get W
-h <- coef(res)  # get H
+res=NMF::nmf(mat,rank=3,seed="nndsvd") # 3 个成分/因子的 NMF
+w <- basis(res) # 获取 W
+h <- coef(res)  # 获取 H
 
-# plot 1st factor against 3rd factor
+# 将第 1 个因子对第 3 个因子作图
 plot(h[1,],h[3,],col=as.factor(annotation_col$LeukemiaType),pch=19)
 
 ```
 
-We should add the note that, due to random starting points of the optimization algorithm, NMF is usually run multiple times and a consensus clustering approach is used when clustering samples. This simply means that samples are clustered together if they cluster together in multiple runs of the NMF. The NMF package we used above has built-in ways to achieve this. In addition, NMF is a family of algorithms. The choice of cost function to optimize the difference between $X$ and $WH$, and the methods used for optimization create multiple variants of NMF. The "method" parameter in the above `nmf()` function controls the algorithm choice for NMF. \index{R Packages!\texttt{NMF}}
+还应该补充一点：由于优化算法的随机起点，NMF 通常会运行多次，并且在聚类样本时使用一致性聚类（consensus clustering）方法。这只是意味着，如果样本在 NMF 的多次运行中都聚在一起，它们就会被聚为一簇。我们上面使用的 NMF 包内置了实现这一点的方法。此外，NMF 是一族算法。用于优化 $X$ 与 $WH$ 之间差异的代价函数的选择，以及所使用的优化方法，产生了 NMF 的多个变体。上面 `nmf()` 函数中的“method”参数控制 NMF 算法的选择。 \index{R Packages!\texttt{NMF}}
 
 
-#### Choosing the number of components and ranking components in importance
-In both ICA and NMF, there is no well-defined way to rank components or to select the number of components. There are a couple of approaches that might suit both ICA and NMF for ranking components. One can use the norms of columns/rows in mixing matrices. This could simply mean take the sum of absolute values in mixing matrices. For our ICA example above, we would take the sum of the absolute values of the rows of $A$ since we transposed the input matrix $X$ before ICA. And for the NMF, we would use the columns of $W$. These ideas assume that the larger coefficients in the weight or mixing matrices indicate more important components.
+#### 选择成分数量并按重要性对成分排序 {#choosing-the-number-of-components-and-ranking-components-in-importance}
+在 ICA 和 NMF 中，都没有明确定义的方法来对成分排序或选择成分数量。有几种方法可能同时适用于 ICA 和 NMF 的成分排序。可以使用混合矩阵中列/行的范数。这可能只是简单地取混合矩阵中各值的绝对值之和。对于上面的 ICA 示例，由于我们在 ICA 之前对输入矩阵 $X$ 做了转置，所以我们会取 $A$ 各行的绝对值之和。而对于 NMF，我们会使用 $W$ 的列。这些想法假定权重矩阵或混合矩阵中较大的系数代表更重要的成分。
 
-For selecting the optimal number of components, the NMF package provides different strategies. One way is to calculate the RSS for each $k$, the number of components, and take the $k$ where the RSS curve starts to stabilize. However, these strategies require that you run the algorithm with multiple possible component numbers. The `nmf` function will run these automatically when the `rank` argument is a vector of numbers. For ICA there is no straightforward way to choose the right number of components. A common strategy is to start with as many components as variables and try to rank them by their usefulness. 
+对于选择最优成分数量，NMF 包提供了不同的策略。一种方法是针对每个 $k$（成分数量）计算 RSS（残差平方和），并选取 RSS 曲线开始趋稳的 $k$。然而，这些策略要求你用多个可能的成分数量运行算法。当 `rank` 参数是一个数值向量时，`nmf` 函数会自动执行这些操作。对于 ICA，没有直接的方法来选择合适的成分数量。一个常见策略是从与变量数相同的成分数开始，然后尝试按其有用性对它们排序。
 
 
 ```{block2, nmfica, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-The NMF package vignette has extensive information on how to run NMF to get stable results and an estimate of components: https://cran.r-project.org/web/packages/NMF/vignettes/NMF-vignette.pdf
+NMF 包的 vignette 中有大量关于如何运行 NMF 以获得稳定结果并估计成分数量的信息：https://cran.r-project.org/web/packages/NMF/vignettes/NMF-vignette.pdf
 
 ```
 
 
 
-### Multi-dimensional scaling
-MDS is a set of data analysis techniques that displays the structure of distance data in a high-dimensional space into a lower dimensional space without much loss of information [@cox2000multidimensional]. The overall goal of MDS is to faithfully represent these distances with the lowest possible dimensions. The so-called "classical multi-dimensional scaling" algorithm, tries to minimize the following function:\index{Multi-dimensional scaling (MDS)}
+### 多维缩放 {#multi-dimensional-scaling}
+MDS 是一组数据分析技术，它将高维空间中距离数据的结构展示到低维空间中，而信息损失不大 [@cox2000multidimensional]。MDS 的总体目标是用尽可能低的维度忠实地表示这些距离。所谓的“经典多维缩放（classical multi-dimensional scaling）”算法试图最小化以下函数：\index{Multi-dimensional scaling (MDS)}
 
 ${\displaystyle Stress_{D}(z_{1},z_{2},...,z_{N})={\Biggl (}{\frac {\sum _{i,j}{\bigl (}d_{ij}-\|z_{i}-z_{j}\|{\bigr )}^{2}}{\sum _{i,j}d_{ij}^{2}}}{\Biggr )}^{1/2}}$
 
-Here the function compares the new data points on the lower dimension $(z_{1},z_{2},...,z_{N})$ to the input distances between data points or distance between samples in our gene expression example. It turns out, this problem can be efficiently solved with SVD/PCA on the scaled distance matrix, the projection on eigenvectors will be the most optimal solution for the equation above. Therefore, classical MDS is sometimes called Principal Coordinates Analysis in the literature. However, later variants improve on classical MDS by using this as a starting point and optimize a slightly different cost function that again measures how well the low-dimensional distances correspond to high-dimensional distances. This variant is called non-metric MDS and due to the nature of the cost function, it assumes a less stringent relationship between the low-dimensional distances $\|z_{i}-z_{j}\| and input distances $d_{ij}$. Formally, this procedure tries to optimize the following function.
+这里，该函数将低维上的新数据点 $(z_{1},z_{2},...,z_{N})$ 与输入的数据点间距离（在我们的基因表达示例中即样本间距离）进行比较。事实证明，这个问题可以通过对缩放后的距离矩阵做 SVD/PCA 来高效求解，在特征向量上的投影就是上述方程的最优解。因此，经典 MDS 在文献中有时被称为主坐标分析（Principal Coordinates Analysis）。然而，后来的变体以经典 MDS 为起点并对其加以改进，优化一个略有不同的代价函数，该函数同样衡量低维距离与高维距离的吻合程度。这一变体称为非度量 MDS（non-metric MDS），由于代价函数的性质，它对低维距离 $\|z_{i}-z_{j}\| 与输入距离 $d_{ij}$ 之间假定了较为宽松的关系。形式化地，该过程试图优化以下函数。
 
 ${\displaystyle Stress_{D}(z_{1},z_{2},...,z_{N})={\Biggl (}{\frac {\sum _{i,j}{\bigl (}\|z_{i}-z_{j}\|-\theta(d_{ij}){\bigr )}^{2}}{\sum _{i,j}\|z_{i}-z_{j}\|^{2}}}{\Biggr )}^{1/2}}$
 
 
-The core of a non-metric MDS algorithm is a two-fold optimization process. First the optimal monotonic transformation of the distances has to be found, which is shown in the above formula as $\theta(d_{ij})$. Secondly, the points on a low dimension configuration have to be optimally arranged, so that their distances match the scaled distances as closely as possible. These two steps are repeated until some convergence criteria is reached. This usually means that the cost function does not improve much after certain number of iterations. The basic steps in a non-metric MDS algorithm are:
+非度量 MDS 算法的核心是一个双重优化过程。首先，必须找到距离的最优单调变换，即上式中的 $\theta(d_{ij})$。其次，必须最优地安排低维构型中的各个点，使它们的距离尽可能接近缩放后的距离。这两个步骤反复进行，直到达到某种收敛准则。这通常意味着代价函数在经过一定次数的迭代后不再有太大改进。非度量 MDS 算法的基本步骤是：
 
-1) Find a random low-dimensional configuration of points, or in the variant we will be using below we start with the configuration returned by classical MDS.
-2) Calculate the distances between the points in the low dimension $\|z_{i}-z_{j}\|$, $z_{i}$ and $z_{j}$ are vector of positions for samples $i$ and $j$.
-3) Find the optimal monotonic transformation of the input distance, ${\textstyle \theta(d_{ij})}$, to approximate input distances to low-dimensional distances. This is achieved by isotonic regression, where a monotonically increasing free-form function is fit. This step practically ensures that ranking of low-dimensional distances are similar to rankings of input distances.
-4) Minimize the stress function by re-configuring low-dimensional space and keeping $\theta$ function constant.
-5) Repeat from Step 2 until convergence.
+1) 找到一个随机的低维点构型；或者在下面我们将使用的变体中，从经典 MDS 返回的构型开始。
+2) 计算低维中各点之间的距离 $\|z_{i}-z_{j}\|$，其中 $z_{i}$ 和 $z_{j}$ 是样本 $i$ 和样本 $j$ 的位置向量。
+3) 找出输入距离的最优单调变换 ${\textstyle \theta(d_{ij})}$，使输入距离逼近低维距离。这通过保序回归（isotonic regression）实现，即拟合一个单调递增的自由形式函数。这一步实际上保证了低维距离的排序与输入距离的排序相似。
+4) 在保持 $\theta$ 函数不变的情况下，通过重新配置低维空间来最小化 stress 函数。
+5) 从第 2 步开始重复，直到收敛。
 
-We will now demonstrate both classical MDS and Kruskal's isometric MDS.
-```{r mds2,out.width='60%',fig.width=8.5,fig.cap="Leukemia gene expression values per patient on reduced dimensions by classical MDS and isometric MDS."}
+现在我们将同时演示经典 MDS 和 Kruskal 的等距 MDS。
+```{r mds2,out.width='60%',fig.width=8.5,fig.cap="经经典 MDS 与等距 MDS 降维后每位患者的白血病基因表达值。"}
 
 mds=cmdscale(dist(t(mat)))
 isomds=MASS::isoMDS(dist(t(mat)))
 
-# plot the patients in the 2D space
+# 在二维空间中绘制患者
 par(mfrow=c(1,2))
 plot(mds,pch=19,col=as.factor(annotation_col$LeukemiaType),
      main="classical MDS")
@@ -480,70 +479,70 @@ plot(isomds$points,pch=19,col=as.factor(annotation_col$LeukemiaType),
      main="isotonic MDS")
 
 ```
-The resulting plot is shown in Figure \@ref(fig:mds2). In this example, there is not much difference between isotonic MDS and classical MDS. However, there might be cases where different MDS methods provide visible changes in the scatter plots.
+结果图如图 \@ref(fig:mds2) 所示。在本例中，等距 MDS 与经典 MDS 之间没有太大差别。然而，在某些情况下，不同的 MDS 方法可能会在散点图上带来可见的变化。
 
 
-### t-Distributed Stochastic Neighbor Embedding (t-SNE) 
-t-SNE maps the distances in high-dimensional space to lower dimensions and it is similar to the MDS method in this respect. But the benefit of this particular method is that it tries to preserve the local structure of the data so the distances and grouping of the points we observe in lower dimensions such as a 2D scatter plot is as close as possible to the distances we observe in the high-dimensional space [@maaten2008visualizing]. As with other dimension reduction methods, you can choose how many lower dimensions you need. The main difference of t-SNE, as mentiones above, is that it tries to preserve the local structure of the data. This kind of local structure embedding is missing in the MDS algorithm, which also has a similar goal. MDS tries to optimize the distances as a whole, whereas t-SNE optimizes the distances with the local structure in mind. This is defined by the "perplexity" parameter in the arguments. This parameter controls how much the local structure influences the distance calculation. The lower the value, the more the local structure is taken into account. Similar to MDS, the process is an optimization algorithm. Here, we also try to minimize the divergence between observed distances and lower dimension distances. However, in the case of t-SNE, the observed distances and lower dimensional distances are transformed using a probabilistic framework with their local variance in mind.\index{t-Distributed Stochastic Neighbor Embedding (t-SNE)}
+### t 分布随机邻域嵌入（t-SNE） {#t-distributed-stochastic-neighbor-embedding-t-sne}
+t-SNE 将高维空间中的距离映射到低维空间，在这一点上它与 MDS 方法类似。但这一特定方法的好处在于，它试图保留数据的局部结构，使得我们在低维空间（例如二维散点图）中观察到的点的距离和分组尽可能接近我们在高维空间中观察到的距离 [@maaten2008visualizing]。与其他降维方法一样，你可以选择需要多少个低维维度。如上所述，t-SNE 的主要区别在于它试图保留数据的局部结构。这种局部结构嵌入在同样具有类似目标的 MDS 算法中是缺失的。MDS 试图从整体上优化距离，而 t-SNE 在优化距离时把局部结构考虑在内。这由参数中的“困惑度（perplexity）”参数定义。该参数控制局部结构对距离计算的影响程度。该值越低，局部结构就被考虑得越多。与 MDS 类似，这一过程也是一种优化算法。这里我们同样试图最小化观测距离与低维距离之间的散度。然而，在 t-SNE 中，观测距离和低维距离会通过一个概率框架进行变换，并考虑它们的局部方差。\index{t-Distributed Stochastic Neighbor Embedding (t-SNE)}
 
-From here on, we will provide a bit more detail on how the algorithm works in case the conceptual description above is too shallow. In t-SNE the Euclidean distances between data points are transformed into a conditional similarity between points. This is done by assuming a normal distribution on each data point with a variance calculated ultimately by the use of the "perplexity" parameter. The perplexity parameter is, in a sense, a guess about the number of the closest neighbors each point has. Setting it to higher values gives more weight to global structure. Given $d_{ij}$ is the Euclidean distance between point $i$ and $j$, the similarity score $p_{ij}$ is calculated as shown below.
+接下来，如果上面的概念性描述过于浅显，我们将更详细地介绍该算法的工作原理。在 t-SNE 中，数据点之间的欧氏距离被变换为点之间的条件相似度。这是通过在每个数据点上假设一个正态分布来实现的，其方差最终通过使用“困惑度”参数来计算。从某种意义上说，困惑度参数是对每个点有多少个最近邻的一种猜测。将其设置为较高的值会给全局结构更大的权重。设 $d_{ij}$ 是点 $i$ 和点 $j$ 之间的欧氏距离，相似度得分 $p_{ij}$ 的计算如下所示。
 
 
 $$p_{j | i} = \frac{\exp(-\|d_{ij}\|^2 / 2 σ_i^2)}{∑_{k \neq i} \exp(-\|d_{ik}\|^2 / 2 σ_i^2)}$$
 
-This distance is symmetrized by incorporating $p_{i | j}$ as shown below. 
+如下所示，通过纳入 $p_{i | j}$ 将该距离对称化。
 
 $$p_{i j}=\frac{p_{j|i} + p_{i|j}}{2n}$$
 
 
-For the distances in the reduced dimension, we use t-distribution with one degree of freedom. In the formula below, $| y_i-y_j\|^2$ is Euclidean distance between points $i$ and $j$ in the reduced dimensions.
+对于降维后空间中的距离，我们使用自由度为 1 的 t 分布。在下面的公式中，$| y_i-y_j\|^2$ 是点 $i$ 和点 $j$ 在降维空间中的欧氏距离。
 
 $$
 q_{i j} = \frac{(1+ \| y_i-y_j\|^2)^{-1}}{(∑_{k \neq l} 1+ \| y_k-y_l\|^2)^{-1} }
 $$
 
-As most of the algorithms we have seen in this section, t-SNE is an optimization process in essence. In every iteration the points along lower dimensions are re-arranged to minimize the formulated difference between the observed joint probabilities ($p_{i j}$) and low-dimensional joint probabilities ($q_{i j}$). Here we are trying to compare probability distributions. In this case, this is done using a method called Kullback-Leibler divergence, or KL-divergence. In the formula below, since the $p_{i j}$ is pre-defined using original distances, the only way to optimize is to play with $q_{i j}$ because it depends on the configuration of points in the lower dimensional space. This configuration is optimized to minimize the KL-divergence between $p_{i j}$ and $q_{i j}$. 
+与本节中我们看到的大多数算法一样，t-SNE 本质上也是一个优化过程。在每次迭代中，低维空间中的点会被重新排列，以最小化观测到的联合概率（$p_{i j}$）与低维联合概率（$q_{i j}$）之间所定义的差异。这里我们试图比较的是概率分布。在这种情况下，这通过一种称为 Kullback-Leibler 散度（即 KL 散度）的方法来完成。在下面的公式中，由于 $p_{i j}$ 是用原始距离预先定义的，唯一的优化途径就是调整 $q_{i j}$，因为它取决于低维空间中点的构型。这个构型经过优化，以使 $p_{i j}$ 与 $q_{i j}$ 之间的 KL 散度最小。
 
 $$
 KL(P||Q) = \sum_{i, j} p_{ij} \, \log \frac{p_{ij}}{q_{ij}}.
 $$
-Strictly speaking, KL-divergence measures how well the distribution $P$ which is observed using the original data points can be approximated by distribution $Q$, which is modeled using points on the lower dimension. If the distributions are identical, KL-divergence would be $0$. Naturally, the more divergent the distributions are, the higher the KL-divergence will be.
+严格来说，KL 散度衡量的是：用低维空间中的点建模得到的分布 $Q$ 能在多大程度上近似由原始数据点观测得到的分布 $P$。如果两个分布完全相同，KL 散度将为 $0$。自然地，两个分布差异越大，KL 散度就越高。
 
 
-We will now show how to use t-SNE on our gene expression data set using the `Rtsne` package \index{R Packages!\texttt{Rtsne}}. We are setting the random seed because again, the t-SNE optimization algorithm has random starting points and this might create non-identical results in every run. After calculating the t-SNE lower dimension embeddings we plot the points in a 2D scatter plot, shown in Figure \@ref(fig:tsne).
-```{r tsne,eval=TRUE, out.width='60%',fig.width=5, fig.cap="t-SNE of leukemia expression dataset"}
+现在我们将展示如何使用 `Rtsne` 包 \index{R Packages!\texttt{Rtsne}} 在我们的基因表达数据集上使用 t-SNE。我们设置了随机种子，因为同样地，t-SNE 优化算法具有随机起点，这可能导致每次运行的结果不完全相同。在计算出 t-SNE 的低维嵌入后，我们在二维散点图中绘制这些点，如图 \@ref(fig:tsne) 所示。
+```{r tsne,eval=TRUE, out.width='60%',fig.width=5, fig.cap="白血病表达数据集的 t-SNE"}
 library("Rtsne")
-set.seed(42) # Set a seed if you want reproducible results
-tsne_out <- Rtsne(t(mat),perplexity = 10) # Run TSNE
+set.seed(42) # 如果想要可重复的结果，请设置随机种子
+tsne_out <- Rtsne(t(mat),perplexity = 10) # 运行 TSNE
  #image(t(as.matrix(dist(tsne_out$Y))))
-# Show the objects in the 2D tsne representation
+# 在二维 t-SNE 表示中展示这些对象
 plot(tsne_out$Y,col=as.factor(annotation_col$LeukemiaType),
      pch=19)
 
-# create the legend for the Leukemia types
+# 为白血病类型创建图例
 legend("bottomleft",
        legend=unique(annotation_col$LeukemiaType),
        fill =palette("default"),
        border=NA,box.col=NA)
 
 ```
-As you might have noticed, we set again a random seed with the `set.seed()` function. The optimization algorithm starts with random configuration of points in the lower dimension space, and in each iteration it tries to improve on the previous lower dimension conflagration, which is why starting points can result in different final outcomes.
+你可能已经注意到，我们再次使用 `set.seed()` 函数设置了随机种子。优化算法从低维空间中点的随机构型开始，并且在每次迭代中，它都会在前一个低维构型的基础上尝试改进，这正是为什么起点会导致不同的最终结果。
 
 
 ```{block2, t-sne, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- How perplexity affects t-SNE, interactive examples:  https://distill.pub/2016/misread-tsne/
-- More on perplexity: https://blog.paperspace.com/dimension-reduction-with-t-sne/
-- Intro to t-SNE: https://www.oreilly.com/learning/an-illustrated-introduction-to-the-t-sne-algorithm
+- 困惑度如何影响 t-SNE，交互式示例：https://distill.pub/2016/misread-tsne/
+- 更多关于困惑度的内容：https://blog.paperspace.com/dimension-reduction-with-t-sne/
+- t-SNE 入门：https://www.oreilly.com/learning/an-illustrated-introduction-to-the-t-sne-algorithm
 
 ```
 
 
 
-## Exercises 
-For this set of exercises we will be using the expression data shown below:
+## 练习题 {#exercises-2}
+在这一组练习中，我们将使用下面所示的表达数据：
 ```{r dataLoadClu,eval=FALSE}
 expFile=system.file("extdata",
                     "leukemiaExpressionSubset.rds",
@@ -552,23 +551,23 @@ mat=readRDS(expFile)
 
 ```
 
-### Clustering
+### 聚类 {#clustering}
 
-1. We want to observe the effect of data transformation in this exercise. Scale the expression matrix with the `scale()` function. In addition, try taking the logarithm of the data with the `log2()` function prior to scaling. Make box plots of the unscaled and scaled data sets using the `boxplot()` function. [Difficulty: **Beginner/Intermediate**]
+1. 在本练习中，我们想观察数据变换的效果。使用 `scale()` 函数对表达矩阵进行缩放。另外，尝试在缩放之前先用 `log2()` 函数对数据取对数。使用 `boxplot()` 函数为未缩放和缩放后的数据集绘制箱线图。[难度：**初级/中级**]
 
-2. For the same problem above using the unscaled data and different data transformation strategies, use the `ward.d` distance in hierarchical clustering and plot multiple heatmaps. You can try to use the `pheatmap` library or any other library that can plot a heatmap with a dendrogram. Which data-scaling strategy provides more homogeneous clusters with respect to disease types? [Difficulty: **Beginner/Intermediate**]
+2. 针对与上面相同的问题，分别使用未缩放的数据和不同的数据变换策略，在层次聚类中使用 `ward.d` 距离并绘制多张热图。你可以尝试使用 `pheatmap` 库或任何其他能够绘制带树状图热图的库。就疾病类型而言，哪种数据缩放策略能提供更均一的簇？[难度：**初级/中级**]
 
-3. For the transformed and untransformed data sets used in the exercise above, use the silhouette for deciding number of clusters using hierarchical clustering. [Difficulty: **Intermediate/Advanced**]
+3. 对于上面练习中使用的变换后和未变换的数据集，使用轮廓系数并结合层次聚类来确定簇的数量。[难度：**中级/高级**]
 
-4. Now, use the Gap Statistic for deciding the number of clusters in hierarchical clustering. Is it the same number of clusters identified by two methods? Is it similar to the number of clusters obtained using the k-means algorithm in the chapter. [Difficulty: **Intermediate/Advanced**]
+4. 现在，使用 Gap 统计量来确定层次聚类中的簇数。两种方法识别出的簇数相同吗？它与本章中使用 K 均值算法得到的簇数相似吗？[难度：**中级/高级**]
 
-### Dimension reduction
-We will be using the leukemia expression data set again. You can use it as shown in the clustering exercises.
+### 降维 {#dimension-reduction}
+我们将再次使用白血病表达数据集。你可以按照聚类练习中所示的方式载入它。
 
-1. Do PCA on the expression matrix using the `princomp()` function and then use the `screeplot()` function to visualize the explained variation by eigenvectors. How many top components explain 95% of the variation? [Difficulty: **Beginner**]
+1. 使用 `princomp()` 函数对表达矩阵做 PCA，然后使用 `screeplot()` 函数可视化由特征向量解释的变异。前多少个成分能解释 95% 的变异？[难度：**初级**]
 
-2. Our next tasks are to remove eigenvectors and reconstruct the matrix using SVD, then calculate the reconstruction error as the difference between original and reconstructed matrix. HINT: You have to use the `svd()` function and equalize eigenvalue to $0$ for the component you want to remove. [Difficulty: **Intermediate/Advanced**]
+2. 我们的下一项任务是使用 SVD 移除特征向量并重构矩阵，然后将重构误差计算为原始矩阵与重构矩阵之间的差异。提示：你必须使用 `svd()` 函数，并将想要移除的成分的特征值设为 $0$。[难度：**中级/高级**]
 
-3. Produce a 10-component ICA from the expression data set. Remove each component and measure the reconstruction error without that component. Rank the components by decreasing reconstruction-error. [Difficulty: **Advanced**]
+3. 从表达数据集生成 10 个成分的 ICA。逐一移除每个成分，并测量缺少该成分时的重构误差。按重构误差从大到小对成分排序。[难度：**高级**]
 
-4. In this exercise we use the `Rtsne()` function on the leukemia expression data set. Try to increase and decrease perplexity t-sne, and describe the observed changes in 2D plots. [Difficulty: **Beginner**]
+4. 在本练习中，我们对白血病表达数据集使用 `Rtsne()` 函数。尝试增大和减小 t-SNE 的困惑度，并描述在二维图中观察到的变化。[难度：**初级**]

@@ -1,9 +1,9 @@
-# Introduction to R for Genomic Data Analysis {#Rintro}
+# R 语言基因组数据分析入门 {#Rintro}
 
 
 ```{r setup_introtoR_seq, include=FALSE}
 knitr::opts_chunk$set(echo      = TRUE,
-                      message   = FALSE, 
+                      message   = FALSE,
                       error     = FALSE,
                       cache     = TRUE,
                       out.width = "55%",
@@ -12,240 +12,214 @@ knitr::opts_chunk$set(echo      = TRUE,
 ```
 
 
-The aim of computational genomics is to provide biological interpretation and insights from
-high-dimensional genomics data. Generally speaking, it is similar to any other kind 
-of data analysis endeavor but oftentimes doing computational genomics will require domain-specific knowledge and tools.
+计算基因组学的目标是通过对高维基因组数据的分析，给出生物学层面的解释与洞见。总的来说，它与其他类型的数据分析工作并无本质不同，但从事计算基因组学往往需要领域特定的知识与工具。
 
-As new high-throughput experimental techniques are on the rise, data analysis 
-capabilities are sought-after features for researchers. The aim of this chapter is to first familiarize readers with data analysis steps and then provide basics of R programming within the context of genomic data analysis. R is a free statistical programming language that is popular among researchers and data miners to build software and analyze data. Although 
-basic R programming tutorials are easily accessible, we are aiming to introduce 
-the subject with the genomic context in the background. The examples and 
-narrative will always be from real-life situations when you try to analyze 
-genomic data with R. We believe tailoring material to the context of genomics 
-makes a difference when learning this programming language for the sake of analyzing
-genomic data.
+随着新型高通量实验技术的兴起，数据分析能力成为研究人员争相掌握的技能。本章的目标是先让读者熟悉数据分析的一般步骤，然后以基因组数据分析为背景介绍 R 编程基础。R 是一门免费的统计编程语言，因构建软件和分析数据的能力而在研究人员和数据挖掘者中广受欢迎。虽然基础的 R 编程教程随处可得，但我们希望带着基因组学的背景来介绍这一主题。当你尝试用 R 分析基因组数据时，本书的示例和叙述都将来自真实场景。我们相信，围绕基因组学的语境来组织材料，会让为了分析基因组数据而学习这门编程语言的过程大不一样。
 
-## Steps of (genomic) data analysis
-Regardless of the analysis type, data analysis has a common pattern. We will
-discuss this general pattern and how it applies to genomics problems. The data analysis steps typically include data collection, quality check and cleaning, processing, modeling, visualization, and reporting. Although one expects to go through these steps in a linear fashion, it is normal to go back and repeat the steps with different parameters or tools. In practice, data analysis requires going through the same steps over and over again in order to be able to do a combination of the following: a)  answer other related questions, b) deal with data quality issues that are later realized, and c) include new data sets to the analysis. 
+## （基因组）数据分析的步骤 {#steps-of-genomic-data-analysis}
+无论分析类型如何，数据分析都有一个共同的模式。我们将讨论这一通用模式，以及它如何应用于基因组学问题。数据分析的步骤通常包括数据收集、质量检查与清洗、处理、建模、可视化和报告。虽然人们期望按线性顺序依次完成这些步骤，但用不同的参数或工具返回并重复某些步骤也是常态。在实践中，数据分析需要一遍又一遍地重复相同的步骤，才能做到以下几点：a）回答其他相关问题，b）处理后来才发现的数据质量问题，c）把新的数据集纳入分析。
 
-We will now go through a brief explanation of the steps within the context of genomic data analysis.
+下面我们结合基因组数据分析的语境，对这些步骤做简要说明。
 
-### Data collection
-Data collection refers to any source, experiment or survey that provides data for the data analysis question you have. In genomics, data collection is done by high-throughput assays, introduced in Chapter \@ref(intro). One can also use publicly available data sets and specialized databases, also mentioned in Chapter \@ref(intro). How much data and what type of data you should collect depends on the question you are trying to answer and the technical and biological variability of the system you are studying.
+### 数据收集 {#data-collection}
+数据收集指为你的数据分析问题提供数据的任何来源、实验或调查。在基因组学中，数据收集通过第\@ref(intro)章介绍的高通量实验完成；你也可以使用公开的数据集和专门的数据库，这同样在第\@ref(intro)章中有介绍。应该收集多少数据、收集什么类型的数据，取决于你要回答的问题，以及所研究系统的技术变异与生物学变异。
 
-### Data quality check and cleaning
-In general, data analysis almost always deals with imperfect data. It is 
-common to have missing values or measurements that are noisy. Data quality check
-and cleaning aims to identify any data quality issue and clean it from the dataset.
+### 数据质量检查与清洗 {#data-quality-check-and-cleaning}
+一般来说，数据分析几乎总是要面对不完美的数据。数据中存在缺失值或带噪声的测量值是很常见的。数据质量检查与清洗旨在发现所有数据质量问题，并将其从数据集中清除。
 
-High-throughput genomics data is produced by technologies that could embed 
-technical biases into the data. If we were to give an example from sequencing,
-the sequenced reads do not have the same quality of bases called. Towards the
-ends of the reads, you could have bases that might be called incorrectly. Identifying those low-quality bases and removing them will improve the read mapping step. 
+高通量基因组数据由可能把技术偏差带入数据的技术产生。以测序为例，测序读段中各碱基被测出的质量并不相同。在读段的末端，可能存在被错误识别的碱基。识别这些低质量碱基并将其移除，将改善后续的读段比对步骤。
 
-### Data processing 
-This step refers to processing the data into a format that is suitable for 
-exploratory analysis and modeling. Oftentimes, the data will not come in a ready-to-analyze 
-format. You may need to convert it to other formats by transforming 
-data points (such as log transforming, normalizing, etc.), or subset the data set
-with some arbitrary or pre-defined condition. In terms of genomics, processing
-includes multiple steps. Following the sequencing analysis example above, 
-processing will include aligning reads to the genome and quantification over genes or regions of interest. This is simply counting how many reads are covering your regions of interest. This quantity can give you ideas about how much a gene is expressed if your experimental protocol was RNA sequencing\index{RNA-seq}. This can be followed by some normalization to aid the next step. 
+### 数据处理 {#data-processing}
+这一步指把数据加工成适合探索性分析与建模的格式。数据通常不会以"拿来即可分析"的格式出现。你可能需要通过变换数据点（如取对数、归一化等）把它转换成其他格式，或者按某些人为的或预先定义的条件对数据集取子集。就基因组学而言，处理包含多个步骤。沿用上面的测序分析例子，处理将包括把读段比对到基因组，以及在基因或感兴趣的区域上进行定量。这就是简单地统计有多少读段覆盖了你的目标区域。如果你的实验方案是 RNA 测序\index{RNA-seq}，这个量可以让你了解基因的表达量。接下来还可以做一些归一化，为下一步分析做好准备。
 
-### Exploratory data analysis and modeling
-This phase usually takes in the processed or semi-processed data and applies machine learning or statistical methods to explore the data. Typically, one needs to see a relationship between variables measured, and a relationship between samples based on the variables measured. At this point, we might be looking to see if the samples are grouped as expected by the experimental design, or are there outliers or any other anomalies? After this step you might want to do additional cleanup or re-processing to deal with anomalies. 
+### 探索性数据分析与建模 {#exploratory-data-analysis-and-modeling}
+这一阶段通常接收经过处理或半处理的数据，并应用机器学习或统计方法来探索数据。一般来说，你需要观察所测变量之间的关系，以及样本之间基于这些变量关系。此时，我们可能想看看样本是否按实验设计所预期的方式分组，或者是否存在离群点或其他异常？在这一步之后，你也许要做额外的清洗或重新处理来应对这些异常。
 
-Another related step is modeling. This generally refers to modeling your variable of interest based on other variables you measured. In the context of genomics, it could be that you are trying to predict disease status of the patients from expression of genes you measured from their tissue samples. Then your variable of interest is the disease status. This kind of approach is generally called "predictive modeling", and could be solved with regression-based machine learning methods. 
+另一个相关步骤是建模。这通常指基于你所测量的其他变量来为感兴趣的变量建模。在基因组学语境下，比如你可能想根据从患者组织样本中测得的基因表达来预测其疾病状态，此时你感兴趣的变量就是疾病状态。这类方法一般称为"预测建模"，可以用基于回归的机器学习方法来解决。
 
 
-Statistical modeling would also be a part of this modeling step. This can cover predictive modeling as well, where we use statistical methods such as linear regression. Other analyses such as hypothesis testing, where we have an expectation and we are trying to confirm that expectation, is also related to statistical modeling. A good example of this in genomics is the differential gene expression analysis. This can be formulated as comparing two data sets, in this case expression values from condition A and condition B, with the expectation that condition A and condition B have similar expression values. You will see more on this in Chapter \@ref(stats).
- 
-### Visualization and reporting
-Visualization is necessary for all the previous steps more or less. But in the final phase, we need final figures, tables, and text that describe the outcome of your analysis. This will be your report. In genomics, we use common data visualization methods as well as specific visualization methods developed or popularized by genomic data analysis. You will see many popular visualization methods in Chapters \@ref(stats) and \@ref(genomicIntervals).
+统计建模也是建模步骤的一部分。它可以涵盖预测建模，比如我们使用线性回归等统计方法的情形。其他分析（如假设检验——我们有一个预期，并试图去证实它）也与统计建模相关。基因组学中一个很好的例子是差异基因表达分析。它可以被表述为比较两个数据集——这里是条件 A 与条件 B 的表达值——并预期条件 A 与条件 B 的表达值相似。你将在第\@ref(stats)章看到更多相关内容。
 
-### Why use R for genomics ?
-R, with its statistical analysis
-heritage, plotting features, and rich user-contributed packages is one of the 
-best languages for the task of analyzing genomic data.
-High-dimensional genomics datasets are usually suitable to 
-be analyzed with core R packages and functions. On top of that, Bioconductor and CRAN have an 
-array of specialized tools for doing genomics-specific analysis. Here is a list of computational genomics tasks that can be completed using R.
+### 可视化与报告 {#visualization-and-reporting}
+可视化在前面所有步骤中或多或少都是必需的。但在最终阶段，我们需要用最终的图、表和文字来描述你的分析结果。这就是你的报告。在基因组学中，我们既使用常见的数据可视化方法，也使用由基因组数据分析发展或推广而来的专门可视化方法。你将在第\@ref(stats)章和第\@ref(genomicIntervals)章看到许多流行的可视化方法。
 
-#### Data cleanup and processing
+### 为什么用 R 做基因组学？ {#why-use-r-for-genomics}
+R 带有统计分析的基因、强大的绘图功能以及丰富的用户贡献包，是分析基因组数据这一任务的最佳语言之一。高维基因组数据集通常适合用 R 的核心包和函数进行分析。除此之外，Bioconductor 和 CRAN 还提供了大量用于基因组学专门分析的工具。下面列出可以用 R 完成的一些计算基因组学任务。
 
-Most of general data cleanup, such as removing incomplete columns and values, reorganizing and transforming data, can be achieved using R. In addition, with the help of packages, R can connect to databases in various formats such as mySQL, mongoDB, etc., and query and get the data into the R environment using database specific tools. 
+#### 数据清洗与处理 {#data-cleanup-and-processing}
 
-On top of these, genomic data-specific processing and quality check can be achieved via R/Bioconductor packages. For example, sequencing read quality checks and even \index{high-throughput sequencing} HT-read alignments \index{read alignment} can be achieved via R packages. 
+大多数一般性的数据清洗工作——如删除不完整的列与取值、重新组织和变换数据——都可以用 R 完成。此外，借助各种包，R 可以连接 mySQL、mongoDB 等多种格式的数据库，使用数据库特定的工具进行查询并把数据读入 R 环境。
 
-#### General data analysis and exploration
+在这些之上，基因组数据特有的处理与质量检查可以通过 R/Bioconductor 包实现。例如，测序读段的质量检查，甚至高通量 \index{high-throughput sequencing}读段比对 \index{read alignment}，都可以通过 R 包完成。
 
-Most genomics data sets are suitable for application of general data analysis tools. In some cases, you may need to preprocess the data to get it to a state that is suitable for application of such tools. Here is a non-exhaustive list of what kind of things can be done via R. You will see popular data analysis methods in Chapters \@ref(stats), \@ref(unsupervisedLearning) and \@ref(supervisedLearning).
+#### 一般数据分析与探索 {#general-data-analysis-and-exploration}
 
- - Unsupervised data analysis: clustering (k-means, hierarchical), matrix factorization 
-(PCA, ICA, etc.)
- - Supervised data analysis: generalized linear models, support vector machines, random forests
+大多数基因组数据集都适合应用一般的数据分析工具。某些情况下，你需要先对数据进行预处理，使其达到适合应用这些工具的状态。下面列出了可以用 R 完成的事情（并非穷尽）。你将在第\@ref(stats)、\@ref(unsupervisedLearning)和\@ref(supervisedLearning)章看到流行的数据分析方法。
 
-#### Genomics-specific data analysis methods
- R/Bioconductor gives you access to a multitude of other bioinformatics-specific algorithms. Here are some of the things you can do. We will touch upon many of the following methods in Chapter \@ref(genomicIntervals) and onwards.
+ - 无监督数据分析：聚类（k-means、层次聚类）、矩阵分解
+（PCA、ICA 等）
+ - 有监督数据分析：广义线性模型、支持向量机、随机森林
 
- - Sequence analysis: TF binding motifs, GC content and CpG counts of a given DNA sequence
- - Differential expression (or arrays and sequencing-based measurements)
- - Gene set/pathway analysis: What kind of genes are enriched in my gene set?
- - Genomic interval operations such as overlapping CpG islands with transcription start sites, and filtering based on overlaps
- - Overlapping aligned reads with exons and counting aligned reads per gene
- 
-#### Visualization
-Visualization is an important part of all data analysis techniques including computational genomics. Again, you can use core visualization techniques in R and also genomics-specific ones with the help of specific packages. Here are some of the things you can do with R.
+#### 基因组学特有的数据分析方法 {#genomics-specific-data-analysis-methods}
+ R/Bioconductor 为你提供了大量生物信息学特有的算法。下面是你可以做的一些事情。我们将在第\@ref(genomicIntervals)章及之后涉及其中许多方法。
 
- - Basic plots: Histograms, scatter plots, bar plots, box plots, heatmaps
- - Ideograms and circos plots for genomics provide visualization of different features over the whole genome.
- - Meta-profiles of genomic features, such as read enrichment over all promoters
- - Visualization of quantitative assays for given locus in the genome
+ - 序列分析：TF 结合基序、给定 DNA 序列的 GC 含量与 CpG 计数
+ - 差异表达（基于芯片与测序的测量）
+ - 基因集/通路分析：我的基因集里富集了哪类基因？
+ - 基因组区间操作，例如把 CpG 岛与转录起始位点求重叠、按重叠情况过滤
+ - 把比对后的读段与外显子求重叠，并按基因统计比对读段数
 
-## Getting started with R
-Download and install R (http://cran.r-project.org/) and RStudio (http://www.rstudio.com/) if you do not have them already. RStudio is optional but it is a great tool if you are just starting to learn R.
-You will need specific data sets to run the code snippets in this book; we have explained how to install and use the data in the [Data for the book] section in the [Preface]. If you have not used RStudio before, we recommend running it and familiarizing yourself with it first. To put it simply, this interface combines multiple features you will need while analyzing data. You can see your code, how it is executed, the plots you make, and your data all in one interface. 
+#### 可视化 {#visualization}
+可视化是包括计算基因组学在内的所有数据分析技术的重要组成部分。同样，你既可以使用 R 的核心可视化技术，也可以借助专门的包使用基因组学特有的可视化方法。下面是一些你可以用 R 做的事情。
+
+ - 基本图形：直方图、散点图、条形图、箱线图、热图
+ - 用于基因组学的染色体模式图（ideogram）与 circos 图，可以在全基因组范围可视化不同特征
+ - 基因组特征的 meta-profile，例如所有启动子上的读段富集
+ - 基因组中特定位点定量实验结果的可视化
+
+## R 语言入门 {#getting-started-with-r}
+如果你还没有安装，请下载并安装 R（http://cran.r-project.org/）和 RStudio（http://www.rstudio.com/）。RStudio 是可选的，但如果你刚开始学习 R，它是一个非常好的工具。
+运行本书的代码片段需要特定的数据集；我们已在前言的[书中所用数据]一节中说明了如何安装与使用这些数据。如果你以前没用过 RStudio，我们建议先运行它并熟悉一下。简单来说，这个界面把你分析数据时需要的多种功能整合到了一起：你可以在同一个界面里看到你的代码、代码的执行情况、你绘制的图形以及你的数据。
 
 
-### Installing packages
-R packages are add-ons to base R that help you achieve additional tasks that are not directly supported by base R. It is by the action of these extra functionality that R excels as a tool for computational genomics. The Bioconductor project (http://bioconductor.org/) is a dedicated package repository for computational biology-related packages. However main package repository of R, called CRAN, also has computational biology related packages. In addition, R-Forge (http://r-forge.r-project.org/), GitHub (https://github.com/), and Bitbucket (http://www.bitbucket.org) are some of the other locations where R packages might be hosted. The packages needed for the code snippets in this book and how to install them are explained in the [Packages needed to run the book code] section in the [Preface] of the book.
+### 安装包 {#installing-packages}
+R 包是基础 R 之外的附加组件，帮助你完成基础 R 不直接支持的其他任务。正是凭借这些额外功能，R 才能成为计算基因组学的利器。Bioconductor 项目（http://bioconductor.org/）是专门收录计算生物学相关包的包仓库；不过 R 的主包仓库 CRAN 也有计算生物学相关的包。此外，R-Forge（http://r-forge.r-project.org/）、GitHub（https://github.com/）和 Bitbucket（http://www.bitbucket.org）也是 R 包可能托管的地方。本书代码片段所需的包及其安装方法，在本书前言的[书中代码运行所需的包]一节中有说明。
 
-You can install CRAN packages using `install.packages()` (# is the comment character in R).
+你可以用 `install.packages()` 安装 CRAN 包（`#` 是 R 中的注释符）。
 ```{r installpack1,eval=FALSE}
-# install package named "randomForests" from CRAN
+# 从 CRAN 安装名为 "randomForests" 的包
 install.packages("randomForests")
 ```
-You can install Bioconductor packages with a specific installer script.
+你可以用一个专门的安装脚本来安装 Bioconductor 包。
 ```{r installpack2,eval=FALSE}
-# get the installer package if you don't have
+# 若尚未安装，先获取安装器包
 install.packages("BiocManager")
 
-# install Bioconductor package "rtracklayer"
+# 安装 Bioconductor 包 "rtracklayer"
 BiocManager::install("rtracklayer")
 ```
-You can install packages from GitHub using the `install_github()` function from `devtools` package.
+你可以使用 `devtools` 包的 `install_github()` 函数从 GitHub 安装包。
 ```{r installpack3,eval=FALSE}
 library(devtools)
 install_github("hadley/stringr")
 ```
-Another way to install packages is from the source.
+另一种安装包的方式是从源码安装。
 ```{r installpack4,eval=FALSE}
-# download the source file
+# 下载源码文件
 download.file(
 "https://github.com/al2na/methylKit/releases/download/v0.99.2/methylKit_0.99.2.tar.gz",
                destfile="methylKit_0.99.2.tar.gz")
-# install the package from the source file
+# 从源码文件安装包
 install.packages("methylKit_0.99.2.tar.gz",
                  repos=NULL,type="source")
-# delete the source file
+# 删除源码文件
 unlink("methylKit_0.99.2.tar.gz")
 ```
-You can also update CRAN and Bioconductor packages.
+你也可以更新 CRAN 和 Bioconductor 包。
 ```{r installpack5,eval=FALSE}
-# updating CRAN packages
+# 更新 CRAN 包
 update.packages()
 
-# updating Bioconductor packages
+# 更新 Bioconductor 包
 if (!requireNamespace("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
 BiocManager::install()
 ```
 
-### Installing packages in custom locations
-If you will be using R on servers or computing clusters rather than your personal computer, it is unlikely that you will have administrator access to install packages. In that case, you can install packages in custom locations by telling R where to look for additional packages. This is done by setting up an `.Renviron` file in your home directory and add the following line:
+### 在自定义位置安装包 {#installing-packages-in-custom-locations}
+如果你在服务器或计算集群上使用 R，而不是在个人电脑上，你多半没有管理员权限来安装包。这种情况下，你可以通过告诉 R 到哪里寻找额外的包，把包装在自定义位置。做法是在你的主目录下建立一个 `.Renviron` 文件，并加入下面这一行：
 ```
 R_LIBS=~/Rlibs
 ```
 
-This tells R that the “Rlibs” directory at your home directory will be the first choice of locations to look for packages and install packages (the directory name and location is up to you, the above is just an example). You should go and create that directory now. After that, start a fresh R session and start installing packages. From now on, packages will be installed to your local directory where you have read-write access.
+这告诉 R：你主目录下的"Rlibs"目录将是查找和安装包时的首选位置（目录名和位置由你决定，上面只是一个示例）。你现在就应该去创建这个目录。之后，启动一个全新的 R 会话并开始安装包。从现在起，包将安装到你拥有读写权限的本地目录中。
 
-### Getting help on functions and packages
-You can get help on functions by using `help()` and `help.search()` functions. You can list the functions in a package with the `ls()` function
+### 获取函数与包的帮助 {#getting-help-on-functions-and-packages}
+你可以用 `help()` 和 `help.search()` 函数获取函数的帮助。可以用 `ls()` 函数列出一个包中的函数
 
 ```{r getHelp,eval=FALSE}
 library(MASS)
-ls("package:MASS") # functions in the package
-ls() # objects in your R enviroment
-# get help on hist() function
+ls("package:MASS") # 包中的函数
+ls() # 你的 R 环境中的对象
+# 获取 hist() 函数的帮助
 ?hist
 help("hist")
-# search the word "hist" in help pages
+# 在帮助页面中搜索单词 "hist"
 help.search("hist")
 ??hist
 
 ```
-#### More help needed?
-In addition, check package vignettes for help and practical understanding of the functions. All Bioconductor packages have vignettes that walk you through example analysis. Google search will always be helpful as well; there are many blogs and web pages that have posts about R. R-help mailing list (https://stat.ethz.ch/mailman/listinfo/r-help), Stackoverflow.com and R-bloggers.com are usually sources of good and reliable information.
+#### 还需要更多帮助？ {#more-help-needed}
+此外，可以查阅包的 vignette（简介文档）来获得对函数的帮助与实践理解。所有 Bioconductor 包都带有 vignette，会带你走完示例分析。谷歌搜索也总是有帮助的；有许多博客和网页都有关于 R 的文章。R-help 邮件列表（https://stat.ethz.ch/mailman/listinfo/r-help）、Stackoverflow.com 和 R-bloggers.com 通常是优质且可靠的信息来源。
 
 
-## Computations in R
-R can be used as an ordinary calculator, and some say it is an over-grown calculator. Here are some examples. Remember that `#` is the comment character. The comments give details about the operations in case they are not clear.
+## R 中的计算 {#computations-in-r}
+R 可以当作一个普通的计算器来用，有人甚至说它是一台"过度生长的计算器"。下面是一些例子。记住 `#` 是注释符。如果操作不清楚，注释里给出了说明。
 ```{r basics, eval=FALSE}
-2 + 3 * 5       # Note the order of operations.
-log(10)        # Natural logarithm with base e
-5^2            # 5 raised to the second power
-3/2            # Division
-sqrt(16)      # Square root
-abs(3-7)      # Absolute value of 3-7
-pi             # The number
-exp(2)        # exponential function
-# This is a comment line
+2 + 3 * 5       # 注意运算顺序
+log(10)        # 以 e 为底的自然对数
+5^2            # 5 的二次幂
+3/2            # 除法
+sqrt(16)      # 平方根
+abs(3-7)      # 3-7 的绝对值
+pi             # 圆周率
+exp(2)        # 指数函数
+# 这是一条注释行
 
 
 ```
 
-## Data structures
-R has multiple data structures. If you are familiar with Excel, you can think of a single Excel sheet as a table and data structures as building blocks of that table. Most of the time you will deal with tabular data sets or you will want to transform your raw data to a tabular data set, and you will try to manipulate this tabular data set in some way. For example, you may want to take sub-sections of the table or extract all the values in a column. For these and similar purposes, it is essential to know the common data structures in R and how they can be used. R deals with named data structures, which means you can give names to data structures and manipulate or operate on them using those names. It will be clear soon what we mean by this if "named data structures" does not ring a bell.
+## 数据结构 {#data-structures}
+R 有多种数据结构。如果你熟悉 Excel，可以把一张 Excel 表想象成表格，而数据结构就是构成这张表格的积木块。大多数时候，你要处理的是表格型数据集，或者你想把原始数据转换成表格型数据集，然后以某种方式操作这个表格型数据集。例如，你可能想截取表格的某个子区域，或者提取某一列的所有值。为了这些以及类似的目的，掌握 R 中常见的数据结构及其用法至关重要。R 处理的是具名的数据结构，也就是说，你可以给数据结构起名字，并用这些名字来操作它们。如果"具名数据结构"还没有让你产生概念，很快就会明白我们的意思。
 
-### Vectors
-Vectors are one of the core R data structures. It is basically a list of elements of the same type (numeric, character or logical). Later you will see that every column of a table will be represented as a vector. R handles vectors easily and intuitively. You can create vectors with the `c()` function, however that is not the only way. The operations on vectors will propagate to all the elements of the vectors.\index{R Programming Language!vector}
+### 向量 {#vectors}
+向量是 R 的核心数据结构之一。它基本上是由同一类型元素（数值、字符或逻辑值）组成的列表。稍后你会看到，表格的每一列都会表示为一个向量。R 对向量的处理轻松而直观。你可以用 `c()` 函数创建向量，但这并不是唯一的方式。对向量的运算会传播到向量的所有元素。\index{R Programming Language!vector}
 
 ```{r vectors}
-x<-c(1,3,2,10,5)    #create a vector named x with 5 components
-x = c(1,3,2,10,5)  
+x<-c(1,3,2,10,5)    # 创建一个名为 x、含 5 个分量的向量
+x = c(1,3,2,10,5)
 x
-y<-1:5              #create a vector of consecutive integers y
-y+2                 #scalar addition
-2*y                 #scalar multiplication
-y^2                 #raise each component to the second power
-2^y                 #raise 2 to the first through fifth power
-y                   #y itself has not been unchanged
+y<-1:5              # 创建连续整数向量 y
+y+2                 # 标量加法
+2*y                 # 标量乘法
+y^2                 # 每个分量取二次幂
+2^y                 # 求 2 的 1 至 5 次幂
+y                   # y 本身并未改变
 y<-y*2
-y                   #it is now changed
-r1<-rep(1,3)        # create a vector of 1s, length 3
-length(r1)           #length of the vector
-class(r1)            # class of the vector
-a<-1                # this is actually a vector length one
+y                   # 现在改变了
+r1<-rep(1,3)        # 创建一个由 1 组成、长度为 3 的向量
+length(r1)           # 向量的长度
+class(r1)            # 向量的类型
+a<-1                # 这实际上是长度为 1 的向量
 ```
 
-The standard assignment operator in R is `<-`. This operator is preferentially used in books and documentation. However, it is also possible to use the `=` operator for the assignment. 
-We have an example in the above code snippet and throughout the book we use `<-` and `=` interchangeably for assignment.
+R 中的标准赋值运算符是 `<-`。书籍和文档优先使用这一运算符。不过，也可以用 `=` 运算符进行赋值。
+上面的代码片段中就有一个例子；在整本书中，我们交替使用 `<-` 和 `=` 进行赋值。
 
-### Matrices
-A matrix refers to a numeric array of rows and columns. You can think of it as a stacked version of vectors where each row or column is a vector. One of the easiest ways to create a matrix is to combine vectors of equal length using `cbind()`, meaning 'column bind'.\index{R Programming Language!matrix}
+### 矩阵 {#matrices}
+矩阵指由行和列构成的数值阵列。你可以把它看作向量的堆叠版本，其中每一行或每一列都是一个向量。创建矩阵最简单的方法之一是用 `cbind()`（意为"按列绑定"，column bind）把等长的向量合并起来。\index{R Programming Language!matrix}
 
 ```{r matrices}
 x<-c(1,2,3,4)
 y<-c(4,5,6,7)
 m1<-cbind(x,y);m1
-t(m1)                # transposed of m1
-dim(m1)              # 4 by 2 matrix
+t(m1)                # m1 的转置
+dim(m1)              # 4 行 2 列的矩阵
 ```
-You can also directly list the elements and specify the matrix:
+你也可以直接列出元素并指定矩阵：
 ```{r matrix2}
 m2<-matrix(c(1,3,2,5,-1,2,2,3,9),nrow=3)
 m2
 ```
-Matrices and the next data structure, **data frames**, are tabular data structures. You can subset them using `[]` and providing desired rows and columns to subset. Figure  \@ref(fig:slicingDataFrames) shows how that works conceptually.
+矩阵和接下来的数据结构——**数据框**（data frame）——都是表格型数据结构。你可以用 `[]` 提供想要的行与列来取子集。图\@ref(fig:slicingDataFrames)从概念上展示了这是如何工作的。
 
-```{r,slicingDataFrames,fig.cap="Slicing/subsetting of a matrix and a data frame.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,slicingDataFrames,fig.cap="矩阵与数据框的切片/取子集示意。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/slicingDataFrames.png" )
 ```
 
-### Data frames
+### 数据框 {#data-frames}
 
-A data frame is more general than a matrix, in that different columns can have different modes (numeric, character, factor, etc.). A data frame can be constructed by the `data.frame()` function. For example, we illustrate how to construct a data frame from genomic intervals or coordinates.\index{R Programming Language!data frame}
+数据框比矩阵更一般：不同的列可以有不同的模式（数值、字符、因子等）。数据框可以用 `data.frame()` 函数构建。例如，我们演示如何从基因组区间（坐标）构建数据框。\index{R Programming Language!data frame}
 
 ```{r dfcreate}
 chr <- c("chr1", "chr1", "chr2", "chr2")
@@ -253,71 +227,71 @@ strand <- c("-","-","+","+")
 start<- c(200,4000,100,400)
 end<-c(250,410,200,450)
 mydata <- data.frame(chr,start,end,strand)
-#change column names
+# 修改列名
 names(mydata) <- c("chr","start","end","strand")
-mydata # OR this will work too
+mydata # 或者下面这种写法也可以
 mydata <- data.frame(chr=chr,start=start,end=end,strand=strand)
 mydata
 ```
-There are a variety of ways to extract the elements of a data frame. You can extract certain columns using column numbers or names, or you can extract certain rows by using row numbers. You can also extract data using logical arguments, such as extracting all rows that have a value in a column larger than your threshold.
+从数据框中提取元素的方式多种多样。你可以用列号或列名提取某些列，也可以用行号提取某些行。你还可以用逻辑条件提取数据，例如提取某一列的值大于阈值的全部行。
 
 ```{r dfSlice}
-mydata[,2:4] # columns 2,3,4 of data frame
-mydata[,c("chr","start")] # columns chr and start from data frame
-mydata$start # variable start in the data frame
-mydata[c(1,3),] # get 1st and 3rd rows
-mydata[mydata$start>400,] # get all rows where start>400
+mydata[,2:4] # 数据框的第 2、3、4 列
+mydata[,c("chr","start")] # 数据框的 chr 和 start 列
+mydata$start # 数据框中的 start 变量
+mydata[c(1,3),] # 取第 1 和第 3 行
+mydata[mydata$start>400,] # 取 start>400 的所有行
 ```
 
-### Lists
-A list in R is an ordered collection of objects (components). A list allows you to gather a variety of (possibly unrelated) objects under one name. You can create a list with the `list()` function. Each object or element in the list has a numbered position and can have names. Below we show a few examples of how to create lists.
+### 列表 {#lists}
+R 中的列表（list）是对象（成分）的有序集合。列表允许你把各种（可能互不相关的）对象收纳在一个名字之下。你可以用 `list()` 函数创建列表。列表中的每个对象或元素都有一个编号位置，还可以有名字。下面我们展示几个创建列表的例子。
 ```{r makeList}
-# example of a list with 4 components
-# a string, a numeric vector, a matrix, and a scalar
+# 一个含 4 个成分的列表示例
+# 一个字符串、一个数值向量、一个矩阵和一个标量
 w <- list(name="Fred",
        mynumbers=c(1,2,3),
        mymatrix=matrix(1:4,ncol=2),
        age=5.3)
 w
 ```
-You can extract elements of a list using the ``[[]]``, the double square-bracket, convention using either its position in the list or its name.
+你可以用双方括号 ``[[]]`` 来提取列表的元素，既可以按其在列表中的位置，也可以按其名字。
 ```{r sliceList}
-w[[3]] # 3rd component of the list
-w[["mynumbers"]] # component named mynumbers in list
+w[[3]] # 列表的第 3 个成分
+w[["mynumbers"]] # 列表中名为 mynumbers 的成分
 w$age
 ```
 
-### Factors
-Factors are used to store categorical data. They are important for statistical modeling since categorical variables are treated differently in statistical models than continuous variables. This ensures categorical data treated accordingly in statistical models.
+### 因子 {#factors}
+因子（factor）用于存储分类数据。它们对统计建模很重要，因为在统计模型中，分类变量与连续变量的处理方式不同。这保证了分类数据在统计模型中得到恰当的对待。
 ```{r makeFactor}
 features=c("promoter","exon","intron")
 f.feat=factor(features)
 ```
-An important thing to note is that when you are reading a data frame with `read.table()` or creating a data frame with `data.frame()` function, the character columns are stored as factors by default, to change this behavior you need to set `stringsAsFactors=FALSE` in `read.table()` and/or `data.frame()` function arguments.\index{R Programming Language!factor}
+需要注意的一点是：当你用 `read.table()` 读取数据框，或用 `data.frame()` 函数创建数据框时，字符列默认会被存储为因子；要改变这一行为，你需要在 `read.table()` 和/或 `data.frame()` 的参数中设置 `stringsAsFactors=FALSE`。\index{R Programming Language!factor}
 
 
-## Data types
-There are four common data types in R, they are `numeric`, `logical`, `character` and `integer`. All these data types can be used to create vectors natively.\index{R Programming Language!data types}
+## 数据类型 {#data-types}
+R 中有四种常见的数据类型：`numeric`、`logical`、`character` 和 `integer`。所有这些数据类型都可以原生地用于创建向量。\index{R Programming Language!data types}
 ```{r dataTypes}
-#create a numeric vector x with 5 components
+# 创建含 5 个分量的数值向量 x
 x<-c(1,3,2,10,5)
 x
-#create a logical vector x
+# 创建逻辑向量 x
 x<-c(TRUE,FALSE,TRUE)
 x
-# create a character vector
+# 创建字符向量
 x<-c("sds","sd","as")
 x
 class(x)
-# create an integer vector
+# 创建整数向量
 x<-c(1L,2L,3L)
 x
 class(x)
 ```
 
 
-## Reading and writing data
-Most of the genomics data sets are in the form of genomic intervals associated with a score. That means mostly the data will be in table format with columns denoting chromosome, start positions, end positions, strand and score. One of the popular formats is the BED format, which is used primarily by the UCSC genome browser \index{UCSC Genome Browser} but most other genome browsers and tools will support the BED file format\index{BED file}. We have all the annotation data in BED format. You will read more about data formats in Chapter \@ref(genomicIntervals). In R, you can easily read tabular format data with the `read.table()` function. \index{R Programming Language!reading in data}
+## 数据的读取与写出 {#reading-and-writing-data}
+大多数基因组数据集都是"基因组区间 + 分值"的形式。也就是说，数据大多以表格形式呈现，列分别表示染色体、起始位置、终止位置、链方向和分值。流行的格式之一是 BED 格式，它主要由 UCSC 基因组浏览器 \index{UCSC Genome Browser}使用，但大多数其他基因浏览器和工具也支持 BED 文件格式\index{BED file}。我们的所有注释数据都以 BED 格式提供。你将在第\@ref(genomicIntervals)章读到更多关于数据格式的内容。在 R 中，你可以用 `read.table()` 函数轻松读取表格型数据。\index{R Programming Language!reading in data}
 ```{r readData}
 enhancerFilePath=system.file("extdata",
                 "subset.enhancers.hg18.bed",
@@ -325,35 +299,35 @@ enhancerFilePath=system.file("extdata",
 cpgiFilePath=system.file("extdata",
                 "subset.cpgi.hg18.bed",
                 package="compGenomRData")
-# read enhancer marker BED file
-enh.df <- read.table(enhancerFilePath, header = FALSE) 
+# 读取增强子 BED 文件
+enh.df <- read.table(enhancerFilePath, header = FALSE)
 
-# read CpG island BED file
-cpgi.df <- read.table(cpgiFilePath, header = FALSE) 
+# 读取 CpG 岛 BED 文件
+cpgi.df <- read.table(cpgiFilePath, header = FALSE)
 
-# check first lines to see how the data looks like
+# 查看前几行，了解数据的样子
 head(enh.df)
 head(cpgi.df)
 ```
 
-You can save your data by writing it to disk as a text file. A data frame or matrix can be written out by using the `write.table()` function. Now let us write out `cpgi.df`. We will write it out as a tab-separated file; pay attention to the arguments.
+你可以把数据写成文本文件存盘。数据框或矩阵可以用 `write.table()` 函数写出。现在我们把 `cpgi.df` 写出；我们将把它写成制表符分隔的文件，注意其中的参数。
 ```{r writeData,tidy=FALSE,eval=FALSE}
 write.table(cpgi.df,file="cpgi.txt",quote=FALSE,
             row.names=FALSE,col.names=FALSE,sep="\t")
 ```
-You can save your R objects directly into a file using `save()` and `saveRDS()` and load them back in with `load()` and `readRDS()`. By using these functions you can save any R object whether or not it is in data frame or matrix classes.
+你还可以用 `save()` 和 `saveRDS()` 把 R 对象直接保存到文件里，并用 `load()` 和 `readRDS()` 读回来。使用这些函数，你可以保存任何 R 对象，无论它是不是数据框或矩阵。
 ```{r writeData2,eval= FALSE}
 save(cpgi.df,enh.df,file="mydata.RData")
 load("mydata.RData")
-# saveRDS() can save one object at a type
+# saveRDS() 一次只能保存一个对象
 saveRDS(cpgi.df,file="cpgi.rds")
 x=readRDS("cpgi.rds")
 head(x)
 ```
-One important thing is that with `save()` you can save many objects at a time, and when they are loaded into memory with `load()` they retain their variable names. For example, in the above code when you use `load("mydata.RData")` in a fresh R session, an object named `cpg.df` will be created. That means you have to figure out what name you gave to the objects before saving them. Conversely, when you save an object by `saveRDS()` and read by `readRDS()`, the name of the object is not retained, and you need to assign the output of `readRDS()` to a new variable (`x` in the above code chunk).\index{R Programming Language!writing data}
+很重要的一点是：用 `save()` 可以一次保存多个对象，用 `load()` 读入内存时它们会保留自己的变量名。例如，在上面的代码中，当你在全新的 R 会话里执行 `load("mydata.RData")` 时，会创建一个名为 `cpg.df` 的对象。这意味着你必须记住保存对象时给它们起的名字。相反，用 `saveRDS()` 保存、用 `readRDS()` 读取时，对象的名字不会被保留，你需要把 `readRDS()` 的输出赋值给一个新变量（上面代码块中的 `x`）。\index{R Programming Language!writing data}
 
-### Reading large files
-Reading large files that contain tables with base R function `read.table()` might take a very long time. Therefore, there are additional packages that provide faster functions to read the files. The `data.table` \index{R Packages!\texttt{data.table}} and `readr` \index{R Packages!\texttt{readr}}packages provide this functionality. Below, we show how to use them. These functions with provided parameters will return equivalent output to the `read.table()` function.
+### 读取大文件 {#reading-large-files}
+用基础 R 的 `read.table()` 函数读取包含表格的大文件可能耗时很长。因此，有一些额外的包提供了更快的读取函数。`data.table` \index{R Packages!\texttt{data.table}}和 `readr` \index{R Packages!\texttt{readr}}包提供了这一功能。下面我们演示如何使用它们。在给定参数的情况下，这些函数的输出与 `read.table()` 等价。
 ```{r fastreader, eval=FALSE}
 library(data.table)
 df.f=d(enhancerFilePath, header = FALSE,data.table=FALSE)
@@ -363,43 +337,43 @@ df.f2=read_table(enhancerFilePath, col_names = FALSE)
 
 ```
 
-## Plotting in R with base graphics
-R has great support for plotting and customizing plots by default. This basic capability for plotting in R is referred to as "base graphics" or "R base graphics". We will show only a few below. Let us sample 50 values from the normal distribution \index{normal distribution} and plot them as a histogram. A histogram is an approximate representation of a distribution. Bars show how frequently we observe certain values in our sample.\index{R Programming Language!plotting} The resulting histogram from the code chunk below is shown in Figure \@ref(fig:sampleForPlots).
+## 使用 R 基础绘图系统绘图 {#plotting-in-r-with-base-graphics}
+R 在绘图和图形定制方面有很好的默认支持。R 的这一基本绘图能力被称为"基础绘图系统"（base graphics）。下面我们只展示其中几种。我们从正态分布 \index{normal distribution}中抽取 50 个值，并把它们画成直方图。直方图是对分布的近似表示，条形展示了在样本中观察到特定取值的频数。\index{R Programming Language!plotting}下面代码块得到的直方图见图\@ref(fig:sampleForPlots)。
 
-```{r sampleForPlots,out.width='40%',fig.width=5,fig.cap="Histogram of values sampled from normal distribution."}
-# sample 50 values from normal distribution
-# and store them in vector x
+```{r sampleForPlots,out.width='40%',fig.width=5,fig.cap="从正态分布抽样值的直方图。"}
+# 从正态分布抽取 50 个值
+# 并存入向量 x
 x<-rnorm(50)
-hist(x) # plot the histogram of those values
+hist(x) # 绘制这些值的直方图
 ```
 
-We can modify all the plots by providing certain arguments to the plotting function. Now let's give a title to the plot using the `main` argument. We can also change the color of the bars using the `col` argument. You can simply provide the name of the color. Below, we are using `'red'` for the color. See Figure \@ref(fig:makeHist) for the result of this code chunk.
+我们可以通过给绘图函数传入特定参数来修改图形。现在用 `main` 参数给图加一个标题。我们还可以用 `col` 参数改变条形的颜色。你可以直接给出颜色的名字，下面我们用 `'red'` 作为颜色。这个代码块的结果见图\@ref(fig:makeHist)。
 
-```{r makeHist,out.width='50%',fig.width=5, fig.cap="Histogram in red color."}
+```{r makeHist,out.width='50%',fig.width=5, fig.cap="红色直方图。"}
 hist(x,main="Hello histogram!!!",col="red")
 ```
 
-Next, we will make a scatter plot. Scatter plots are one of the most common plots you will encounter in data analysis. We will sample another set of 50 values and plot those against the ones we sampled earlier. The scatter plot shows values of two variables for a set of data points. It is useful to visualize relationships between two variables. It is frequently used in connection with correlation and linear regression. There are other variants of scatter plots which show density of the points with different colors. We will show examples of those scatter plots in later chapters. The scatter plot from our sampling experiment is shown in Figure \@ref(fig:makeScatter). Notice that, in addition to `main` argument we used `xlab` and `ylab` arguments to give labels to the plot. You can customize the plots even more than this. See `?plot` and `?par` for more arguments that can help you customize the plots.
+接下来我们画散点图。散点图是数据分析中最常见的图形之一。我们再抽取一组 50 个值，把它们与之前抽取的那组画在一起。散点图展示一组数据点上两个变量的取值，用于可视化两个变量之间的关系很有用，也常与相关和线性回归一起使用。还有一些散点图的变体用不同颜色展示点的密度，我们会在后面的章节给出这类散点图的示例。我们这次抽样实验得到的散点图见图\@ref(fig:makeScatter)。注意，除了 `main` 参数，我们还用 `xlab` 和 `ylab` 参数给图形加了轴标签。你还可以对图形做更深入的定制；参见 `?plot` 和 `?par` 了解更多可用于定制图形的参数。
 
-```{r makeScatter,out.width='50%',fig.width=5, fig.cap="Scatter plot example."}
-# randomly sample 50 points from normal distribution
+```{r makeScatter,out.width='50%',fig.width=5, fig.cap="散点图示例。"}
+# 从正态分布随机抽取 50 个点
 y<-rnorm(50)
-#plot a scatter plot
-# control x-axis and y-axis labels
+# 绘制散点图
+# 控制 x 轴与 y 轴的标签
 plot(x,y,main="scatterplot of random samples",
         ylab="y values",xlab="x values")
 ```
 
-We can also plot boxplots for vectors x and y. Boxplots depict groups of numerical data through their quartiles. The edges of the box denote the 1st and 3rd quartiles, and the line that crosses the box is the median. The distance between the 1st and the 3rd quartiles is called interquartile tange. The whiskers (lines extending from the boxes) are usually defined using the interquartile range for symmetric distributions as follows: `lowerWhisker=Q1-1.5[IQR]` and `upperWhisker=Q3+1.5[IQR]`.
+我们还可以为向量 x 和 y 绘制箱线图。箱线图通过四分位数来呈现数值数据的分组情况。箱子的边缘表示第 1 和第 3 四分位数，穿过箱子的线是中位数。第 1 与第 3 四分位数之间的距离称为四分位距（IQR）。对于对称分布，须线（从箱子延伸出的线）通常按四分位距定义：`lowerWhisker=Q1-1.5[IQR]`、`upperWhisker=Q3+1.5[IQR]`。
 
-In addition, outliers can be depicted as dots. In this case, outliers are the values that remain outside the whiskers. The resulting plot from the code snippet below is shown in Figure \@ref(fig:makeBoxplot).
+此外，离群点（outlier）可以用点来标出，此时离群点是落在须线之外的值。下面代码片段得到的图形见图\@ref(fig:makeBoxplot)。
 
-```{r makeBoxplot,out.width='50%',fig.width=5,fig.cap="Boxplot example"}
+```{r makeBoxplot,out.width='50%',fig.width=5,fig.cap="箱线图示例"}
  boxplot(x,y,main="boxplots of random samples")
 ```
-Next up is the bar plot, which you can plot using the `barplot()` function. We are going to plot four imaginary percentage values and color them with two colors, and this time we will also show how to draw a legend on the plot using the `legend()` function. The resulting plot is in Figure \@ref(fig:makebarplot).
+接下来是条形图，可以用 `barplot()` 函数绘制。我们打算画四个虚构的百分比值，用两种颜色着色；这一次我们还会演示如何用 `legend()` 函数在图上绘制图例。得到的图形见图\@ref(fig:makebarplot)。
 
-```{r makebarplot,out.width='50%',fig.width=5,tidy=FALSE,fig.cap="Bar plot example"}
+```{r makebarplot,out.width='50%',fig.width=5,tidy=FALSE,fig.cap="条形图示例"}
 perc=c(50,70,35,25)
 barplot(height=perc,
         names.arg=c("CpGi","exon","CpGi","exon"),
@@ -409,163 +383,163 @@ legend("topright",legend=c("test","control"),
        fill=c("red","blue"))
 ```
 
-### Combining multiple plots
-In R, we can combine multiple plots in the same graphic. For this purpose, we use the `par()` function for simple combinations. More complicated arrangements with different sizes of sub-plots can be created with the `layout()` function. Below we will show how to combine two plots side-by-side using `par(mfrow=c(1,2))`. The `mfrow=c(nrows, ncols)` construct will create a matrix of `nrows` x `ncols` plots that are filled in by row. The following code will produce a histogram and a scatter plot stacked side by side. The result is shown in Figure \@ref(fig:combineBasePlots). If you want to see the plots on top of each other, simply change `mfrow=c(1,2)` to `mfrow=c(2,1)`.
+### 组合多幅图 {#combining-multiple-plots}
+在 R 中，我们可以把多幅图组合在同一张图形里。为此，简单的组合可以用 `par()` 函数；而带不同大小子图的更复杂排布可以用 `layout()` 函数实现。下面我们将演示如何用 `par(mfrow=c(1,2))` 把两幅图并排组合。`mfrow=c(nrows, ncols)` 这一写法会创建一个 `nrows` x `ncols` 的图形矩阵，并按行填充。下面的代码将并排产生一个直方图和一个散点图，结果见图\@ref(fig:combineBasePlots)。如果你想让两幅图上下排列，只需把 `mfrow=c(1,2)` 改成 `mfrow=c(2,1)`。
 
-```{r combineBasePlots,fig.cap="Combining two plots, a histogram and a scatter plot, with `par()` function.",fig.height=3.5}
-par(mfrow=c(1,2)) # 
+```{r combineBasePlots,fig.cap="用 `par()` 函数组合直方图与散点图两幅图。",fig.height=3.5}
+par(mfrow=c(1,2)) #
 
-# make the plots
+# 绘制图形
 hist(x,main="Hello histogram!!!",col="red")
 plot(x,y,main="scatterplot",
         ylab="y values",xlab="x values")
 
 ```
 
-### Saving plots
-If you want to save your plots to an image file there are couple of ways of doing that. Normally, you will have to do the following:
+### 保存图形 {#saving-plots}
+如果你想把图形保存为图片文件，有几种做法。通常你需要：
 
- 1. Open a graphics device.
- 2. Create the plot.
- 3. Close the graphics device.
+ 1. 打开一个图形设备。
+ 2. 创建图形。
+ 3. 关闭图形设备。
 
 ```{r savePlot,eval=FALSE}
 pdf("mygraphs/myplot.pdf",width=5,height=5)
 plot(x,y)
 dev.off()
 ```
- Alternatively, you can first create the plot then copy the plot to a graphics device.
+ 另一种做法是：先画出图形，再把图形复制到图形设备。
 ```{r savePlot2,eval=FALSE}
 plot(x,y)
 dev.copy(pdf,"mygraphs/myplot.pdf",width=7,height=5)
 dev.off()
 ```
 
-## Plotting in R with ggplot2
-In R, there are other plotting systems besides “base graphics”, which is what we have shown until now. There is another popular plotting system called `ggplot2`\index{R Packages!\texttt{ggplot2}} which implements a different logic when constructing the plots. This system or logic is known as the “grammar of graphics”. This system defines a plot or graphics as a combination of different components. For example, in the scatter plot in \@ref(fig:makeScatter), we have the points which are geometric shapes, we have the coordinate system and scales of data. In addition, data transformations are also part of a plot. In Figure \@ref(fig:makeHist), the histogram has a binning operation and it puts the data into bins before displaying it as geometric shapes, the bars. The `ggplot2` system and its implementation of “grammar of graphics”^[This is a concept developed by Leland Wilkinson and popularized in R community by Hadley Wickham: https://doi.org/10.1198/jcgs.2009.07098] allows us to build the plot layer by layer using the predefined components. 
+## 使用 ggplot2 绘图 {#plotting-in-r-with-ggplot2}
+在 R 中，除了到目前为止我们展示的"基础绘图系统"，还有其他绘图系统。另一个流行的绘图系统是 `ggplot2`\index{R Packages!\texttt{ggplot2}}，它在构建图形时采用了一套不同的逻辑。这套体系（或逻辑）被称为"图形语法"（grammar of graphics）。它把一幅图或图形定义为不同组件的组合。例如，对于\@ref(fig:makeScatter)中的散点图：点是几何形状，坐标系统和数据标度是其组件；此外，数据变换也是图形的一部分。在图\@ref(fig:makeHist)中，直方图先执行分箱操作，把数据装入各个箱，再以几何形状（条形）显示出来。`ggplot2` 系统及其对"图形语法"的实现^[这一概念由 Leland Wilkinson 提出，并由 Hadley Wickham 在 R 社区推广：https://doi.org/10.1198/jcgs.2009.07098]让我们能够用预定义的组件逐层搭建图形。
 
 
-Next we will see how this works in practice. Let’s start with a simple scatter plot using `ggplot2`. In order to make basic plots in `ggplot2`, one needs to combine different components. First, we need the data and its transformation to a geometric object; for a scatter plot this would be mapping data to points, for histograms it would be binning the data and making bars. Second, we need the scales and coordinate system, which generates axes and legends so that we can see the values on the plot. And the last component is the plot annotation such as plot title and the background.
+接下来我们看看它在实践中如何运作。让我们从用 `ggplot2` 画一个简单的散点图开始。要在 `ggplot2` 中绘制基本图形，需要把不同的组件组合起来。第一，我们需要数据及其向几何对象的变换：对散点图而言，这是把数据映射到点；对直方图而言，这是把数据分箱并生成条形。第二，我们需要标度与坐标系统，它们生成坐标轴和图例，让我们能看到图中的数值。最后一个组件是图形注释，如图标题和背景。
 
 
-The main `ggplot2` function, called `ggplot()`, requires a data frame to work with, and this data frame is its first argument as shown in the code snippet below. The second thing you will notice is the `aes()` function in the `ggplot()` function. This function defines which columns in the data frame map to x and y coordinates and if they should be colored or have different shapes based on the values in a different column. These elements are the “aesthetic” elements, this is what we observe in the plot. The last line in the code represents the geometric object to be plotted. These geometric objects define the type of the plot. In this case, the object is a point, indicated by the `geom_point()`function. Another, peculiar thing in the code is the `+` operation. In `ggplot2`, this operation is used to add layers and modify the plot. The resulting scatter plot from the code snippet below can be seen in Figure \@ref(fig:ggScatterchp3). 
+`ggplot2` 的主函数 `ggplot()` 需要一个数据框才能工作，如下面的代码片段所示，这个数据框是它的第一个参数。你会注意到的第二件事是 `ggplot()` 函数中的 `aes()` 函数。该函数定义数据框中的哪些列映射到 x 和 y 坐标，以及它们是否应根据另一列的取值着色或呈现不同形状。这些元素就是"美学"（aesthetic）元素——我们在图中观察到的东西。代码的最后一行表示要绘制的几何对象，几何对象定义图形的类型；这里的对象是点，由 `geom_point()` 函数指定。代码中另一个特别之处是 `+` 运算：在 `ggplot2` 中，它用于添加图层和修改图形。下面代码片段得到的散点图见图\@ref(fig:ggScatterchp3)。
 
-```{r ggScatterchp3,fig.cap="Scatter plot with ggplot2"}
+```{r ggScatterchp3,fig.cap="用 ggplot2 绘制的散点图"}
 
 library(ggplot2)
 
 myData=data.frame(col1=x,col2=y)
 
- # the data is myData and I’m using col1 and col2 
-# columns on x and y axes
+ # 数据是 myData，
+# x 轴与 y 轴分别使用 col1 和 col2 列
 ggplot(myData, aes(x=col1, y=col2)) +
-  geom_point() # map x and y as points
+  geom_point() # 将 x 和 y 映射为点
 
 ```
 
 
-Now, let’s re-create the histogram we created before. For this, we will start again with the `ggplot()` function. We are interested only in the x-axis in the histogram, so we will only use one column of the data frame. Then, we will add the histogram layer with the `geom_histogram()` function. In addition, we will be showing how to modify your plot further by adding an additional layer with the `labs()` function, which controls the axis labels and titles. The resulting plot from the code chunk below is shown in Figure \@ref(fig:ggHistChp3).
+现在，让我们重新创建之前画过的直方图。为此，我们再次从 `ggplot()` 函数开始。我们只关心直方图的 x 轴，所以只使用数据框中的一列。然后，用 `geom_histogram()` 函数添加直方图图层。此外，我们还将演示如何用 `labs()` 函数进一步修饰图形——它控制轴标签和标题。下面代码块得到的图形见图\@ref(fig:ggHistChp3)。
 
-```{r ggHistChp3,fig.cap="Histograms made with ggplot2, the left histogram contains additional modifications introduced by `labs()` function.",fig.width=5}
+```{r ggHistChp3,fig.cap="用 ggplot2 绘制的直方图；左图包含 `labs()` 函数引入的额外修饰。",fig.width=5}
 ggplot(myData, aes(x=col1)) +
-  geom_histogram() + # map x and y as points
+  geom_histogram() + # 将 x 分箱为条形
   labs(title="Histogram for a random variable", x="my variable", y="Count")
 
 ```
 
-We can also plot boxplots using `ggplot2`. Let's re-create the boxplot we did in Figure \@ref(fig:makeBoxplot). This time we will have to put all our data into a single data frame with extra columns denoting the group of our values. In the base graphics case, we could just input variables containing different vectors. However, `ggplot2` does not work like that and we need to create a data frame with the right format to use the `ggplot()` function. Below, we first concatenate the `x` and `y` vectors and create a second column denoting the group for the vectors. In this case, the x-axis will be the "group" variable which is just a character denoting the group, and the y-axis will be the numeric "values" for the `x` and `y` vectors. You can see how this is passed to the `aes()` function below. The resulting plot is shown in Figure \@ref(fig:ggBoxplotchp3).
-```{r ggBoxplotchp3,fig.cap="Boxplots using ggplot2."}
+我们还可以用 `ggplot2` 绘制箱线图。让我们重新创建图\@ref(fig:makeBoxplot)中的箱线图。这一次，我们必须把所有数据放进一个数据框，并用额外的列标明各数值所属的组。在基础绘图系统的情形中，我们可以直接输入包含不同向量的变量；但 `ggplot2` 不这样工作，我们需要创建格式正确的数据框才能使用 `ggplot()` 函数。下面，我们先把 `x` 和 `y` 向量拼接起来，并创建第二列来标明这些向量的组别。这里 x 轴是"group"变量（只是一个标明组别的字符值），y 轴是 `x` 和 `y` 向量的数值"values"。你可以看到它们是如何传入 `aes()` 函数的。得到的图形见图\@ref(fig:ggBoxplotchp3)。
+```{r ggBoxplotchp3,fig.cap="用 ggplot2 绘制的箱线图。"}
 
-# data frame with group column showing which 
-# groups the vector x and y belong
+# 数据框带有 group 列，
+# 标明向量 x 和 y 所属的组
 myData2=rbind(data.frame(values=x,group="x"),
               data.frame(values=y,group="y"))
 
-# x-axis will be group and y-axis will be values
-ggplot(myData2, aes(x=group,y=values)) + 
+# x 轴为 group，y 轴为 values
+ggplot(myData2, aes(x=group,y=values)) +
          geom_boxplot()
 
 
 ```
 
-### Combining multiple plots
-There are different options for combining multiple plots. If we are trying to make similar plots for the subsets of the same data set, we can use faceting. This is a built-in and very useful feature of `ggplot2`. This feature is frequently used when investigating whether patterns are the same or different in different conditions or subsets of the data. It can be used via the `facet_grid()` function. Below, we will make two histograms faceted by the `group` variable in the input data frame. We will be using the same data frame we created for the boxplot in the previous section. The resulting plot is in Figure \@ref(fig:facetHistChp3).
+### 组合多幅图 {#combining-multiple-plots-1}
+组合多幅图有不同的做法。如果我们想对同一数据集的不同子集绘制相似的图，可以使用分面（faceting）。这是 `ggplot2` 内置且非常有用的功能，常用于考察模式在不同条件或数据子集之间是相同还是不同。它通过 `facet_grid()` 函数使用。下面，我们将按输入数据框中的 `group` 变量绘制两个分面的直方图；使用的数据框就是上一节为箱线图创建的那个。得到的图形见图\@ref(fig:facetHistChp3)。
 
-(ref:reffacetHistChp3) Combining two plots using `ggplot2::facet_grid()` function.
+(ref:reffacetHistChp3) 使用 `ggplot2::facet_grid()` 函数组合两幅图。
 
 
 ```{r facetHistChp3,fig.cap='(ref:reffacetHistChp3)',fig.height=3}
 
-ggplot(myData2, aes(x=values)) + 
+ggplot(myData2, aes(x=values)) +
          geom_histogram() +facet_grid(.~group)
 ```
 
-Faceting only works when you are using the subsets of the same data set. However, you may want to combine different types of plots from different data sets. The base R functions such as `par()` and `layout()` will not work with `ggplot2` because it uses a different graphics system and this system does not recognize base R functionality for plotting. However, there are multiple ways you can combine plots from `ggplot2`. One way is using the `cowplot` package. This package aligns the individual plots in a grid and will help you create publication-ready compound plots. Below, we will show how to combine a histogram and a scatter plot side by side. The resulting plot is shown in Figure \@ref(fig:cowPlotChp3).
+分面只在你使用同一数据集的子集时才有效。然而，你可能想组合来自不同数据集的不同类型的图。`par()` 和 `layout()` 等基础 R 函数对 `ggplot2` 无效，因为它使用不同的图形系统，而该系统不识别基础 R 的绘图功能。不过，组合 `ggplot2` 图形的方式有好几种。其中一种是用 `cowplot` 包。这个包会把各幅图在网格中对齐，帮助你创建可直接发表的复合图形。下面我们演示如何把一个直方图和一个散点图并排组合。得到的图形见图\@ref(fig:cowPlotChp3)。
 
 
-(ref:refcowPlotChp3) Combining a histogram and scatter plot using `cowplot` package. The plots are labeled as A and B using the arguments in `plot_grid()` function.
+(ref:refcowPlotChp3) 使用 `cowplot` 包组合直方图与散点图。通过 `plot_grid()` 函数的参数把两幅图标记为 A 和 B。
 
 ```{r cowPlotChp3,fig.cap='(ref:refcowPlotChp3)',fig.height=3.5,fig.width=7}
 library(cowplot)
-# histogram
-p1 <- ggplot(myData2, aes(x=values,fill=group)) + 
+# 直方图
+p1 <- ggplot(myData2, aes(x=values,fill=group)) +
         geom_histogram()
-# scatterplot
+# 散点图
 p2 <- ggplot(myData, aes(x=col1, y=col2)) +
-  geom_point() 
+  geom_point()
 
-# plot two plots in a grid and label them as A and B
+# 把两幅图排进网格，并标记为 A 和 B
 plot_grid(p1, p2, labels = c('A', 'B'), label_size = 12)
 
 ```
 
 
 
-### ggplot2 and tidyverse
-`ggplot2` is actually part of a larger ecosystem. You will need packages from this ecosystem when you want to use `ggplot2` in a more sophisticated manner or if you need additional functionality that is not readily available in base R or other packages. For example, when you want to make more complicated plots using `ggplot2`, you will need to modify your data frames to the formats required by the `ggplot()` function, and you will need to learn about the `dplyr`\index{R Packages!\texttt{dplyr}} and `tidyr`\index{R Packages!\texttt{tidyr}} packages for data formatting purposes. If you are working with character strings, `stringr` package might have functionality that is not available in base R. There are many more packages that users find useful in `tidyverse` and it could be important to know about this ecosystem of R packages.
+### ggplot2 与 tidyverse {#ggplot2-and-tidyverse}
+`ggplot2` 实际上是一个更大生态系统的组成部分。当你想以更复杂的方式使用 `ggplot2`，或需要基础 R 和其他包中不易获得的额外功能时，你会用到这个生态系统中的包。例如，要用 `ggplot2` 画更复杂的图，你需要把数据框修改成 `ggplot()` 函数要求的格式，也就需要学习用于数据整理的 `dplyr`\index{R Packages!\texttt{dplyr}}和 `tidyr`\index{R Packages!\texttt{tidyr}}包。如果你处理的是字符串，`stringr` 包可能有基础 R 没有的功能。用户发现 `tidyverse` 中还有很多有用的包，了解这个 R 包生态系统会是件重要的事。
 
 
 
 ```{block2, ggplotNote, type='rmdtip'}
 
-__Want to know more ?__
+__想了解更多？__
 
-- `ggplot2` has a free online book written by Hadley Wickham: https://ggplot2-book.org/  
-- The `tidyverse` packages and the ecosystem is described in their website: https://www.tidyverse.org/. There you will find extensive documentation and resources on `tidyverse` packages. 
+- `ggplot2` 有一本 Hadley Wickham 编写的免费在线书：https://ggplot2-book.org/
+- `tidyverse` 包及其生态系统在其网站上有介绍：https://www.tidyverse.org/ 。在那里你能找到关于 `tidyverse` 包的详尽文档和资源。
 
 ```
 
-## Functions and control structures (for, if/else etc.)
+## 函数与控制结构（for、if/else 等） {#functions-and-control-structures-for-ifelse-etc}
 
-### User-defined functions
-Functions are useful for transforming larger chunks of code to re-usable pieces of code. Generally, if you need to execute certain tasks with variable parameters, then it is time you write a function. A function in R takes different arguments and returns a definite output, much like mathematical functions. Here is a simple function that takes two arguments, `x` and `y`, and returns the sum of their squares\index{R Programming Language!functions}.
+### 用户自定义函数 {#user-defined-functions}
+函数的用处在于把大段代码转换成可复用的代码块。一般而言，如果你需要用不同参数反复执行某些任务，那就是该写函数的时候了。R 中的函数接受不同的参数并返回确定的输出，与数学函数十分相似。下面是一个简单的函数：它接受两个参数 `x` 和 `y`，返回它们平方之和\index{R Programming Language!functions}。
 
 ```{r makeOwnFunc}
 sqSum<-function(x,y){
 result=x^2+y^2
 return(result)
 }
-# now try the function out
+# 现在试用一下这个函数
 sqSum(2,3)
 ```
 
 
-Functions can also output plots and/or messages to the terminal. Here is a function that prints a message to the terminal:
+函数还可以向终端输出图形和/或消息。下面是一个向终端打印消息的函数：
 ```{r makeOwnFunc2}
 sqSumPrint<-function(x,y){
 result=x^2+y^2
 cat("here is the result:",result,"\n")
 }
-# now try the function out
+# 现在试用一下这个函数
 sqSumPrint(2,3)
 ```
 
-Sometimes we would want to execute a certain part of the code only if a certain condition is satisfied. This condition can be anything from the type of an object (Ex: if the object is a matrix, execute certain code), or it can be more complicated, such as if the object value is between certain thresholds. Let us see how these if statements can be used. They can be used anywhere in your code; now we will use it in a function to decide if the CpG island is large, normal length or short.
+有时我们希望只在满足某个条件时才执行代码的某一部分。这个条件可以是任何东西：从对象的类型（例如：若对象是矩阵，则执行某些代码），到更复杂的情况（例如：对象取值是否介于某个阈值之间）。让我们看看 if 语句的用法。它可以用在你代码的任何地方；现在我们把它用在函数里，判断一个 CpG 岛是大、正常还是短。
 
 ```{r makeOwnFunc3,eval=FALSE}
 cpgi.df <- read.table("intro2R_data/data/subset.cpgi.hg18.bed", header = FALSE)
-# function takes input one row
-# of CpGi data frame
+# 函数接受 CpGi 数据框的
+# 一行作为输入
 largeCpGi<-function(bedRow){
  cpglen=bedRow[3]-bedRow[2]+1
  if(cpglen>1500){
@@ -583,40 +557,39 @@ largeCpGi(cpgi.df[100,])
 largeCpGi(cpgi.df[1000,])
 ```
 
-### Loops and looping structures in R
-When you need to repeat a certain task or execute a function multiple times, you can do that with the help of loops. A loop will execute the task until a certain condition is reached. The loop below is called a “for-loop” and it executes the task sequentially 10 times.
+### R 中的循环与循环结构 {#loops-and-looping-structures-in-r}
+当你需要重复某个任务或多次执行某个函数时，可以借助循环来完成。循环会一直执行该任务，直到满足某个条件。下面的循环叫"for 循环"（for-loop），它按顺序执行任务 10 次。
 ```{r forloop}
-for(i in 1:10){ # number of repetitions
-cat("This is iteration") # the task to be repeated
+for(i in 1:10){ # 重复次数
+cat("This is iteration") # 要重复的任务
 print(i)
 }
 ```
-The task above is a bit pointless. Normally in a loop, you would want to do something meaningful. Let us calculate the length of the CpG islands we read in earlier. Although this is not the most efficient way of doing that particular task, it serves as a good example for looping. The code below will execute a hundred times, and it will calculate the length of the CpG islands for the first 100 islands in
-the data frame (by subtracting the end coordinate from the start coordinate).\index{R Programming Language!loops}
+上面的任务有点无聊。通常在循环里，你会想做点有意义的事。让我们计算之前读入的 CpG 岛的长度。虽然这不是完成该任务最有效的方式，但它是一个很好的循环示例。下面的代码会执行一百次，计算数据框中前 100 个 CpG 岛的长度（用起始坐标减去终止坐标并调整）。\index{R Programming Language!loops}
 
 
-**Note:** If you are going to run a loop that has a lot of repetitions, it is smart to try the loop with few repetitions first and check the results. This will help you make sure the code in the loop works before executing it thousands of times.
+**注意：** 如果你要运行一个重复次数很多的循环，明智的做法是先用较少的重复次数试跑并检查结果。这能帮你在执行数千次之前，确认循环中的代码确实可用。
 
 ```{r forloop2}
-# this is where we will keep the lenghts
-# for now it is an empty vector
+# 这里存放长度值
+# 目前它是空向量
 result=c()
-# start the loop
+# 开始循环
 for(i in 1:100){
-    #calculate the length
+    # 计算长度
 	len=cpgi.df[i,3]-cpgi.df[i,2]+1
-    #append the length to the result
+    # 把长度追加到 result
 	result=c(result,len)
 }
-# check the results
+# 检查结果
 head(result)
 ```
 
-#### Apply family functions instead of loops
-R has other ways of repeating tasks, which tend to be more efficient than using loops. They are known collectively as the "apply" family of functions, which include `apply`, `lapply`,`mapply` and `tapply` (and some other variants). All of these functions apply a given function to a set of instances and return the results of those functions for each instance. The difference between them is that they take different types of inputs. For example, `apply` works on data frames or matrices and applies the function on each row or column of the data structure. `lapply` works on lists or vectors and applies a function which takes the list element as an argument. Next we will demonstrate how to use `apply()` on a matrix. The example applies the sum function on the rows of a matrix; it basically sums up the values on each row of the matrix, which is conceptualized in Figure  \@ref(fig:applyConcept).\index{R Programming Language!apply family functions}
+#### 用 apply 家族函数代替循环 {#apply-family-functions-instead-of-loops}
+R 还有其他重复任务的方式，往往比使用循环更高效。它们统称为"apply"家族函数，包括 `apply`、`lapply`、`mapply` 和 `tapply`（以及一些其他变体）。所有这些函数都把给定函数应用到一组实例上，并返回每个实例的函数结果。它们的差别在于接受的输入类型不同。例如，`apply` 作用于数据框或矩阵，把函数应用到数据结构的每一行或每一列；`lapply` 作用于列表或向量，应用的函数以列表元素为参数。接下来我们演示如何在矩阵上使用 `apply()`。例子把 sum 函数应用到矩阵的行上；它基本上就是对矩阵每一行的取值求和，其概念示意见图\@ref(fig:applyConcept)。\index{R Programming Language!apply family functions}
 
 
-```{r,applyConcept,fig.cap="apply() concept in R.",fig.align = 'center',out.width='80%',echo=FALSE}
+```{r,applyConcept,fig.cap="R 中 apply() 的概念示意。",fig.align = 'center',out.width='80%',echo=FALSE}
 knitr::include_graphics("images/apply.png" )
 ```
 
@@ -624,14 +597,14 @@ knitr::include_graphics("images/apply.png" )
 mat=cbind(c(3,0,3,3),c(3,0,0,0),c(3,0,0,3),c(1,1,0,0),c(1,1,1,0),c(1,1,1,0))
 result<-apply(mat,1,sum)
 result
-# OR you can define the function as an argument to apply()
+# 或者也可以把函数直接定义为 apply() 的参数
 result<-apply(mat,1,function(x) sum(x))
 result
 ```
-Notice that we used a second argument which equals 1, that indicates that rows of the matrix/ data frame will be the input for the function. If we change the second argument to 2, this will indicate that columns should be the input for the function that will be applied. See Figure \@ref(fig:applyConcept2) for the visualization of apply() on columns.
+注意，我们使用了等于 1 的第二个参数，它表示矩阵/数据框的行将作为函数的输入。如果把第二个参数改为 2，则表示列应该作为被应用函数的输入。对列使用 apply() 的可视化见图\@ref(fig:applyConcept2)。
 
 
-```{r,applyConcept2,fig.cap="apply() function on columns",fig.align = 'center',out.width='60%',echo=FALSE}
+```{r,applyConcept2,fig.cap="对列使用 apply() 函数",fig.align = 'center',out.width='60%',echo=FALSE}
 knitr::include_graphics("images/apply2.png" )
 ```
 
@@ -639,15 +612,15 @@ knitr::include_graphics("images/apply2.png" )
 result<-apply(mat,2,sum)
 result
 ```
-Next, we will use `lapply()`, which applies a function on a list or a vector. The function that will be applied is a simple function that takes the square of a given number.
+接下来我们使用 `lapply()`，它把函数应用在列表或向量上。要应用的函数是一个简单函数，它求给定数值的平方。
 
 ```{r showapply3}
 input=c(1,2,3)
 lapply(input,function(x) x^2)
 ```
-`mapply()` is another member of the `apply` family, it can apply a function on an unlimited set of vectors/lists, it is like a version of `lapply` that can handle multiple vectors as arguments. In this case, the argument to the `mapply()` is the function to be applied and the sets of parameters to be supplied as arguments of the function. As shown in the conceptualized Figure \@ref(fig:mapplyConcept), the function to be applied is a function that takes two arguments and sums them up. The arguments to be summed up are in the format of vectors `Xs` and `Ys`. `mapply()` applies the summation function to each pair in the `Xs` and `Ys` vector. Notice that the order of the input function and extra arguments are different for `mapply`.
+`mapply()` 是 `apply` 家族的另一名成员，它可以把函数应用在无限制的向量/列表集合上，就像能接受多个向量作为参数的 `lapply` 版本。此时，`mapply()` 的参数包括要应用的函数，以及将作为该函数参数的多组参数。如图\@ref(fig:mapplyConcept)的概念示意，要应用的函数接受两个参数并把它们求和；待求和的参数以向量 `Xs` 和 `Ys` 的形式给出。`mapply()` 把求和函数应用到 `Xs` 和 `Ys` 向量的每一对上。注意，`mapply` 的输入函数与额外参数的顺序有所不同。
 
-```{r,mapplyConcept,fig.cap="mapply() concept.",fig.align = 'center',out.width='50%',echo=FALSE}
+```{r,mapplyConcept,fig.cap="mapply() 的概念示意。",fig.align = 'center',out.width='50%',echo=FALSE}
 knitr::include_graphics("images/mapply.png" )
 ```
 
@@ -658,86 +631,86 @@ result<-mapply(function(x,y) sum(x,y),Xs,Ys)
 result
 ```
 
-#### Apply family functions on multiple cores
-If you have large data sets, apply family functions can be slow (although probably still better than for loops). If that is the case, you can easily use the parallel versions of those functions from the parallel package. These functions essentially divide your tasks to smaller chunks, run them on separate CPUs, and merge the results from those parallel operations. This concept is visualized in Figure below \@ref(fig:mcapplyConcept), `mcapply` runs the summation function on three different processors. Each processor executes the summation function on a part of the data set, and the results are merged and returned as a single vector that has the same order as the input parameters Xs and Ys.\index{R Programming Language!apply family functions}
+#### 在多核上使用 apply 家族函数 {#apply-family-functions-on-multiple-cores}
+如果你的数据集很大，apply 家族函数可能较慢（不过大概仍优于 for 循环）。这种情况下，你可以轻松使用 parallel 包中这些函数的并行版本。这些函数本质上把你的任务切分成更小的块，在独立的 CPU 上运行，再合并这些并行运算的结果。该概念可视化见下图\@ref(fig:mcapplyConcept)：`mcapply` 在三个不同的处理器上运行求和函数。每个处理器对数据集的一部分执行求和函数，结果被合并并以单个向量返回，其顺序与输入参数 Xs 和 Ys 相同。\index{R Programming Language!apply family functions}
 
-```{r,mcapplyConcept,fig.cap="mcapply() concept.",fig.align = 'center',out.width='50%',echo=FALSE}
+```{r,mcapplyConcept,fig.cap="mcapply() 的概念示意。",fig.align = 'center',out.width='50%',echo=FALSE}
 knitr::include_graphics("images/mcmapply.png" )
 ```
 
-#### Vectorized functions in R
-The above examples have been put forward to illustrate functions and loops in R because functions using sum() are not complicated and are easy to understand. You will probably need to use loops and looping structures with more complicated functions. In reality, most of the operations we used do not need the use of loops or looping structures because there are already vectorized functions that can achieve the same outcomes, meaning if the input arguments are R vectors, the output will be a vector as well, so no need for loops or vectorization.
+#### R 中的向量化函数 {#vectorized-functions-in-r}
+上面的例子是为了说明 R 中的函数与循环而提出的，因为使用 sum() 的函数不复杂、容易理解。你以后可能需要在更复杂的函数上使用循环和循环结构。实际上，我们用到的多数运算并不需要循环或循环结构，因为已经有向量化函数能实现同样的结果——意思是，如果输入参数是 R 向量，输出也将是向量，因此无需循环或向量化。
 
-For example, instead of using `mapply()` and `sum()` functions, we can just use the `+` operator and sum up `Xs` and `Ys`.
+例如，不必使用 `mapply()` 和 `sum()` 函数，我们可以直接用 `+` 运算符把 `Xs` 和 `Ys` 相加。
 ```{r vectorized1}
 result=Xs+Ys
 result
 ```
-In order to get the column or row sums, we can use the vectorized functions `colSums()` and `rowSums()`.
+要得到列和或行和，可以使用向量化函数 `colSums()` 和 `rowSums()`。
 ```{r vectorized2}
 colSums(mat)
 rowSums(mat)
 ```
-However, remember that not every function is vectorized in R, so use the ones that are. But sooner or later, apply family functions will come in handy.
+不过请记住，R 中并非每个函数都是向量化的，所以要尽量使用向量化的函数。但迟早，apply 家族函数会派上用场。
 
 
-## Exercises
+## 练习题 {#exercises}
 
-### Computations in R
+### R 中的计算 {#computations-in-r-1}
 
-1. Sum 2 and 3 using the `+` operator. [Difficulty: **Beginner**]
+1. 用 `+` 运算符计算 2 加 3。[难度：**初级**]
 
-2. Take the square root of 36, use `sqrt()`. [Difficulty: **Beginner**]
+2. 求 36 的平方根，用 `sqrt()`。[难度：**初级**]
 
-3. Take the log10 of 1000, use function `log10()`. [Difficulty: **Beginner**]
+3. 求 1000 的 log10，用函数 `log10()`。[难度：**初级**]
 
-4. Take the log2 of 32, use function `log2()`. [Difficulty: **Beginner**]
+4. 求 32 的 log2，用函数 `log2()`。[难度：**初级**]
 
-5. Assign the sum of 2,3 and 4 to variable x. [Difficulty: **Beginner**]
+5. 把 2、3 与 4 的和赋值给变量 x。[难度：**初级**]
 
-6. Find the absolute value of  the expression `5 - 145` using the `abs()` function. [Difficulty: **Beginner**]
+6. 用 `abs()` 函数求表达式 `5 - 145` 的绝对值。[难度：**初级**]
 
-7. Calculate the square root of 625, divide it by 5, and assign it to variable `x`.Ex: `y= log10(1000)/5`, the previous statement takes log10 of 1000, divides it by 5, and assigns the value to variable y. [Difficulty: **Beginner**]
+7. 计算 625 的平方根，除以 5，并赋值给变量 `x`。例：`y= log10(1000)/5`，该语句先求 1000 的 log10，再除以 5，并把结果赋给变量 y。[难度：**初级**]
 
-8. Multiply the value you get from previous exercise by 10000, assign it to variable x
-Ex: `y=y*5`, multiplies `y` by 5 and assigns the value to `y`. 
-**KEY CONCEPT:** results of computations or arbitrary values can be stored in variables we can re-use those variables later on and over-write them with new values. 
-[Difficulty: **Beginner**]
+8. 把上一题得到的值乘以 10000，赋值给变量 x。
+例：`y=y*5`，把 `y` 乘以 5 并把结果赋给 `y`。
+**关键概念：** 计算结果或任意取值都可以存储在变量中；我们之后可以复用这些变量，并用新值覆盖它们。
+[难度：**初级**]
 
-### Data structures in R 
+### R 中的数据结构 {#data-structures-in-r}
 
 
-10. Make a vector of 1,2,3,5 and 10 using `c()`, and assign it to the `vec` variable. Ex: `vec1=c(1,3,4)` makes a vector out of 1,3,4. [Difficulty: **Beginner**]
+10. 用 `c()` 创建由 1、2、3、5 和 10 组成的向量，并赋值给变量 `vec`。例：`vec1=c(1,3,4)` 用 1、3、4 生成一个向量。[难度：**初级**]
 
-11. Check the length of your vector with length(). 
-Ex: `length(vec1)` should return 3. [Difficulty: **Beginner**]
+11. 用 length() 检查你向量的长度。
+例：`length(vec1)` 应返回 3。[难度：**初级**]
 
-12. Make a vector of all numbers between 2 and 15.
-Ex: `vec=1:6` makes a vector of numbers between 1 and 6, and assigns it to the `vec` variable. [Difficulty: **Beginner**]
+12. 创建一个由 2 到 15 之间所有数字组成的向量。
+例：`vec=1:6` 用 1 到 6 之间的数字生成向量，并赋值给 `vec` 变量。[难度：**初级**]
 
-13. Make a vector of  4s repeated 10 times using the `rep()` function. Ex: `rep(x=2,times=5)` makes a vector of 2s repeated 5 times. [Difficulty: **Beginner**]
+13. 用 `rep()` 函数创建把 4 重复 10 次的向量。例：`rep(x=2,times=5)` 生成把 2 重复 5 次的向量。[难度：**初级**]
 
-14. Make a logical vector with TRUE, FALSE values of length 4, use `c()`.
-Ex: `c(TRUE,FALSE)`. [Difficulty: **Beginner**]
+14. 用 `c()` 创建长度为 4、取值为 TRUE/FALSE 的逻辑向量。
+例：`c(TRUE,FALSE)`。[难度：**初级**]
 
-15. Make a character vector of the gene names PAX6,ZIC2,OCT4 and SOX2.
-Ex: `avec=c("a","b","c")` makes a character vector of a,b and c. [Difficulty: **Beginner**]
+15. 创建包含基因名 PAX6、ZIC2、OCT4 和 SOX2 的字符向量。
+例：`avec=c("a","b","c")` 用 a、b 和 c 生成字符向量。[难度：**初级**]
 
-16. Subset the vector using `[]` notation, and get the 5th and 6th elements. 
-Ex: `vec1[1]` gets the first element. `vec1[c(1,3)]` gets the 1st and 3rd elements. [Difficulty: **Beginner**]
+16. 用 `[]` 记号对向量取子集，取出第 5 和第 6 个元素。
+例：`vec1[1]` 取第一个元素；`vec1[c(1,3)]` 取第 1 和第 3 个元素。[难度：**初级**]
 
-17. You can also subset any vector using a logical vector in `[]`. Run the following:
+17. 你也可以在 `[]` 中用逻辑向量对任意向量取子集。运行以下代码：
 
 ```{r subsetLogicExercise, eval=FALSE}
 myvec=1:5
-# the length of the logical vector 
-# should be equal to length(myvec) 
-myvec[c(TRUE,TRUE,FALSE,FALSE,FALSE)] 
+# 逻辑向量的长度
+# 应与 length(myvec) 相等
+myvec[c(TRUE,TRUE,FALSE,FALSE,FALSE)]
 myvec[c(TRUE,FALSE,FALSE,FALSE,TRUE)]
-``` 
-[Difficulty: **Beginner**]
+```
+[难度：**初级**]
 
-18. `==,>,<, >=, <=` operators create logical vectors. See the results of the following operations:
+18. `==,>,<, >=, <=` 运算符会生成逻辑向量。看看下面这些运算的结果：
 
 ```{r,eval=FALSE}
 myvec > 3
@@ -745,104 +718,103 @@ myvec == 4
 myvec <= 2
 myvec != 4
 ```
-[Difficulty: **Beginner**]
+[难度：**初级**]
 
-19.  Use the `>` operator in `myvec[ ]` to get elements larger than 2 in `myvec` which is described above. [Difficulty: **Beginner**]
-
-
-20. Make a 5x3 matrix (5 rows, 3 columns) using `matrix()`.
-Ex: `matrix(1:6,nrow=3,ncol=2)` makes a 3x2 matrix using numbers between 1 and 6. [Difficulty: **Beginner**]
-
-21. What happens when you use `byrow = TRUE` in your matrix() as an additional argument?
-Ex: `mat=matrix(1:6,nrow=3,ncol=2,byrow = TRUE)`. [Difficulty: **Beginner**]
-
-22. Extract the first 3 columns and first 3 rows of your matrix using `[]` notation. [Difficulty: **Beginner**]
-
-23. Extract the last two rows of the matrix you created earlier.
-Ex: `mat[2:3,]` or `mat[c(2,3),]` extracts the 2nd and 3rd rows.
-[Difficulty: **Beginner**]
+19. 在 `myvec[ ]` 中使用 `>` 运算符，取出上述 `myvec` 中大于 2 的元素。[难度：**初级**]
 
 
-24. Extract the first two columns and run `class()` on the result.
-[Difficulty: **Beginner**]
+20. 用 `matrix()` 创建一个 5x3 矩阵（5 行 3 列）。
+例：`matrix(1:6,nrow=3,ncol=2)` 用 1 到 6 之间的数字创建 3x2 矩阵。[难度：**初级**]
 
-25. Extract the first column and run `class()` on the result, compare with the above exercise.
-[Difficulty: **Beginner**]
+21. 在 matrix() 中附加参数 `byrow = TRUE` 会发生什么？
+例：`mat=matrix(1:6,nrow=3,ncol=2,byrow = TRUE)`。[难度：**初级**]
 
-26. Make a data frame with 3 columns and 5 rows. Make sure first column is a sequence
-of numbers 1:5, and second column is a character vector.
-Ex: `df=data.frame(col1=1:3,col2=c("a","b","c"),col3=3:1) # 3x3 data frame`.
-Remember you need to make a 3x5 data frame. [Difficulty: **Beginner**]
+22. 用 `[]` 记号提取矩阵的前 3 列和前 3 行。[难度：**初级**]
 
-27. Extract the first two columns and first two rows. 
-**HINT:** Use the same notation as matrices. [Difficulty: **Beginner**]
-
-28. Extract the last two rows of the data frame you made.
-**HINT:** Same notation as matrices. [Difficulty: **Beginner**]
-
-29. Extract the last two columns using the column names of the data frame you made. [Difficulty: **Beginner**]
+23. 提取你之前创建的矩阵的最后两行。
+例：`mat[2:3,]` 或 `mat[c(2,3),]` 提取第 2 和第 3 行。
+[难度：**初级**]
 
 
-30. Extract the second column using the column names.
-You can use `[]` or `$` as in lists; use both in two different answers. [Difficulty: **Beginner**]
+24. 提取前两列，并对结果运行 `class()`。
+[难度：**初级**]
 
-31. Extract rows where the 1st column is larger than 3.
-**HINT:** You can get a logical vector using the `>` operator
-, and logical vectors can be used in `[]` when subsetting. [Difficulty: **Beginner**]
+25. 提取第一列，并对结果运行 `class()`，与上一题比较。
+[难度：**初级**]
 
-32. Extract rows where the 1st column is larger than or equal to 3.
-[Difficulty: **Beginner**]
+26. 创建一个 3 列 5 行的数据框。确保第一列是 1:5 的数字序列，第二列是字符向量。
+例：`df=data.frame(col1=1:3,col2=c("a","b","c"),col3=3:1) # 3x3 数据框`。
+记住你需要创建的是 3x5 的数据框。[难度：**初级**]
 
-33. Convert a data frame to the matrix. **HINT:** Use `as.matrix()`.
-Observe what happens to numeric values in the data frame. [Difficulty: **Beginner**]
+27. 提取前两列和前两行。
+**提示：** 使用与矩阵相同的记号。[难度：**初级**]
 
+28. 提取你所建数据框的最后两行。
+**提示：** 与矩阵相同的记号。[难度：**初级**]
 
-34. Make a list using the `list()` function. Your list should have 4 elements;
-the one below has 2. Ex: `mylist= list(a=c(1,2,3),b=c("apple,"orange"))`
-[Difficulty: **Beginner**]
-
-35. Select the 1st element of the list you made using `$` notation.
-Ex: `mylist$a` selects first element named "a".
-[Difficulty: **Beginner**]
+29. 用你建的数据框的列名提取最后两列。[难度：**初级**]
 
 
-36. Select the 4th element of the list you made earlier using `$` notation. [Difficulty: **Beginner**]
+30. 用列名提取第二列。
+你可以像在列表中那样使用 `[]` 或 `$`；在两个答案中分别使用两者。[难度：**初级**]
+
+31. 提取第 1 列大于 3 的行。
+**提示：** 可以用 `>` 运算符得到逻辑向量，
+而逻辑向量可以在 `[]` 取子集时使用。[难度：**初级**]
+
+32. 提取第 1 列大于等于 3 的行。
+[难度：**初级**]
+
+33. 把数据框转换为矩阵。**提示：** 用 `as.matrix()`。
+观察数据框中的数值发生了什么变化。[难度：**初级**]
+
+
+34. 用 `list()` 函数创建一个列表。你的列表应有 4 个元素；
+下面的例子只有 2 个。例：`mylist= list(a=c(1,2,3),b=c("apple,"orange"))`
+[难度：**初级**]
+
+35. 用 `$` 记号选取你所建列表的第 1 个元素。
+例：`mylist$a` 选取名为 "a" 的第一个元素。
+[难度：**初级**]
+
+
+36. 用 `$` 记号选取你之前所建列表的第 4 个元素。[难度：**初级**]
 
 ```{r,echo=FALSE,eval=FALSE}
 mylist$d
 ```
 
-37. Select the 1st element of your list using `[ ]` notation. 
-Ex: `mylist[1]` selects the first element named "a", and you get a list with one element. `mylist["a"]` selects the first element named "a", and you get a list with one element.
-[Difficulty: **Beginner**]
+37. 用 `[ ]` 记号选取你列表的第 1 个元素。
+例：`mylist[1]` 选取名为 "a" 的第一个元素，你会得到一个只含一个元素的列表。`mylist["a"]` 同样选取名为 "a" 的第一个元素，也得到一个只含一个元素的列表。
+[难度：**初级**]
 
-38. Select the 4th element of your list using `[ ]` notation. [Difficulty: **Beginner**]
-
-
-39. Make a factor using factor(), with 5 elements.
-Ex: `fa=factor(c("a","a","b"))`. [Difficulty: **Beginner**]
-
-40. Convert a character vector to a factor using `as.factor()`.
-First, make a character vector using `c()` then use `as.factor()`.
-[Difficulty: **Intermediate**]
-
-41. Convert the factor you made above to a character using `as.character()`. [Difficulty: **Beginner**]
+38. 用 `[ ]` 记号选取你列表的第 4 个元素。[难度：**初级**]
 
 
+39. 用 factor() 创建一个含 5 个元素的因子。
+例：`fa=factor(c("a","a","b"))`。[难度：**初级**]
 
-### Reading in and writing data out in R
+40. 用 `as.factor()` 把字符向量转换为因子。
+先用 `c()` 创建字符向量，再使用 `as.factor()`。
+[难度：**中级**]
 
-1. Read CpG island (CpGi) data from the compGenomRData package `CpGi.table.hg18.txt`. This is a tab-separated file. Store it in a variable called `cpgi`. Use 
+41. 用 `as.character()` 把你上面创建的因子转换回字符。[难度：**初级**]
+
+
+
+### 在 R 中读写数据 {#reading-in-and-writing-data-out-in-r}
+
+1. 从 compGenomRData 包读取 CpG 岛（CpGi）数据 `CpGi.table.hg18.txt`。这是一个制表符分隔的文件。把它存入名为 `cpgi` 的变量。使用
 ```
 cpgFilePath=system.file("extdata",
                 "CpGi.table.hg18.txt",
                 package="compGenomRData")
 ```
-to get the file path within the installed `compGenomRData` package. [Difficulty: **Beginner**]
+获取已安装的 `compGenomRData` 包中的文件路径。[难度：**初级**]
 
-2. Use `head()` on CpGi to see the first few rows. [Difficulty: **Beginner**]
+2. 对 CpGi 使用 `head()` 查看前几行。[难度：**初级**]
 
-3. Why doesn't the following work? See `sep` argument at `help(read.table)`. [Difficulty: **Beginner**]
+3. 为什么下面这样做不行？参见 `help(read.table)` 中的 `sep` 参数。[难度：**初级**]
 
 ```{r readCpGex, eval=FALSE}
 cpgtFilePath=system.file("extdata",
@@ -853,72 +825,72 @@ cpgiSepComma=read.table(cpgtFilePath,header=TRUE,sep=",")
 head(cpgiSepComma)
 ```
 
-4. What happens when you set `stringsAsFactors=FALSE` in `read.table()`? [Difficulty: **Beginner**]
+4. 在 `read.table()` 中设置 `stringsAsFactors=FALSE` 会发生什么？[难度：**初级**]
 ```{r readCpGex12, eval=FALSE}
 cpgiHF=read.table("intro2R_data/data/CpGi.table.hg18.txt",
                      header=FALSE,sep="\t",
                      stringsAsFactors=FALSE)
-```                
-               
-
-5. Read only the first 10 rows of the CpGi table. [Difficulty: **Beginner/Intermediate**]  
-
-6. Use `cpgFilePath=system.file("extdata","CpGi.table.hg18.txt",`
-`package="compGenomRData")` to get the file path, then use
-`read.table()` with argument `header=FALSE`. Use `head()` to see the results. [Difficulty: **Beginner**]  
+```
 
 
-7. Write CpG islands to a text file called "my.cpgi.file.txt". Write the file
-to your home folder; you can use `file="~/my.cpgi.file.txt"` in linux. `~/` denotes
-home folder.[Difficulty: **Beginner**]  
+5. 只读取 CpGi 表的前 10 行。[难度：**初级/中级**]
+
+6. 使用 `cpgFilePath=system.file("extdata","CpGi.table.hg18.txt",`
+`package="compGenomRData")` 获取文件路径，然后用参数 `header=FALSE` 的
+`read.table()` 读取。用 `head()` 查看结果。[难度：**初级**]
 
 
-8. Same as above but this time make sure to use the `quote=FALSE`,`sep="\t"` and `row.names=FALSE` arguments. Save the file to "my.cpgi.file2.txt" and compare it with "my.cpgi.file.txt". [Difficulty: **Beginner**]  
+7. 把 CpG 岛写到名为 "my.cpgi.file.txt" 的文本文件。把文件
+写到你的主目录；在 linux 下可以用 `file="~/my.cpgi.file.txt"`。`~/` 表示
+主文件夹。[难度：**初级**]
 
 
-9. Write out the first 10 rows of the `cpgi` data frame.
-**HINT:** Use subsetting for data frames we learned before. [Difficulty: **Beginner**]  
+8. 同上一题，但这次确保使用 `quote=FALSE`、`sep="\t"` 和 `row.names=FALSE` 参数。把文件保存为 "my.cpgi.file2.txt"，并与 "my.cpgi.file.txt" 比较。[难度：**初级**]
 
 
-
-10. Write the first 3 columns of the `cpgi` data frame. [Difficulty: **Beginner**] 
-
-11. Write CpG islands only on chr1. **HINT:** Use subsetting with `[]`, feed a logical vector using `==` operator.[Difficulty: **Beginner/Intermediate**] 
-
-
-12. Read two other data sets "rn4.refseq.bed" and "rn4.refseq2name.txt" with `header=FALSE`, and assign them to df1 and df2 respectively.
-They are again included in the compGenomRData package, and you
-can use the `system.file()` function to get the file paths. [Difficulty: **Beginner**] 
-
-
-13. Use `head()` to see what is inside the data frames above. [Difficulty: **Beginner**] 
-
-14. Merge data sets using `merge()` and assign the results to a variable named 'new.df', and use `head()` to see the results. [Difficulty: **Intermediate**] 
+9. 写出 `cpgi` 数据框的前 10 行。
+**提示：** 使用我们之前学过的数据框取子集方法。[难度：**初级**]
 
 
 
-### Plotting in R
+10. 写出 `cpgi` 数据框的前 3 列。[难度：**初级**]
+
+11. 只写出 chr1 上的 CpG 岛。**提示：** 使用 `[]` 取子集，并用 `==` 运算符提供逻辑向量。[难度：**初级/中级**]
 
 
-Please run the following code snippet for the rest of the exercises. 
+12. 用 `header=FALSE` 读取另外两个数据集 "rn4.refseq.bed" 和 "rn4.refseq2name.txt"，分别赋值给 df1 和 df2。
+它们同样包含在 compGenomRData 包中，
+你可以用 `system.file()` 函数获取文件路径。[难度：**初级**]
+
+
+13. 用 `head()` 查看上面两个数据框的内容。[难度：**初级**]
+
+14. 用 `merge()` 合并数据集，把结果赋值给名为 'new.df' 的变量，并用 `head()` 查看结果。[难度：**中级**]
+
+
+
+### 用 R 绘图 {#plotting-in-r}
+
+
+请先运行下面的代码片段，再完成其余练习。
 ```{r plotExSeed}
 set.seed(1001)
 x1=1:100+rnorm(100,mean=0,sd=15)
 y1=1:100
 ```
 
-1. Make a scatter plot using the `x1` and `y1` vectors generated above. [Difficulty: **Beginner**] 
+1. 用上面生成的 `x1` 和 `y1` 向量绘制散点图。[难度：**初级**]
 
 
-2. Use the `main` argument to give a title to `plot()` as in `plot(x,y,main="title")`. [Difficulty: **Beginner**] 
+2. 用 `main` 参数给 `plot()` 加标题，如 `plot(x,y,main="title")`。[难度：**初级**]
 
 
-3. Use the `xlab` argument to set a label for the x-axis. Use `ylab` argument to set a label for the y-axis. [Difficulty: **Beginner**] 
-4. Once you have the plot, run the following expression in R console. `mtext(side=3,text="hi there")` does. **HINT:** `mtext` stands for margin text. [Difficulty: **Beginner**] 
+3. 用 `xlab` 参数设置 x 轴标签，用 `ylab` 参数设置 y 轴标签。[难度：**初级**]
+4. 画好图后，在 R 控制台运行以下表达式，看看 `mtext(side=3,text="hi there")` 做了什么。**提示：** `mtext` 是 margin text（边距文本）的缩写。[难度：**初级**]
 
-5. See what `mtext(side=2,text="hi there")` does. Check your plot after execution. [Difficulty: **Beginner**] 
+5. 看看 `mtext(side=2,text="hi there")` 做了什么。执行后检查你的图。[难度：**初级**]
 
-6. Use *mtext()*  and *paste()* to put a margin text on the plot. You can use `paste()` as 'text' argument in `mtext()`. **HINT:** `mtext(side=3,text=paste(...))`. See how `paste()` is used for below. [Difficulty: **Beginner/Intermediate**] 
+6. 用 *mtext()* 和 *paste()* 在图上加一条边距文本。你可以把 `paste()` 用作 `mtext()` 的 'text' 参数。**提示：** `mtext(side=3,text=paste(...))`。`paste()` 的用法见下例。[难度：**初级/中级**]
 
 ```{r pasteExample}
 paste("Text","here")
@@ -927,51 +899,49 @@ myText
 ```
 
 
-7. `cor()` calculates the correlation between two vectors.
-Pearson correlation is a measure of the linear correlation (dependence) 
-between two variables X and Y. Try using the `cor()` function on the `x1` and `y1` variables. [Difficulty: **Intermediate**] 
+7. `cor()` 计算两个向量之间的相关系数。
+Pearson 相关衡量两个变量 X 和 Y 之间的线性相关（依赖）程度。尝试对 `x1` 和 `y1` 变量使用 `cor()` 函数。[难度：**中级**]
 
-8. Try to use `mtext()`,`cor()` and `paste()` to display the correlation coefficient on your scatter plot.  [Difficulty: **Intermediate**] 
+8. 尝试用 `mtext()`、`cor()` 和 `paste()` 把相关系数显示在你的散点图上。[难度：**中级**]
 
-9. Change the colors of your plot using the `col` argument.
-Ex: `plot(x,y,col="red")`. [Difficulty: **Beginner**] 
+9. 用 `col` 参数改变图形的颜色。
+例：`plot(x,y,col="red")`。[难度：**初级**]
 
-10. Use `pch=19` as an argument in your `plot()` command. [Difficulty: **Beginner**] 
-
-
-11. Use `pch=18` as an argument to your `plot()` command. [Difficulty: **Beginner**] 
-
-12. Make a histogram of `x1` with  the `hist()` function. A histogram is a graphical representation of the data distribution. [Difficulty: **Beginner**] 
+10. 在 `plot()` 命令中使用参数 `pch=19`。[难度：**初级**]
 
 
-13. You can change colors with 'col', add labels with 'xlab', 'ylab', and add a 'title' with 'main' arguments. Try all these in a histogram.
-[Difficulty: **Beginner**]  
+11. 在 `plot()` 命令中使用参数 `pch=18`。[难度：**初级**]
+
+12. 用 `hist()` 函数为 `x1` 绘制直方图。直方图是数据分布的图形表示。[难度：**初级**]
+
+
+13. 你可以用 'col' 改变颜色，用 'xlab'、'ylab' 添加标签，用 'main' 参数添加标题。在直方图上把这些都试一遍。
+[难度：**初级**]
  ```{r,echo=FALSE,eval=FALSE}
 hist(x1,main="title")
 ```
 
-14. Make a boxplot of y1 with `boxplot()`.[Difficulty: **Beginner**] 
+14. 用 `boxplot()` 为 y1 绘制箱线图。[难度：**初级**]
 
-15. Make boxplots of `x1` and `y1` vectors in the same plot.[Difficulty: **Beginner**] 
-
-
-16. In boxplot, use the `horizontal = TRUE`  argument. [Difficulty: **Beginner**] 
+15. 在同一张图中绘制 `x1` 和 `y1` 向量的箱线图。[难度：**初级**]
 
 
-17. Make multiple plots with `par(mfrow=c(2,1))`
-    - run `par(mfrow=c(2,1))` 
-    - make a boxplot 
-    - make a histogram
-[Difficulty: **Beginner/Intermediate**] 
+16. 在箱线图中使用 `horizontal = TRUE` 参数。[难度：**初级**]
 
 
-18. Do the same as above but this time with `par(mfrow=c(1,2))`. [Difficulty: **Beginner/Intermediate**] 
+17. 用 `par(mfrow=c(2,1))` 绘制多幅图
+    - 运行 `par(mfrow=c(2,1))`
+    - 画一个箱线图
+    - 画一个直方图
+[难度：**初级/中级**]
 
 
-19. Save your plot using the "Export" button in RStudio. [Difficulty: **Beginner**] 
+18. 做同样的事，但这次用 `par(mfrow=c(1,2))`。[难度：**初级/中级**]
 
-20. You can make a scatter plot showing the density
-of points rather than points themselves. If you use points it looks like this:
+
+19. 用 RStudio 的 "Export" 按钮保存你的图。[难度：**初级**]
+
+20. 你可以绘制展示点的密度而非点本身的散点图。如果直接画点，看起来是这样：
 
 ```{r colorScatterEx,out.width='50%'}
 
@@ -980,21 +950,21 @@ y2=1:1000
 plot(x2,y2,pch=19,col="blue")
 ```
 
-If you use the `smoothScatter()` function, you get the densities. 
+如果你使用 `smoothScatter()` 函数，就会得到密度图。
 ```{r smoothScatterEx,out.width='50%'}
 smoothScatter(x2,y2,
               colramp=colorRampPalette(c("white","blue",
-                                         "green","yellow","red"))) 
+                                         "green","yellow","red")))
 ```
- 
-Now, plot with the `colramp=heat.colors` argument and then use a custom color scale using the following argument.
+
+现在，用 `colramp=heat.colors` 参数再画一次，然后使用以下参数设置自定义颜色标度。
 ```
 colramp = colorRampPalette(c("white","blue", "green","yellow","red")))
 ```
-[Difficulty: **Beginner/Intermediate**] 
+[难度：**初级/中级**]
 
-### Functions and control structures (for, if/else, etc.)
-Read CpG island data as shown below for the rest of the exercises.
+### 函数与控制结构（for、if/else 等） {#functions-and-control-structures-for-ifelse-etc-1}
+完成其余练习前，请先按下面的方式读取 CpG 岛数据。
 
 ```{r CpGexReadchp2,eval=TRUE}
 cpgtFilePath=system.file("extdata",
@@ -1004,30 +974,30 @@ cpgi=read.table(cpgtFilePath,header=TRUE,sep="\t")
 head(cpgi)
 ```
 
-1. Check values in the perGc column using a histogram.
-The 'perGc' column in the data stands for GC percent => percentage of C+G nucleotides. [Difficulty: **Beginner**] 
+1. 用直方图查看 perGc 列的取值。
+数据中的 'perGc' 列代表 GC 百分比 => C+G 核苷酸所占的百分比。[难度：**初级**]
 
-2. Make a boxplot for the 'perGc' column. [Difficulty: **Beginner**] 
+2. 为 'perGc' 列绘制箱线图。[难度：**初级**]
 
 
-3. Use if/else structure to decide if the given GC percent is high, low or medium.
-If it is low, high, or medium: low < 60, high>75, medium is between 60 and 75;
-use greater or less than operators, `<`  or ` >`. Fill in the values in the code below, where it is written 'YOU_FILL_IN'. [Difficulty: **Intermediate**]
+3. 用 if/else 结构判断给定的 GC 百分比是高、低还是中等。
+低、高或中等的定义：低 < 60，高 > 75，中等在 60 与 75 之间；
+使用大于或小于运算符 `<` 或 ` >`。在下面代码中所有写着 'YOU_FILL_IN' 的地方填入内容。[难度：**中级**]
 ```{r functionEvExchp2,echo=TRUE,eval=FALSE}
 
 GCper=65
 
-  # check if GC value is lower than 60, 
-  # assign "low" to result
+  # 检查 GC 值是否小于 60，
+  # 将 "low" 赋给 result
   if('YOU_FILL_IN'){
     result="low"
     cat("low")
   }
-  else if('YOU_FILL_IN'){  # check if GC value is higher than 75,      
-                           #assign "high" to result
+  else if('YOU_FILL_IN'){  # 检查 GC 值是否大于 75，
+                           # 将 "high" 赋给 result
     result="high"
     cat("high")
-  }else{ # if those two conditions fail then it must be "medium"
+  }else{ # 若上述两个条件都不满足，则必然是 "medium"
     result="medium"
   }
 
@@ -1035,26 +1005,25 @@ result
 
 ```
 
-4. Write a function that takes a value of GC percent and decides
-if it is low, high, or medium: low < 60, high>75, medium is between 60 and 75.
-Fill in the values in the code below, where it is written 'YOU_FILL_IN'. [Difficulty: **Intermediate/Advanced**]
+4. 编写一个函数，接受一个 GC 百分比值，判断它是低、高还是中等：低 < 60，高 > 75，中等在 60 与 75 之间。
+在下面代码中所有写着 'YOU_FILL_IN' 的地方填入内容。[难度：**中级/高级**]
 
 
 ```
 GCclass<-function(my.gc){
-  
+
   YOU_FILL_IN
-  
+
   return(result)
 }
-GCclass(10) # should return "low"
-GCclass(90) # should return "high"
-GCclass(65) # should return "medium"
+GCclass(10) # 应返回 "low"
+GCclass(90) # 应返回 "high"
+GCclass(65) # 应返回 "medium"
 ```
 
 
-5. Use a for loop to get GC percentage classes for `gcValues` below. Use the function
-you wrote above.[Difficulty: **Intermediate/Advanced**]
+5. 用 for 循环为下面的 `gcValues` 求 GC 百分比类别。使用你
+上面编写的函数。[难度：**中级/高级**]
 
 ```
 gcValues=c(10,50,70,65,90)
@@ -1064,7 +1033,7 @@ for( i in YOU_FILL_IN){
 ```
 
 
-6. Use `lapply` to get GC percentage classes for `gcValues`. [Difficulty: **Intermediate/Advanced**]
+6. 用 `lapply` 为 `gcValues` 求 GC 百分比类别。[难度：**中级/高级**]
 
 ```{r lapplyExExerciseChp2,eval=FALSE}
 vec=c(1,2,4,5)
@@ -1075,9 +1044,8 @@ power2=function(x){ return(x^2)  }
 
 
 
-7. Use sapply to get values to get GC percentage classes for `gcValues`. [Difficulty: **Intermediate**]
+7. 用 sapply 为 `gcValues` 求 GC 百分比类别。[难度：**中级**]
 
-8. Is there a way to decide on the GC percentage class of a given vector of `GCpercentages`
-without using if/else structure and loops ? if so, how can you do it?
-**HINT:** Subsetting using < and > operators.
-[Difficulty: **Intermediate**]
+8. 有没有不使用 if/else 结构和循环，就能判定给定向量 `GCpercentages` 中各值 GC 百分比类别的方法？如果有，可以怎么做？
+**提示：** 使用 < 和 > 运算符取子集。
+[难度：**中级**]

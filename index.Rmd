@@ -1,5 +1,5 @@
---- 
-title: "Computational Genomics with R"
+---
+title: "R 语言计算基因组学"
 author: "Altuna Akalin"
 date: "`r Sys.Date()`"
 knit: "bookdown::render_book"
@@ -14,10 +14,9 @@ fontsize: 12pt
 monofont: "Source Code Pro"
 monofontoptions: "Scale=0.7"
 site: bookdown::bookdown_site
-description: "A guide to computationa genomics using R. The book covers fundemental topics with practical examples for an interdisciplinery audience"
-url: 'https\://compmgenomr.github.io/book/'
-github-repo: compgenomr/book
-cover-image: images/cover.jpg
+description: "《Computational Genomics with R》中文翻译版：一本面向跨学科读者的 R 语言计算基因组学指南，覆盖基础主题并配有实用示例"
+url: 'https\://yaohui2000.github.io/book/'
+github-repo: Yaohui2000/book
 ---
 
 ```{r setup, include=FALSE}
@@ -27,11 +26,11 @@ options(
 )
 
 knitr::opts_chunk$set(echo = TRUE,fig.align = "center", cache=TRUE,warning=FALSE,message=FALSE)
-                      
+
 local({
   r = getOption('repos')
   if (!length(r) || identical(unname(r['CRAN']), '@CRAN@'))
-    r['CRAN'] = 'https://cran.rstudio.com' 
+    r['CRAN'] = 'https://cran.rstudio.com'
   options(repos = r)
 })
 
@@ -40,72 +39,69 @@ lapply(c('citr', 'formatR', 'svglite'), function(pkg) {
 })
 ```
 
-# Preface {-}
+# 前言 {-}
+
+本书旨在提供基因组数据分析所需的基础知识。本书基于我们每年开设的计算基因组学课程编写而成。我们的听众历来都是跨学科的，背景涵盖物理学、生物学、医学、数学、计算机科学以及其他定量领域。我们希望本书能成为计算基因组学学生的起点，也能作为基因组学中更专门主题的数据分析进阶指南。因此我们尝试覆盖从编程到基础基因组生物学的广泛主题。由于该领域是跨学科的，不同背景的人需要不同的起点：生物学家可以跳过基础基因组生物学的小节、直接从 R 编程开始，而计算机科学家则可能想从基因组生物学开始。同样，较有经验的读者在做某一类分析但缺乏先前经验时，也可以把本书当作参考手册来查阅。
+
+![知识共享许可协议](images/by-nc-sa.png)
+本书在线版以[知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议](http://creativecommons.org/licenses/by-nc-sa/4.0/)（CC BY-NC-SA 4.0）授权。
+
+## 关于中文版 {-}
+
+本书是《Computational Genomics with R》（Altuna Akalin 著）的中文翻译版。原书在线版以 Creative Commons Attribution-NonCommercial-ShareAlike 4.0（CC BY-NC-SA 4.0）协议发布：https://compgenomr.github.io/book/
+
+- 本译本依据同一协议（CC BY-NC-SA 4.0）发布，仅供学习与研究等非商业用途。
+- 原书由 CRC Press 出版纸质版；纸质版内容不在上述协议范围内，本译本仅基于在线版。
+- 本译本使用 AI 辅助初译，全部章节经人工校对；如有术语错误请通过仓库 Issue 反馈。
+- 译者对翻译质量负责，对原书内容本身的正确性不承担责任；原书观点以原文为准。
+
+## 本书面向哪些读者？ {-}
+本书包含计算基因组学的实践与理论两部分内容。生物学与医学产生的数据比以往任何时候都多，因此我们需要让更多人具备数据分析技能和对计算基因组学的理解。
+由于计算基因组学是跨学科的，本书力求让生物学家、医学科学家、计算机科学家以及其他定量背景的读者都能读懂。我们为以下读者编写了本书：
+
+ - 产生数据并热衷于自己动手分析的生物学家与医学科学家。
+ - 正式开始从事计算基因组学研究或以其为工具的学生与研究人员——他们尚未积累广泛的领域知识，但在数学、统计等定量领域至少有入门级基础。
+ - 希望获得操作指南或快速上手特定数据分析任务的资深研究人员。
 
 
-```{r fig.align='center', echo=FALSE, include=knitr::is_html_output(), fig.link=''}
-knitr::include_graphics('images/cover.jpg', dpi = NA)
-```
+### 读本书你能收获什么？ {-}
+本书描述了相关技能，并提供了帮助读者分析自己基因组数据的操作指南。
 
-The aim of this book is to provide the fundamentals for data analysis for genomics. We developed this book based on the computational genomics courses we are giving every year. We have had invariably an interdisciplinary audience with backgrounds from physics, biology, medicine, math, computer science or other quantitative fields. We want this book to be a starting point for computational genomics students and a guide for further data analysis in more specific topics in genomics. This is why we tried to cover a large variety of topics from programming to basic genome biology. As the field is interdisciplinary, it requires different starting points for people with different backgrounds. A biologist might skip sections on basic genome biology and start with R programming, whereas a computer scientist might want to start with genome biology. In the same manner, a more experienced person might want to refer to this book when needing to do a certain type of analysis, but having no prior experience.
+读完本书后：
 
-
-![Creative Commons License](images/by-nc-sa.png)  
-The online version of this book is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-nc-sa/4.0/). 
-
-## Who is this book for? {-}
-The book contains practical and theoretical aspects of computational genomics. Biology and 
-medicine generate more data than ever before. Therefore, we need to educate more people with data 
-analysis skills and understanding of computational genomics.
-Since computational genomics is interdisciplinary, this book aims to be accessible for
-biologists, medical scientists, computer scientists and people from other quantitative backgrounds. We wrote this book for the following audiences:
-
- - Biologists and medical scientists who generate the data and are keen on analyzing it themselves.
- - Students and researchers who are formally starting to do research on or using computational genomics do not have extensive domain-specific knowledge, but have at least a beginner-level understanding in a quantitative field, for example, math, stats.
- - Experienced researchers looking for recipes or quick how-to's to get started in specific data analysis tasks related to computational genomics. 
-
-
-### What will you get out of this?  {-}
-This resource describes the skills and provides how-to's that will help readers 
-analyze their own genomics data.
-
-After reading:
-
-- If you are not familiar with R, you will get the basics of R and dive right in to specialized uses of R for computational genomics.
-- You will understand genomic intervals and operations on them, such as overlap.
-- You will be able to use R and its vast package library to do sequence analysis, such as calculating GC content for given segments of a genome or find transcription factor binding sites.
-- You will be familiar with visualization techniques used in genomics, such as heatmaps, meta-gene plots, and genomic track visualization.
-- You will be familiar with supervised and unsupervised learning techniques which are important in data modeling and exploratory analysis of high-dimensional data.
-- You will be familiar with analysis of different high-throughput sequencing datasets (RNA-seq, ChIP-seq, BS-seq and multi-omics integration) mostly using R-based tools.
+- 如果你不熟悉 R，你将掌握 R 的基础知识，并直接进入计算基因组学中的专门用法。
+- 你将理解基因组区间（genomic interval）及其上的操作，例如重叠（overlap）运算。
+- 你将能够使用 R 及其庞大的包生态进行序列分析，例如计算给定基因组片段的 GC 含量、寻找转录因子结合位点。
+- 你将熟悉基因组学中使用的可视化技术，如热图、meta-gene 图与基因组 track 可视化。
+- 你将熟悉有监督与无监督学习技术——它们在高维数据的建模与探索性分析中十分重要。
+- 你将熟悉多种高通量测序数据集（RNA-seq、ChIP-seq、BS-seq 与多组学整合）的分析方法，且主要使用基于 R 的工具。
 
 
 
-## Structure of the book {-}
-The book is designed with the idea that practical and conceptual
-understanding of data analysis methods is as important, if not more important, than the theoretical understanding, such as detailed derivation of equations in statistics or machine learning. That is why we first try to give a conceptual explanation of the concepts then we try to give essential parts of the mathematical formulas for more detailed understanding. In this spirit, we always show and 
-explain the code for a particular data analysis task. We also give additional references such as books, websites, video lectures and scientific papers for readers who desire to gain deeper theoretical understanding of data analysis-related methods or concepts.
+## 本书的结构 {-}
+本书的设计理念是：对数据分析方法的实践性与概念性理解，其重要性不亚于（甚至超过）理论性理解，例如统计或机器学习中方程的详细推导。因此我们先给出概念性的解释，再给出数学公式的核心部分，以便更深入的理解。本着这一精神，对于每一个数据分析任务，我们总是展示并解释对应的代码。我们还会为想深入理解数据分析相关方法或概念的读者提供额外的参考文献——书籍、网站、视频课程与科学论文。
 
-Chapter \@ref(intro): "Introduction to Genomics" introduces the basic concepts in genome biology and genomics. Understanding these concepts is important for computational genomics. 
+第\@ref(intro)章"基因组学导论"介绍基因组生物学与基因组学的基本概念。理解这些概念对计算基因组学十分重要。
 
-Chapter \@ref(Rintro): "Introduction to R for Genomic Data Analysis" provides the basic R skills necessary to follow the book in addition to common data analysis paradigms we observe in genomic data analysis.  Chapter \@ref(stats): "Statistics for Genomics", Chapter \@ref(unsupervisedLearning): "Exploratory Data Analysis with Unsupervised Machine Learning" and Chapter \@ref(supervisedLearning): "Predictive Modeling with Supervised Machine Learning" introduce the necessary quantitative skills that one will need when analyzing high-dimensional genomics data.
+第\@ref(Rintro)章"R 语言基因组数据分析入门"提供跟随本书所需的 R 基础技能，以及基因组数据分析中常见的数据分析范式。第\@ref(stats)章"基因组学中的统计学"、第\@ref(unsupervisedLearning)章与第\@ref(supervisedLearning)章介绍分析高维基因组数据所需的定量技能。
 
-Chapter \@ref(genomicIntervals): "Operations on Genomic Intervals and Genome Arithmetic" introduces the fundamental tools for dealing with genomic intervals and their relationship to each other over the genome. In addition, the chapter introduces a variety of genomic data visualization methods. The skills introduced in this chapter are key skills that are needed to work with processed genomic data which are available through public databases such as Ensembl and the UCSC browser.
+第\@ref(genomicIntervals)章"基因组区间操作与基因组算术"介绍处理基因组区间及其在全基因组上相互关系的核心工具；本章还介绍了多种基因组数据可视化方法。本章介绍的技能是处理已加工基因组数据（可从 Ensembl、UCSC browser 等公共数据库获得）的关键技能。
 
-The next chapters deal with specific analysis of high-throughput sequencing data and integrating different kinds of datasets. Chapter \@ref(processingReads): "Quality Check, Processing and Alignment of High-throughput Sequencing Reads" introduces quality checks that need to be done on sequencing reads and different ways to process them further. Chapters \@ref(rnaseqanalysis), \@ref(chipseq) and \@ref(bsseq) deal with RNA-seq analysis, ChIP-seq analysis and BS-seq analysis. The last chapter, Chapter \@ref(multiomics):"Multi-omics Analysis" deals with methods for integrating multiple omics datasets.
+接下来的几章讨论高通量测序数据的具体分析以及不同类型数据集的整合。第\@ref(processingReads)章"高通量测序读段的质量检查、处理与比对"介绍对测序读段需要做的质量检查以及进一步处理的多种方式。第\@ref(rnaseqanalysis)、\@ref(chipseq)与\@ref(bsseq)章分别讨论 RNA-seq 分析、ChIP-seq 分析与 BS-seq 分析。最后一章——第\@ref(multiomics)章——讨论整合多种组学数据集的方法。
 
-Most chapters have exercises that reinforce some of the important points introduced in the chapters. The exercises are classified into beginner, intermediate and advanced categories. If you are well versed in a certain subject you might want to skip beginner-level exercises.
+大多数章节都配有练习题，用以巩固章节中介绍的重点内容。练习题分为初级、中级和高级三类。如果你对某个主题已经十分熟练，可以跳过初级练习。
 
-To sum it up, this book is a comprehensive guide for computational genomics. Some sections are there for the sake of the wide interdisciplinary audience and completeness, and not all sections will be equally useful to all readers of this broad audience. 
+总而言之，本书是计算基因组学的一份综合指南。部分内容是为广泛的跨学科读者和内容的完整性而设，并非所有小节对所有读者都同样有用。
 
-## Software information and conventions {-}
+## 软件信息与排版约定 {-}
 
-Package names and inline code and file names are formatted in a typewriter font (e.g. `methylKit`). Function names are followed by parentheses (e.g. `genomation::ScoreMatrix()`). The double-colon operator `::` means accessing an object from a package.
+包名、行内代码与文件名用等宽字体排版（如 `methylKit`）。函数名后跟圆括号（如 `genomation::ScoreMatrix()`）。双冒号运算符 `::` 表示访问某个包中的对象。
 
-### Assignment operator convention {-}
-Traditionally, `<-` is the preferred assignment operator. However, throughout the book we use `=` and `<-` as the assignment operator interchangeably. 
+### 赋值运算符约定 {-}
+按传统，`<-` 是首选的赋值运算符。不过在整本书中，我们交替使用 `=` 和 `<-` 作为赋值运算符。
 
-### Packages needed to run the book code {-}
-This book is primarily about using R packages to analyze genomics data, therefore if you want to reproduce the analysis in this book you need to install the relevant packages in each chapter using `install.packages` or `BiocManager::install` functions. In each chapter, we load the necessary packages with the `library()` or `require()` function when we use the needed functions from respective packages. By looking at calls, you can see which packages are needed for that code chunk or chapter. If you need to install all the package dependencies for the book, you can run the following command and have a cup of tea while waiting.
+### 书中代码运行所需的包 {-}
+本书的主要内容是使用 R 包分析基因组数据。因此，如果你想复现本书中的分析，需要用 `install.packages` 或 `BiocManager::install` 函数在各章中安装相关包。每章中，我们在用到相应包的函数时，会用 `library()` 或 `require()` 函数加载所需的包。通过查看这些调用，你可以看到相应代码块或章节需要哪些包。如果你想一次性安装本书的全部依赖包，可以运行下面的命令，然后喝杯茶等待。
 ```{r,installAllPackages,eval=FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
@@ -120,7 +116,7 @@ BiocManager::install(c('qvalue','plot3D','ggplot2','pheatmap','cowplot',
                       'enrichR','caret','xgboost','glmnet',
                       'DALEX','kernlab','pROC','nnet','RANN',
                       'ranger','GenomeInfoDb', 'GenomicRanges',
-                      'GenomicAlignments', 'ComplexHeatmap', 'circlize', 
+                      'GenomicAlignments', 'ComplexHeatmap', 'circlize',
                       'rtracklayer', 'BSgenome.Hsapiens.UCSC.hg38',
                       'BSgenome.Hsapiens.UCSC.hg19','tidyr',
                       'AnnotationHub', 'GenomicFeatures', 'normr',
@@ -129,21 +125,19 @@ BiocManager::install(c('qvalue','plot3D','ggplot2','pheatmap','cowplot',
 ```
 
 
-## Data for the book {-}
-We rely on data from different R and Bioconductor packages throughout the book. For the datasets that do not ship with those packages, we created our own package [**compGenomRData**](https://github.com/compgenomr/compGenomRData). You can install this package via `devtools::install_github("compgenomr/compGenomRData")`. We use the `system.file()` function to get the path to the files. We noticed many inexperienced users are confused about this function. This function just outputs the full path to the file that is installed with the data package. 
+## 书中所用数据 {-}
+全书中我们依赖来自不同 R 和 Bioconductor 包的数据。对于这些包没有附带的数据集，我们创建了自己的包 [**compGenomRData**](https://github.com/compgenomr/compGenomRData)。你可以通过 `devtools::install_github("compgenomr/compGenomRData")` 安装该包。我们使用 `system.file()` 函数获取文件的路径。我们注意到许多初学者对这个函数感到困惑：它只是输出随数据包安装的文件的完整路径。
 
-## Exercises in the book {-}
-There is a set of exercises at the end of each chapter. The exercises are 
-separated in thematic sections that follow the major sections in the chapter.
-In addition, each exercise is classified based on its difficulty as "Beginner",
-"Intermediate" and "Advanced". Beginner-level exercises can usually be done
-by refactoring the code in the chapter. Advanced-level exercises usually require
-a combination of code from different sections or chapters. The intermediate level
-is somewhere in between. The solutions to the exercises are available at
-https://github.com/compgenomr/exercises. 
+## 书中的练习题 {-}
+每章末尾都有一组练习题。练习题按主题小节划分，与章中的主要小节相对应。
+此外，每个练习按难度分为"初级"（Beginner）、
+"中级"（Intermediate）和"高级"（Advanced）。初级练习通常可以通过
+重构章中的代码完成；高级练习通常需要
+组合不同小节或章节的代码；中级介于两者之间。练习题的答案可在
+https://github.com/compgenomr/exercises 获得。
 
-## Reproducibility statement {-}
-This book is compiled with R `r getRversion()` and the following packages. We only list the main packages and their versions but not their dependencies. 
+## 可复现性声明 {-}
+本书使用 R `r getRversion()` 及下列包编译。我们只列出主要的包及其版本，不列出它们的依赖。
 
 ```{r reproStatement, echo=FALSE, eval=TRUE,collapse = TRUE}
 packagesUsed=c('qvalue','plot3D','ggplot2','pheatmap','cowplot',
@@ -157,7 +151,7 @@ packagesUsed=c('qvalue','plot3D','ggplot2','pheatmap','cowplot',
                       'enrichR','caret','xgboost','glmnet',
                       'DALEX','kernlab','pROC','nnet','RANN',
                       'ranger','GenomeInfoDb', 'GenomicRanges',
-                      'GenomicAlignments', 'ComplexHeatmap', 'circlize', 
+                      'GenomicAlignments', 'ComplexHeatmap', 'circlize',
                       'rtracklayer','tidyr',
                       'AnnotationHub', 'GenomicFeatures', 'normr',
                       'MotifDb', 'TFBSTools', 'rGADEM', 'JASPAR2018',
@@ -177,27 +171,23 @@ for( i in seq(1,length(pVer),4)){
 #cat(pVer,sep = " | ")
 ```
 
-## Acknowledgements {-}
+## 致谢 {-}
 
-I wish to thank the R and Bioconductor communities for developing and maintaining libraries for genomic data analysis. Without their constant work and dedication, writing such a book would not be possible.
+我要感谢 R 和 Bioconductor 社区为基因组数据分析开发并维护了众多程序库。没有他们持续的工作与奉献，写这样一本书是不可能的。
 
-I also wish to thank all my past and present mentors, colleagues and employers.
-The interaction with them provided the motivation to write such a book, and organize and teach hands-on courses on computational genomics.
+我还要感谢我过去与现在的所有导师、同事和雇主。
+与他们的交流为我提供了写这样一本书、组织并讲授计算基因组学实践课程的动机。
 
-I wish to thank John Kimmel, the editor from Chapman & Hall/CRC, who helped me publish this book. It was a pleasure to work with him. He generously agreed to let me keep the online version of this book, so I can continue updating it after it is printed.
+我要感谢 Chapman & Hall/CRC 的编辑 John Kimmel，他帮助我出版了这本书。与他合作非常愉快。他慷慨地同意让我保留本书的在线版本，以便在纸质版出版之后继续更新。
 
-This has been a long journey for me. I started writing parts of this book as early as 2013. If it wasn't for Vedran Franke, Bora Uyar and Jonathan Ronen, it would have taken even longer. They kindly agreed to contribute the missing chapters and they did a great job. I am thankful for their contributions.
+这对我来说是一段漫长的旅程。我早在 2013 年就开始撰写本书的部分内容。如果不是 Vedran Franke、Bora Uyar 和 Jonathan Ronen，这段旅程还会更长。他们欣然同意补写缺失的章节，而且完成得非常出色。我对他们的贡献心怀感激。
 
-The following people kindly contributed fixes for typos and code, and various suggestions: Thomas Schalch, Alex Gosdschan, Rodrigo Ogava, Fei Zhao, Jonathan Kitt, Janani Ravi, Christian Schudoma, Samuel Sledzieski, Dania Hamo and Sarvesh Nikumbh.
- 
+以下诸位善意地贡献了拼写与代码修正以及各种建议：Thomas Schalch、Alex Gosdschan、Rodrigo Ogava、Fei Zhao、Jonathan Kitt、Janani Ravi、Christian Schudoma、Samuel Sledzieski、Dania Hamo 和 Sarvesh Nikumbh。
+
 ```{block2, type='flushright', html.tag='p'}
-Altuna Akalin  
-Berlin, Germany
+Altuna Akalin
+德国柏林
 ```
 
 ```{r contributions,child = if (knitr::is_html_output()) 'addons/how-to-contribute.Rmd'}
 ```
-
-
-
-
